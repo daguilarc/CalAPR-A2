@@ -1,0 +1,534 @@
+{
+ "source_sha256": "dfa79f60259f1999ba2bc8bc2c17a0ada25f0e40b03e96bf77bfbc9549efc113",
+ "fields": [
+  {
+   "name": "JURIS_NAME",
+   "label": "Jurisdiction",
+   "type": "Text",
+   "definition": "Name of jurisdiction submitting the report pursuant to Government Code 65400",
+   "valid_values": []
+  },
+  {
+   "name": "CNTY_NAME",
+   "label": "County",
+   "type": "Text",
+   "definition": "Name of the county where the jurisdiction is located",
+   "valid_values": []
+  },
+  {
+   "name": "YEAR",
+   "label": "Reporting Year",
+   "type": "Text",
+   "definition": "Reporting year of the APR",
+   "valid_values": []
+  },
+  {
+   "name": "PRIOR_APN",
+   "label": "Prior APN",
+   "type": "Text",
+   "definition": "Assessor's parcel number previously associated with the parcel, if applicable",
+   "valid_values": [
+    "Optional"
+   ]
+  },
+  {
+   "name": "APN",
+   "label": "Current APN",
+   "type": "Text",
+   "definition": "Current available Assessor’s parcel number the projected is located on",
+   "valid_values": []
+  },
+  {
+   "name": "STREET_ADDRESS",
+   "label": "Street Address",
+   "type": "Text",
+   "definition": "Number and name of the street the project is located on",
+   "valid_values": []
+  },
+  {
+   "name": "PROJECT_NAME",
+   "label": "Project Name",
+   "type": "Text",
+   "definition": "Name of the project",
+   "valid_values": [
+    "Optional"
+   ]
+  },
+  {
+   "name": "JURS_TRACKINIG_ID",
+   "label": "Local Jurisdiction Tracking ID",
+   "type": "Text",
+   "definition": "This may be the permit number or other identifier assigned by the reporting jurisdiction",
+   "valid_values": []
+  },
+  {
+   "name": "UNIT_CAT",
+   "label": "Unit Category",
+   "type": "Text",
+   "definition": "Unit category of the development",
+   "valid_values": [
+    "SFA: Single-Family Attached Unit",
+    "SFD: Single-Family Detached Unit",
+    "2 to 4: 2-, 3-, and 4-Plex Units per Structure",
+    "5+: 5 or More Units Per Structure",
+    "ADU: Accessory Dwelling Unit",
+    "MH: Mobile Home Unit"
+   ]
+  },
+  {
+   "name": "TENURE",
+   "label": "Tenure",
+   "type": "Text",
+   "definition": "Whether units are either proposed or planned at initial occupancy for renters or owners",
+   "valid_values": [
+    "R = Renter",
+    "O = Owner"
+   ]
+  },
+  {
+   "name": "ACUTELY_LOW_INCOME_DR",
+   "label": "Acutely Low-Income Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - acutely low-income (0-15% AMI), deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "ACUTELY_LOW_INCOME_NDR",
+   "label": "Acutely Low-Income Non Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - acutely low-income(0-15% AMI), non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "EXTREMELY_LOW_INCOME_DR",
+   "label": "Extremely Low-Income Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - extremely low-income(15-30% AMI), deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "EXTREMELY_INCOME_NDR",
+   "label": "Extremely Low-Income Non Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - extremely low-income(15-30% AMI), non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "VLOW_INCOME_DR",
+   "label": "Very Low-Income Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - very low-income(30-50% AMI), deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "VLOW_INCOME_NDR",
+   "label": "Very Low-Income Non Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - very low-income(30-50% AMI), non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "LOW_INCOME_DR",
+   "label": "Low-Income Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - low-income(50-80% AMI), deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "LOW_INCOME_NDR",
+   "label": "Low-Income Non Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - low-income(50-80% AMI), non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "MOD_INCOME_DR",
+   "label": "Moderate-Income Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - moderate income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "MOD_INCOME_NDR",
+   "label": "Moderate-Income Non Deed Restricted Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - moderate income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "ABOVE_MOD_INCOME",
+   "label": "Above Moderate-Income Entitlements",
+   "type": "Int",
+   "definition": "Number of units entitled - above moderate income",
+   "valid_values": []
+  },
+  {
+   "name": "ENT_APPROVE_DT1",
+   "label": "Date Entitlement Approved",
+   "type": "Date",
+   "definition": "Date the entitlement was approved",
+   "valid_values": []
+  },
+  {
+   "name": "NO_ENTITLEMENTS",
+   "label": "Number of Units Issued Entitlements",
+   "type": "Int",
+   "definition": "Total number of units issued entitlements in the project",
+   "valid_values": []
+  },
+  {
+   "name": "BP_ACUTELY_LOW_INCOME_DR",
+   "label": "Acutely Low-Income Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - acutely low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_ACUTELY_LOW_INCOME_NDR",
+   "label": "Acutely Low-Income Non Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - acutely low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_EXTREMELY_LOW_INCOME_DR",
+   "label": "Extremely Low-Income Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - extremely low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_EXTREMELY_INCOME_NDR",
+   "label": "Extremely Low-Income Non Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - extremely low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_VLOW_INCOME_DR",
+   "label": "Very Low-Income Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - very low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_VLOW_INCOME_NDR",
+   "label": "Very Low-Income Non Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - very low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_LOW_INCOME_DR",
+   "label": "Low- Income Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_LOW_INCOME_NDR",
+   "label": "Low- Income Non Deed Restricted Permits",
+   "type": "Init",
+   "definition": "Number of units issued building permits - low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_MOD_INCOME_DR",
+   "label": "Moderate-Income Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - moderate income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_MOD_INCOME_NDR",
+   "label": "Moderate-Income Non Deed Restricted Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - moderate income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "BP_ABOVE_MOD_INCOME",
+   "label": "Above Moderate-Income Permits",
+   "type": "Int",
+   "definition": "Number of units issued building permits - above moderate income",
+   "valid_values": []
+  },
+  {
+   "name": "BP_ISSUE_DT1",
+   "label": "Date Building Permits Issued",
+   "type": "Date",
+   "definition": "Date the building permits were issued",
+   "valid_values": []
+  },
+  {
+   "name": "NO_BUILDING_PERMITS",
+   "label": "Number of Units Issued Building Permits",
+   "type": "Int",
+   "definition": "Total number of units issued building permits in the project",
+   "valid_values": []
+  },
+  {
+   "name": "CO_ACUTELY_LOW_INCOME_DR",
+   "label": "Acutely Low-Income Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - acutely low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_ACUTELY_LOW_INCOME_NDR",
+   "label": "Acutely Low-Income Non Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - acutely low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_EXTREMELY_LOW_INCOME_DR",
+   "label": "Extremely Low-Income Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - extremely low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_EXTREMELY_INCOME_NDR",
+   "label": "Extremely Low-Income Non Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - extremely low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_VLOW_INCOME_DR",
+   "label": "Very Low-Income Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - very low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_VLOW_INCOME_NDR",
+   "label": "Very Low-Income Non Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - very low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_LOW_INCOME_DR",
+   "label": "Low- Income Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - low-income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_LOW_INCOME_NDR",
+   "label": "Low- Income Non Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - low-income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_MOD_INCOME_DR",
+   "label": "Moderate-Income Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - moderate income, deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_MOD_INCOME_NDR",
+   "label": "Moderate-Income Non Deed Restricted Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - moderate income, non deed restricted",
+   "valid_values": []
+  },
+  {
+   "name": "CO_ABOVE_MOD_INCOME",
+   "label": "Above Moderate-Income Certs of Occupancy",
+   "type": "Int",
+   "definition": "Number of units issued certificates of occupancy - above moderate income",
+   "valid_values": []
+  },
+  {
+   "name": "CO_ISSUE_DT1",
+   "label": "Date Certificate of Occupancy Issued",
+   "type": "Date",
+   "definition": "Date the certificates of occupancy or other form of readiness, such as final inspection, was issued",
+   "valid_values": []
+  },
+  {
+   "name": "NO_OTHER_FORMS_OF_READINESS",
+   "label": "Number of Units Issued Certificates of Occupancy",
+   "type": "Int",
+   "definition": "Total number of units that were issued certificates of occupancy or other forms of readiness",
+   "valid_values": []
+  },
+  {
+   "name": "APPROVE_SB35",
+   "label": "Approved Using SB 35 2018-2022; after 2023, approved using state streamlining",
+   "type": "Text",
+   "definition": "For 2018-2022 APRs: Indicates if the project was approved using Government Code section 65913.4, subdivision (b) (Streamlined Ministerial Approval Process (SB 35) For 2023 APRs and into the future: The streamlining provision the project was approved pursuant to (multiple selections possible)",
+   "valid_values": [
+    "For APRs 2018-2022:",
+    "Y = Yes",
+    "N = No",
+    "For APRs 2023 and into the future:",
+    "NONE, SB 9 (2021) – Duplex in SF Zone, SB 9 (2021) – Residential Lot Split, AB 2011 (2022), SB 6 (2022), SMAP, SB 4 (2023)"
+   ]
+  },
+  {
+   "name": "HISTORIC_SITES",
+   "label": "Historic Sites",
+   "type": "Text",
+   "definition": "Is this project located on a site with an associated historical designation as outlined in Government Code Section 65400(a)(2)(N) and reported on Table L?",
+   "valid_values": [
+    "Yes – National, Yes – State, Yes – Local, No"
+   ]
+  },
+  {
+   "name": "INFILL_UNITS",
+   "label": "Infill Units",
+   "type": "Text",
+   "definition": "Indicates if the project is considered \"infill\", per the definition described in the APR instructions",
+   "valid_values": [
+    "Y = Yes",
+    "N = No"
+   ]
+  },
+  {
+   "name": "FIN_ASSIST_NAME",
+   "label": "Assistance Programs",
+   "type": "Text",
+   "definition": "Assistance programs used for each development (may select multiple).",
+   "valid_values": [
+    "Required if applicable for projects with lower or moderate income, deed restricted units.",
+    "Program Options (see APR instructions for full program names): Acq/Rehab, AHP, AHSC, CalHOME, CDBG, CDLAC, CESH, ESG, GSAF, HEAP, HHAP, HKEY, HOME, HOPWA, IIG, LHTF, LIHTC, MHP, MHSA, MPRROP, MRB, MyHOME, NHTF, NPLH, PBS8, PDLP, RAD, RDA, Sec 202, Sec 811, SERNA, SHMHP, SNHP, TOD, USDA, VHHP, Other"
+   ]
+  },
+  {
+   "name": "DR_TYPE",
+   "label": "Deed Restriction Type",
+   "type": "Text",
+   "definition": "Indicates if the units are made affordable through a local policy or program, such as inclusionary or density bonus ordinance (may select multiple)",
+   "valid_values": [
+    "Required if applicable for projects with lower or moderate income, deed restricted units.",
+    "DB = Density Bonus",
+    "INC = Inclusionary Housing Ordinance",
+    "Other"
+   ]
+  },
+  {
+   "name": "NO_FA_DR",
+   "label": "Affordability for Non-Deed Restricted Units",
+   "type": "Text",
+   "definition": "Description of how the units were determined to be affordable without deed restrictions",
+   "valid_values": [
+    "Required for non-deed restricted lower and moderate income units"
+   ]
+  },
+  {
+   "name": "TERM_AFF_DR",
+   "label": "Term of Affordability",
+   "type": "Int",
+   "definition": "The duration of the affordability term (deed restriction)",
+   "valid_values": [
+    "1000 for properties that are affordable in perpetuity"
+   ]
+  },
+  {
+   "name": "DEM_DES_UNITS",
+   "label": "Number of Demolished/Destroyed Units",
+   "type": "Int",
+   "definition": "Number of demolished or destroyed units associated with the new project",
+   "valid_values": []
+  },
+  {
+   "name": "DEM_OR_DES_UNITS",
+   "label": "Demolished or Destroyed Units",
+   "type": "Text",
+   "definition": "Indicates if the units were demolished or destroyed",
+   "valid_values": [
+    "Demolished",
+    "Destroyed"
+   ]
+  },
+  {
+   "name": "DEM_DES_UNITS_OWN_RENT",
+   "label": "Demolished/Destroyed Unit Tenure",
+   "type": "Text",
+   "definition": "Indicates of the demolished or destroyed units were owner or renter occupied",
+   "valid_values": [
+    "R = Renter",
+    "O = Owner"
+   ]
+  },
+  {
+   "name": "DENSITY_BONUS_TOTAL",
+   "label": "Total Density Bonus Applied to the Project",
+   "type": "Float",
+   "definition": "The percentage of density bonus applied to development project. Reported as the percentage increase in total allowable units or total maximum allowable residential gross floor area.",
+   "valid_values": []
+  },
+  {
+   "name": "DENSITY_BONUS_NUMBER_OTHER_INCENTIVES",
+   "label": "Number of Other Density Bonus Incentives",
+   "type": "Int",
+   "definition": "The number of other incentives, concessions, waivers, or other modifications applied to the project beyond density bonus but excluding parking waivers / reductions",
+   "valid_values": []
+  },
+  {
+   "name": "DENSITY_BONUS_INCENTIVES",
+   "label": "Density Bonus Incentives",
+   "type": "Text",
+   "definition": "A list of the incentives, concessions, waivers, and modifications beyond density bonus and excluding parking waivers / reductions",
+   "valid_values": [
+    "On-Site Improvements",
+    "Off-Site Improvements",
+    "Development Standards Modification",
+    "Other"
+   ]
+  },
+  {
+   "name": "DENSITY_BONUS_RECEIVE_REDUCTION",
+   "label": "Density Bonus Parking Waiver",
+   "type": "Text",
+   "definition": "Whether or not the project received a reduction or waiver of parking standards as part of the Density Bonus",
+   "valid_values": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "name": "NOTES",
+   "label": "Notes",
+   "type": "Text",
+   "definition": "Any notes about the project included by the jurisdiction.",
+   "valid_values": []
+  },
+  {
+   "name": "LATITUDE",
+   "label": "Latitude",
+   "type": "Text",
+   "definition": "Latitude Coordinates",
+   "valid_values": []
+  },
+  {
+   "name": "LONGITUDE",
+   "label": "Longitude",
+   "type": "Text",
+   "definition": "Longitude Coordinates",
+   "valid_values": []
+  },
+  {
+   "name": "STD_ADDRESS",
+   "label": "Standardized Address",
+   "type": "Text",
+   "definition": "Standardized Address",
+   "valid_values": []
+  },
+  {
+   "name": "SCORE",
+   "label": "ArcGIS Score",
+   "type": "Float",
+   "definition": "ArcGIS score assigned to the quality of the geocoded point of the project address. Range from 0-100. 100 = Maximum confidence in accuracy. 0 = No confidence in accuracy.",
+   "valid_values": [
+    "0-100"
+   ]
+  }
+ ]
+}

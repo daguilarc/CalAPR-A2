@@ -22,8 +22,8 @@ Rule
 """
 import csv
 import importlib.util
-import io
 import re
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -113,34 +113,44 @@ def missing_rows(rows, records, header, juris, year):
 
 
 def public_records(public_csv_path):
-    """(header, records) of the public file: structural quote repair, then `csv.reader`."""
-    text = repair._repair_quote_corruption(
-        Path(public_csv_path).read_text(encoding="utf-8", errors="replace"))[0]
-    reader = csv.reader(io.StringIO(text, newline=""))
-    header = next(reader)
-    return header, [rec for rec in reader if rec]
+    """(header, records) of the public file: structural quote repair, then `csv.reader`.
+
+    The repair streams to a temp file only when a rule changes a line; an unchanged file is read itself.
+    Either way it is read with universal newlines, as the repair does, so a CR never reaches a field.
+    """
+    with tempfile.TemporaryDirectory() as scratch:
+        repaired = Path(scratch) / "repaired.csv"
+        fired = repair._repair_stream(public_csv_path, repaired)[-1]
+        with open(repaired if fired else public_csv_path, encoding="utf-8", errors="replace") as fh:
+            reader = csv.reader(fh)
+            header = next(reader)
+            return header, [rec for rec in reader if rec]
 
 
 def build(public_csv_path, workbook_dir):
     """Missing rows of all workbooks in `workbook_dir`, as a DataFrame sorted by workbook and row."""
     header, records = public_records(public_csv_path)
-    found = []
+    found, names = [], []
     for path in sorted(Path(workbook_dir).glob("*.xlsm")):
         match = _WORKBOOK_NAME.fullmatch(path.name)
         if match is None:
             continue
         juris, year = match.group(1).upper(), match.group(2)
-        for row in missing_rows(workbook_rows(path), records, header, juris, year):
+        rows = workbook_rows(path)
+        names.extend(k for k in (rows[0] if rows else {}) if k != "_excel_row" and k not in names)
+        for row in missing_rows(rows, records, header, juris, year):
             found.append({"_workbook": path.name, "_excel_row": row["_excel_row"],
                           **{k: v for k, v in row.items() if k != "_excel_row"}})
-    return pd.DataFrame(found)
+    # With no missing row the file still carries the columns a missing row would (ruled 2026-11-20).
+    return pd.DataFrame(found) if found else pd.DataFrame(columns=["_workbook", "_excel_row", *names])
 
 
 def main(public_csv_path=_REPO_ROOT / "tablea2.csv", workbook_dir=_THIS_DIR, output_dir=_REPO_ROOT):
     frame = build(public_csv_path, workbook_dir)
     frame.to_csv(Path(output_dir) / OUTPUT_NAME, index=False)
     print(f"{OUTPUT_NAME}: {len(frame)} rows")
-    print(frame.groupby("_workbook").size().to_string())
+    if len(frame):
+        print(frame.groupby("_workbook").size().to_string())
     return frame
 
 

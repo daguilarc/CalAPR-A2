@@ -4,6 +4,7 @@
 # Data + generated artifacts: raw input (tablea2.csv), cleaned output, repair
 # diagnostics, chart PNGs, flowcharts. The .xlsm source workbooks are tracked.
 *.csv
+!docs/data/edge_decision_matrix.csv
 *.png
 !docs/assets/apr-field18-example.png
 !docs/assets/hesperia2023-AN27.png
@@ -23,6 +24,9 @@
 .mplconfig/
 .DS_Store
 Chase_*.pdf
+
+# Archived charts script — local-only for now
+archive/
 
 # Local planning notes (the spec/proposal workflow files)
 openspec/

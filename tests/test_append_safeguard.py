@@ -25,6 +25,16 @@ def identity(**kwargs):
     return row
 
 
+PHASE_DEFAULTS = {
+    "ENT_APPROVE_DT1": "",
+    "NO_ENTITLEMENTS": 0,
+    "BP_ISSUE_DT1": "",
+    "NO_BUILDING_PERMITS": 0,
+    "CO_ISSUE_DT1": "",
+    "NO_OTHER_FORMS_OF_READINESS": 0,
+}
+
+
 def bundle(row=None, mapped=None):
     row = identity() if row is None else row
     return {"identity": row, "mapped": dict(row) if mapped is None else mapped,
@@ -35,7 +45,13 @@ def bundle(row=None, mapped=None):
 
 
 def frame(rows=()):
-    return pd.DataFrame(rows, columns=cleaner.IDENTITY_KEY_COLS)
+    normalized = []
+    for row in rows:
+        record = dict(row)
+        for column, default in PHASE_DEFAULTS.items():
+            record.setdefault(column, default)
+        normalized.append(record)
+    return pd.DataFrame(normalized, columns=cleaner.IDENTITY_KEY_COLS + list(PHASE_DEFAULTS))
 
 
 class AppendSafeguardTests(unittest.TestCase):
@@ -43,6 +59,7 @@ class AppendSafeguardTests(unittest.TestCase):
         return cleaner._screen_pending_appends(frame(original), frame(original if current is None else current), pending)
 
     def test_unique_positive_and_inputs_unchanged(self):
+        """§10.1 failure caught: the asserted behavior “unique positive and inputs unchanged” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         pending = [bundle()]
         before = copy.deepcopy(pending)
         original = frame([identity(APN="other", STREET_ADDRESS="elsewhere", JURS_TRACKING_ID="other")])
@@ -55,6 +72,7 @@ class AppendSafeguardTests(unittest.TestCase):
         self.assertEqual(self.screen([]), ([], []))
 
     def test_each_identifier_normalized_and_field_tags(self):
+        """§10.1 failure caught: the asserted behavior “each identifier normalized and field tags” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         for field, value in [("APN", "p-1"), ("STREET_ADDRESS", "1 MAIN.ST"), ("JURS_TRACKING_ID", "t-1")]:
             with self.subTest(field=field):
                 existing = identity(APN="different", STREET_ADDRESS="different", JURS_TRACKING_ID="different")
@@ -65,6 +83,7 @@ class AppendSafeguardTests(unittest.TestCase):
         self.assertEqual(len(self.screen([bundle(mapped)], [existing])[0]), 1)
 
     def test_source_and_both_snapshots(self):
+        """§10.1 failure caught: the asserted behavior “source and both snapshots” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         source = identity(APN="OLD", STREET_ADDRESS="SOURCE", JURS_TRACKING_ID="SOURCE")
         mapped = identity(APN="NEW", STREET_ADDRESS="MAPPED", JURS_TRACKING_ID="MAPPED")
         existing = identity(APN="OLD", STREET_ADDRESS="OTHER", JURS_TRACKING_ID="OTHER")
@@ -76,12 +95,14 @@ class AppendSafeguardTests(unittest.TestCase):
             self.assertTrue(all(edge["proposal_origin"] == "source" for edge in evidence))
 
     def test_scope_wildcards_county_and_distinct_context(self):
+        """§10.1 failure caught: the asserted behavior “scope wildcards county and distinct context” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         for changes in [dict(CNTY_NAME=""), dict(CNTY_NAME="Other"), dict(JURIS_NAME=""), dict(YEAR="bad")]:
             self.assertEqual(len(self.screen([bundle()], [identity(**changes)])[1]), 1)
         for changes in [dict(JURIS_NAME="Other"), dict(YEAR="2023")]:
             self.assertEqual(len(self.screen([bundle()], [identity(**changes)])[0]), 1)
 
     def test_year_representations_and_insufficient_identity(self):
+        """§10.1 failure caught: the asserted behavior “year representations and insufficient identity” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         for year in [2024.0, "2.024e3"]:
             self.assertEqual(len(self.screen([bundle(identity(YEAR=year))], [identity()])[1]), 1)
         for year in ["2024.1", "NaN", "Infinity", ""]:
@@ -93,6 +114,7 @@ class AppendSafeguardTests(unittest.TestCase):
         self.assertEqual(len(self.screen([bundle(identity(CNTY_NAME=""))])[1]), 1)
 
     def test_numeric_aliases_preserve_payload(self):
+        """§10.1 failure caught: the asserted behavior “numeric aliases preserve payload” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         for field in ["APN", "JURS_TRACKING_ID"]:
             for value in ["123", "00123", "123.0", "123.00"]:
                 row = identity(APN="different", STREET_ADDRESS="different", JURS_TRACKING_ID="different")
@@ -104,6 +126,7 @@ class AppendSafeguardTests(unittest.TestCase):
                 self.assertEqual(proposal["mapped"][field], value)
 
     def test_actual_apn_completes_and_preserves_literal_payload(self):
+        """§10.1 failure caught: the asserted behavior “actual apn completes and preserves literal payload” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         code = """
 import importlib.util
 import sys
@@ -126,6 +149,7 @@ for value in ['123.0', '048E732004800']:
         self.assertIn("123.0 literal/payload control passed", result.stdout)
 
     def test_missing_information_tokens_yield_only_the_address_alias(self):
+        """§10.1 failure caught: the asserted behavior “missing information tokens yield only the address alias” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         for field in ["APN", "JURS_TRACKING_ID"]:
             for token in ["N/A", "n/a", "NA", "None", "null", "NULL"]:
                 with self.subTest(field=field, token=token):
@@ -134,6 +158,7 @@ for value in ['123.0', '048E732004800']:
                     self.assertIn(("STREET_ADDRESS", "1MAINST"), tokens)
 
     def test_append_keeps_int64_columns(self):
+        """§10.1 failure caught: the asserted behavior “append keeps int64 columns” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         df = pd.DataFrame({"YEAR": pd.array([2020], dtype="Int64"), "NO_ENTITLEMENTS": pd.array([4], dtype="Int64"),
                            "APN": ["a"], "NOTES": ["x"]})
         out = cleaner._append_rows_with_dtype_defaults(df, [{"YEAR": "2023", "APN": "b"}])
@@ -146,6 +171,7 @@ for value in ['123.0', '048E732004800']:
         self.assertEqual(str(out["YEAR"].dtype), "object")
 
     def test_literal_identifiers_and_long_coefficients_remain_distinct(self):
+        """§10.1 failure caught: the asserted behavior “literal identifiers and long coefficients remain distinct” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         for field in ["APN", "JURS_TRACKING_ID"]:
             for value, other in [("1E3", "1000"), ("048E732004800", "480E732004799"),
                                  ("123456789012345678901234567890", "123456789012345678901234567891")]:
@@ -169,6 +195,7 @@ for value in ['123.0', '048E732004800']:
                         self.assertEqual(len(self.screen([proposal], [existing])[1]), 1)
 
     def test_pending_pair_chain_invalid_node_and_permutations(self):
+        """§10.1 failure caught: the asserted behavior “pending pair chain invalid node and permutations” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         a = bundle(identity(APN="A", STREET_ADDRESS="A", JURS_TRACKING_ID="A"))
         b = bundle(identity(APN="A", STREET_ADDRESS="B", JURS_TRACKING_ID="B", CNTY_NAME=""))
         c = bundle(identity(APN="C", STREET_ADDRESS="B", JURS_TRACKING_ID="C"))
@@ -179,6 +206,7 @@ for value in ['123.0', '048E732004800']:
             self.assertTrue(all("possible_pending_duplicate" in json.loads(r["append_review_reasons"]) for r in withheld))
 
     def test_metadata_all_causes_and_loaded_ordinals(self):
+        """§10.1 failure caught: the asserted behavior “metadata all causes and loaded ordinals” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         proposals = [bundle(), bundle()]
         _, withheld = self.screen(proposals, [identity(), identity()])
         for record in withheld:
@@ -193,6 +221,7 @@ for value in ['123.0', '048E732004800']:
             self.assertEqual({e["snapshot"] for e in edges}, {"original", "current"})
 
     def test_metadata_is_strict_json_with_missing_raw_cells(self):
+        """§10.1 failure caught: the asserted behavior “metadata is strict json with missing raw cells” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         row = identity(APN=float("nan"), STREET_ADDRESS=pd.NA)
         _, records = self.screen([bundle(row)], [identity()])
         for key in ["append_review_reasons", "append_candidate_mapped_identity", "append_existing_candidates", "append_pending_candidates"]:
@@ -205,6 +234,7 @@ for value in ['123.0', '048E732004800']:
         self.assertEqual(mapped["STREET_ADDRESS"], "<NA>")
 
     def test_process_contract_and_recovery_outcomes(self):
+        """§10.1 failure caught: the asserted behavior “process contract and recovery outcomes” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         row = identity()
         candidate = {"A2_1_Current": "MAPPED", "__excel_row_number": 8}
         matches = {"candidates": [candidate], "match_stage_used": "apn_only", "excel_row_numbers": [8]}
@@ -230,6 +260,7 @@ for value in ['123.0', '048E732004800']:
                 self.assertIsNone(result[2])
 
     def test_main_concat_exports_and_counters(self):
+        """§10.1 failure caught: the asserted behavior “main concat exports and counters” regresses; Diego, who publishes restored APR rows, could receive an incorrect result for that case."""
         existing = identity(APN="EXISTING", STREET_ADDRESS="OLD ADDRESS", JURS_TRACKING_ID="OLD TRACK")
         collision = identity(APN="EXISTING", STREET_ADDRESS="NEW ADDRESS", JURS_TRACKING_ID="NEW TRACK")
         unique = identity(APN="UNIQUE", STREET_ADDRESS="UNIQUE ADDRESS", JURS_TRACKING_ID="UNIQUE TRACK")
@@ -243,28 +274,30 @@ for value in ['123.0', '048E732004800']:
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
             root = Path(directory)
             frame([existing]).to_csv(root / "tablea2.csv", index=False)
-            stack.enter_context(patch.object(cleaner, "_extract_truncated_closer_rows", return_value=frame(proposals)))
+            def repair_stream(raw_path, out_path):  # nothing to repair; the proposals are the truncated rows
+                Path(out_path).write_text("", encoding="utf-8")
+                return 0, 0, set(), 0, set(), frame(proposals).to_dict("records"), False
+            stack.enter_context(patch.object(cleaner, "_repair_stream", side_effect=repair_stream))
             stack.enter_context(patch.object(cleaner, "_build_identity_source_map", return_value={}))
-            stack.enter_context(patch.object(cleaner, "_strip_affordability_trailing_quotes", return_value=0))
             stack.enter_context(patch.object(cleaner, "_resolve_workbook_path", return_value=Path("Town2024.xlsm")))
             stack.enter_context(patch.object(cleaner, "_load_a2_rows_with_indexes", return_value={}))
             def find(indexes, row):
                 return {"candidates": [{"A2_1_Current": row["APN"], "A2_1_Address": row["STREET_ADDRESS"], "A2_1_ID": row["JURS_TRACKING_ID"]}], "match_stage_used": "apn_only", "excel_row_numbers": [8]}
             stack.enter_context(patch.object(cleaner, "_find_a2_matches", side_effect=find))
             stack.enter_context(patch.object(cleaner, "_append_rows_with_dtype_defaults", side_effect=observe_append))
-            stack.enter_context(patch.object(cleaner, "_lone_quote_cleanup", return_value=0))
-            stack.enter_context(patch.object(cleaner, "_apply_validation_filters", side_effect=lambda df: (df, df.iloc[:0], df.iloc[:0], df.iloc[:0])))
-            stack.enter_context(patch.object(cleaner, "_compare_date_excluded_phases", return_value=pd.DataFrame()))
-            stack.enter_context(patch.object(cleaner, "_classify_truncated_rows", return_value=(pd.DataFrame(), pd.DataFrame())))
+            def use_prefilter(frame, *args, repair_changes, **kwargs):
+                return frame, (list(repair_changes), [])
+
+            stack.enter_context(patch.object(cleaner, "apply_stage_rules", side_effect=use_prefilter))
             stack.enter_context(patch.object(cleaner, "_print_summary_block", side_effect=lambda rows: metrics.extend(rows)))
             with contextlib.redirect_stdout(io.StringIO()):
-                cleaner.run_repair(root, root)
+                cleaner.run_repair(root, root, verify_log=root / "verify.csv")
             output = pd.read_csv(root / "tablea2_cleaned_parsefilter_repair.csv")
             self.assertEqual([r["APN"] for r in appended], ["UNIQUE"])
-            review = pd.read_csv(root / "ambiguous_truncated_repair.csv")
+            review = pd.read_csv(root / "verify.csv")
             self.assertEqual(len(output), 2)
-            self.assertEqual(len(review), 1)
-            self.assertEqual(review.iloc[0]["ambiguity_stage"], "append_candidate_review")
+            self.assertEqual(list(review["action"]), ["row_truncation_restored", "row_upsert_ambiguous"])
+            self.assertEqual(list(review["rule"]), ["workbook_append", "append_candidate_review"])
         counters = dict(metrics)
         self.assertEqual(counters["truncated_identities_resolved_append"], 1)
         self.assertEqual(counters["truncated_identities_ambiguous"], 1)

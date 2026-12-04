@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>California Housing APR Maps</title>
-  <script src="data/releases/2018-2024/plotly.min.js" defer></script>
+  <script src="data/releases/2018-2025/plotly.min.js" defer></script>
   <style>
     :root { font-family: system-ui, sans-serif; color: #202124; background: #f8f9fb; }
     body { max-width: 1200px; margin: auto; padding: 1.25rem; }
@@ -23,18 +23,19 @@
 </head>
 <body>
   <h1>California Housing APR Maps</h1>
-  <p class="intro">2018–2024 HCD Annual Progress Reports · Table A2 housing activity</p>
-  <p id="sources">Source: <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">California HCD Annual Progress Reports, Table A2</a> · <a href="data/releases/2018-2024/map_data.json">Map data derived from cleaned Table A2 (map_data.json)</a> · <a href="https://api.census.gov/data/2024/acs/acs5/groups/B01003.html">U.S. Census Bureau, 2020–2024 ACS 5-Year Estimates, Table B01003 (Total Population), variable B01003_001E</a>.</p>
+  <p class="intro">2018–2025 HCD Annual Progress Reports · Table A2 housing activity</p>
+  <p id="sources">Source: <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">California HCD Annual Progress Reports, Table A2</a> · <a href="data/releases/2018-2025/map_data.json">Map data derived from cleaned Table A2 (map_data.json)</a> · <a href="https://api.census.gov/data/2024/acs/acs5/groups/B01003.html">U.S. Census Bureau, 2020–2024 ACS 5-Year Estimates, Table B01003 (Total Population), variable B01003_001E</a>.</p>
   <p><a href="cleaning.html">How I cleaned the data</a></p>
   <div class="controls" id="map-controls"></div>
   <p id="status" role="status">Loading housing maps…</p>
   <div id="map-chart" role="img" aria-label="Interactive map of California housing activity"></div>
   <footer>
+    <p>From 2018–2025, 9 of 539 eligible city and unincorporated county areas with positive population (1.67%) reported deed-restricted acutely low-income (ALI) units in at least one stage and year. For each area and stage, deed-restricted counts were summed across years before calculating rates; Wheatland entitlements had the highest rate, with 16 units and a fixed 2020–2024 ACS population of 3,876 (4.13 per 1,000). ALI remains included in VLI+ because it is reported sparsely.</p>
     <p><a href="https://github.com/daguilarc">Diego Aguilar-Canabal</a> · 2026 · <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/LICENSE">MIT License</a></p>
   </footer>
   <script>
     window.addEventListener("load", async () => {
-      const base = "data/releases/2018-2024";
+      const base = "data/releases/2018-2025";
       const status = document.getElementById("status");
       const chart = document.getElementById("map-chart");
       try {
@@ -46,7 +47,7 @@
             return response.json();
           })
         );
-        if (data.schema_version !== 3 || data.feature_ids.length !== collection.features.length ||
+        if (data.schema_version !== 4 || data.feature_ids.length !== collection.features.length ||
             data.feature_ids.some((id, i) => id !== collection.features[i].properties.feature_id)) {
           throw new Error("Housing data and geometry schema do not match");
         }

@@ -1,105 +1,12 @@
 #!/usr/bin/env python3
-"""Template-conformance validator for the CalAPR-A2 Table A2 pipeline.
+"""Extract and merge HCD Table A2 workbook rules into canonical JSON.
 
-The HCD `.xlsm` templates embed data-validation rules on Table A2 data cells.
-Those rules are the regulator's machine-readable specification of a valid APR
-row; this module extracts them (openpyxl main validations + x14 extension
-validations parsed from the raw sheet XML), merges them across templates by reporting year,
-and checks a cleaned APR CSV against the merged spec.
-
-Provenance and assumptions (also recorded in every generated spec JSON):
-- Data area: rows data_start..data_end, where data_start follows the
-  template's "Start Data Entry Below" sentinel row and data_end is derived
-  from the template's own rule geometry. Main-list rules scoped to template
-  strips or to overflow rows outside the data area are recorded as
-  unenforced, never applied to data rows. Data-area rules on a column with
-  no header in that template are unenforced too ("column has no header in
-  this template"), main and x14 alike.
-- First rule wins: when several rules govern the same cells Excel applies the
-  first in file order (checked against Excel on Campbell2024 AT13/AT500/AT1000,
-  0..20 before 0..100). A later rule is "shadowed" (unenforced) only when
-  earlier rules on that column cover all of its data-area rows; a partial
-  overlap keeps it in the spec marked "partial_overlap": true. The validator
-  does not scope rules to rows when checking a CSV, so both rules of a
-  partial-overlap pair stay in the spec; as two distinct rules carried for
-  one column and year they are listed by form_disagreements and judge no CSV
-  row. No shipped template has a partial overlap.
-- x14 helper-sheet list references are resolved to values with openpyxl
-  (ranges capped at 200 cells; failures recorded as unenforced, not guessed).
-- A rule with a single numeric/date formula and no operator is interpreted as
-  `>= bound` (Excel stores operator=None in these templates).
-- `type=None` slots are recorded as unenforced. The ONE known `custom` formula
-  (the 2023+ A2_13_xLow extra-low-income rule) is enforced with structured
-  semantics whenever the extracted formula matches it exactly (whitespace-
-  normalized) and its own cell addresses resolve through the header row; any
-  other custom formula is recorded as unenforced with reason
-  "template formula changed" (drift gate).
-- Blank cells ("", "nan", "none" spellings) are never violations.
-- Multi-select: on columns where the template's own Worksheet_Change macro
-  joins picks as "old, new" (read from vbaProject.bin), a list rule checks
-  each item. Items split on "," or ";" (the macro writes ", "; the published
-  CSV joins some columns, e.g. DR_TYPE and APPROVE_SB35, with ";").
-- Unenforced reasons: "template strip (above data area)", "overflow rows
-  (below data area)", "shadowed by an earlier rule on the same cells",
-  "column has no header in this template", "template column not in the APR
-  CSV mapping", "template formula changed", "operator ... not supported",
-  "list reference resolved to no values", "non-list reference rule not
-  evaluated" and "outside the data area".
-- Governing form (Revision 5; replaces min_year supersession): a form's
-  reporting year is read from its "Start Here" sheet, cell B5 (not from the
-  filename). Each canonical rule carries `years`, the sorted reporting years
-  of the forms that carry it; rules that are the same set of list items (the
-  older templates store "R,O", the newer a JSON array) are one rule. A CSV
-  row is judged only by rules whose `years` contain the row's YEAR. A row
-  whose YEAR has no form (e.g. 2018, blank, unparseable) is not checked at
-  all; the CLI prints their count on its own line. A (column, year) on which
-  the forms of that year disagree (different rules, or only some of that
-  year's forms carry a rule) is listed by form_disagreements and judges no
-  row: neither form is picked. Without a YEAR column, validate_dataframe
-  applies every rule of a single-form canonical (positive controls) and
-  refuses a canonical holding several reporting years.
-- Vocabulary (Revision 5): validate_dataframe(vocabulary="csv") (default; CLI
-  --input) compares the published CSV's words, "form" compares the form's own
-  codes (positive controls on workbook rows). Under "csv": TENURE list items
-  are translated through FORM_TO_CSV_TENURE (defined once in the repair
-  script and imported); INFILL_UNITS "0" counts as a blank cell; the rules on
-  DEM_OR_DES_UNITS and DEM_DES_UNITS_OWN_RENT are applied with the allowed
-  set = the form rule's own items plus "0" (author's ruling 2026-11-18: the
-  data's actual state is accepted and modelled; HCD's published CSV shows "0"
-  where the form had an entry, while rows the repair script rebuilds carry the
-  form's own values "Demolished"/"Destroyed" and "O"/"R"). Anything else in
-  those columns is a violation. The measurements behind each are cited at the
-  constants below (re-measured 2026-11-19: see the measurement note above FORM_TO_CSV_TENURE below).
-- Dates: A2_5_Date, A2_8_Date, A2_10_Date map to ENT_APPROVE_DT1,
-  BP_ISSUE_DT1, CO_ISSUE_DT1 (the repair script's `XLSM_TO_APR_DATE`, imported
-  here; the script copies the same dates into recovered rows).
-  workbook_dataframe renders workbook datetime cells as YYYY-MM-DD, the form
-  the CSV carries (re-measured 2026-11-19: equal on 194/1,732/1,441 of
-  196/1,732/1,441 matched cells; the other 2 are blank in the CSV, none
-  differ). The form's date rule is 1950-01-01..2050-01-01 (serials
-  18264..54789); it is not a check against the row's YEAR.
-- Date parsing uses an explicit format whitelist (%Y-%m-%d, %m/%d/%Y,
-  %Y/%m/%d, %m/%d/%y); datetime text such as "2023-06-15 00:00:00" is
-  rejected; pure-integer date-cell values are treated as Excel serials;
-  non-finite numerics are malformed.
-
-CLI:
-  python3 template_validator.py --workbook Hesperia2024.xlsm [--workbook ...]
-      [--input tablea2_cleaned_parsefilter_repair.csv] [--write-spec]
-      [--spec-out template_spec.json] [--report violations.csv]
-      [--check-spec template_spec.json]
-
-With --input the CLI validates the CSV in the "csv" vocabulary against the
-rules of the forms whose reporting year equals each row's YEAR, then prints
-the rows not checked, form disagreements, and a per-column summary.
-Without --input the CLI runs the positive control on EVERY --workbook, in the
-"form" vocabulary: each workbook's own Table A2 rows are validated against
-the rules built from that workbook alone, one "positive control:" line per
-workbook. Exit codes: 1 when
---input is given and violations are found, or (no --input) when any
-workbook's control has a violation; 2 on spec drift with --check-spec; 0
-otherwise. The spec JSON is written only with --write-spec, so
-positive-control runs never clobber the baseline.
+The HCD `.xlsm` templates carry rules in standard validations and x14 XML
+extensions. This module extracts workbook provenance, rule geometry, list
+values, and the form-to-CSV column mapping. `build_canonical` merges equivalent
+rules while retaining source workbook and reporting year. Pandera validation
+lives in `form_schema.py`; this module's CLI rebuilds or compares the canonical
+extraction artifact only.
 """
 from __future__ import annotations
 
@@ -110,25 +17,21 @@ import re
 import sys
 import zipfile
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 import openpyxl
-import numpy as np
 import pandas as pd
 from openpyxl.utils import get_column_letter, column_index_from_string
 
 THIS_DIR = Path(__file__).resolve().parent
-EXCEL_EPOCH = datetime(1899, 12, 30)
 SHEET = "Table A2"
 DATA_END = 1000
 SHEET_LAST_ROW = 1048576  # Excel's maximum row
-DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%Y/%m/%d", "%m/%d/%y")
 NO_HEADER_REASON = "column has no header in this template"
 MAX_RESOLVED = 200
-BLANK_SPELLINGS = {"", "nan", "none"}
 START_SHEET = "Start Here"
-VOCABULARIES = ("csv", "form")
+FORM_REPORTING_YEARS: dict[str, int] = {"hcd-apr-form-cy2018-2025.xlsm": 2025}
 
 
 def _repair_module():
@@ -140,94 +43,44 @@ def _repair_module():
     return repair
 
 
-# Judgment inputs for the "csv" vocabulary. Each was re-measured 2026-11-19 from
-# 2,733 matched workbook/CSV rows: the nine workbooks' Table A2 rows (read as text,
-# no default NA parsing) against the raw tablea2.csv (plain text, no repair), key =
-# jurisdiction and reporting year (both from the workbook file name), APN,
-# tracking ID, address, unique on both sides, blank key parts allowed (with every
-# part present: 2,716 rows). The key treats literal "N/A" text as a key part; 72
-# workbook APNs and 2 tracking IDs are literally N/A, and reading them as blank
-# (pandas' default NA parsing) loses 69 Hesperia matches. Ruled by the
-# measurement, not by the form: change them only with a new measurement.
-# TENURE: O->Owner 2,343, R->Renter 390, no exceptions. Defined in the repair
-# script so recovered rows and this validator share one definition.
-FORM_TO_CSV_TENURE = _repair_module().FORM_TO_CSV_TENURE
-CSV_VALUE_TRANSLATIONS = {"TENURE": FORM_TO_CSV_TENURE}
-# INFILL_UNITS: a blank form cell is published as the string "0" (17 of 17
-# blank form cells; 0 of 2,716 non-blank Y/N cells became "0").
-CSV_ZERO_IS_BLANK_COLUMNS = ("INFILL_UNITS",)
-# DEM_OR_DES_UNITS / DEM_DES_UNITS_OWN_RENT: the form's "Demolished", "O", "R"
-# are published as "0" (re-measured 2026-11-19: 47/47 and 35/35 matched rows
-# where the form had an entry). Ruled 2026-11-18 by the author: the data's
-# actual state is accepted and modelled, so under "csv" the allowed set is the
-# form rule's own items (what the repair script rebuilds from the workbooks)
-# plus "0" (HCD's export). Added to the allowed items of list rules only.
-CSV_EXPORT_EXTRA_ITEMS = {"DEM_OR_DES_UNITS": ("0",),
-                          "DEM_DES_UNITS_OWN_RENT": ("0",)}
 # Form date columns -> CSV date columns: equal on 194/196, 1,732/1,732 and
 # 1,441/1,441 matched cells (the 2 others are blank in the CSV; no other CSV
 # column agrees on any cell). Single source: the repair script, which also
 # copies these dates into recovered rows.
 A2_DATE_TO_APR_COLUMNS = dict(_repair_module().XLSM_TO_APR_DATE)
 ASSUMPTIONS = {
-    "single_formula_numeric_date": "interpreted as >= bound",
-    "blank_cells": "'', 'nan', 'none' (any case) are never violations",
-    "governing_form": ("a CSV row is judged only by rules of the form(s) whose "
-                       "reporting year (Start Here!B5) equals the row's YEAR; "
-                       "a row whose YEAR has no form is not checked; a "
-                       "(column, year) on which same-year forms disagree is "
-                       "reported and judges no row"),
-    "csv_vocabulary": ("vocabulary='csv' translates TENURE list items "
-                       "R->Renter, O->Owner, treats INFILL_UNITS '0' as blank "
-                       "(re-measured 2026-11-19 from 2,733 matched workbook/CSV "
-                       "rows); vocabulary='form' applies the form's own codes"),
+    "single_formula_numeric_date": "canonical operator metadata defaults to >= when Excel omits the operator",
+    "csv_vocabulary": ("measured 2026-11-19 from 2,733 workbook/CSV matches: "
+                       "TENURE O->Owner (2,343), R->Renter (390), no exceptions; "
+                       "17/17 blank INFILL_UNITS form cells publish as '0' and "
+                       "0/2,716 nonblank Y/N cells do; the repair script owns "
+                       "the tenure mapping and form_schema.py declares CSV adaptations"),
     "demolition_columns_zero": ("HCD's published CSV shows '0' in "
                                 "DEM_OR_DES_UNITS and DEM_DES_UNITS_OWN_RENT "
-                                "in every matched row where the form "
-                                "had an entry (re-measured 2026-11-19: 47/47, "
-                                "35/35), while rows the repair script rebuilds "
-                                "from the workbooks carry the form's own values "
-                                "('Demolished'/'Destroyed'; 'O'/'R'). Author's "
-                                "ruling 2026-11-18: that state is accepted and "
-                                "modelled; vocabulary='csv' allows the form "
-                                "rule's items plus '0' on those two columns, "
-                                "anything else is a violation"),
+                                "in every matched row where the form had an "
+                                "entry (remeasured 2026-11-19: 47/47, 35/35); "
+                                "the repair script rebuilds the form values "
+                                "('Demolished'/'Destroyed'; 'O'/'R')"),
     "date_mapping": ("A2_5_Date/A2_8_Date/A2_10_Date -> ENT_APPROVE_DT1/"
-                     "BP_ISSUE_DT1/CO_ISSUE_DT1 (the repair script's "
-                     "XLSM_TO_APR_DATE, shared with this validator); "
-                     "workbook datetimes render as YYYY-MM-DD"),
-    "date_formats": ("whitelist " + ", ".join(DATE_FORMATS) +
-                     "; pure-integer values treated as Excel serials"),
-    "data_area": "rows data_start..data_end; data_start follows the "
-                 "'Start Data Entry Below' sentinel, data_end is the start "
-                 "row of the template's overflow block (the most common start "
-                 "row of ranges running to the sheet's last row) minus one; "
-                 "rules on header-less columns are listed as unenforced",
+                     "BP_ISSUE_DT1/CO_ISSUE_DT1 from the repair script's "
+                     "XLSM_TO_APR_DATE mapping; matched dates agree on "
+                     "194/196, 1,732/1,732 and 1,441/1,441 cells, with the "
+                     "other two blank in the CSV; workbook datetimes render "
+                     "as YYYY-MM-DD"),
+    "data_area": "rows data_start..data_end; data_start follows the 'Start Data Entry Below' sentinel and data_end precedes the overflow block; headerless-column rules remain visible as unenforced extraction records",
     "first_rule_wins": ("Excel applies the first rule in file order where "
-                        "rules overlap; a later rule is shadowed (unenforced) "
-                        "only when earlier rules cover all its data-area "
-                        "rows; a partial overlap is kept with partial_overlap=true; "
-                        "CSV rows are not row-scoped, so both rules count as "
-                        "two distinct rules for one column and year, are "
-                        "listed by form_disagreements and judge no CSV row "
-                        "(no shipped template has one)"),
-    "multi_select": ("list rules on columns whose Worksheet_Change macro "
-                     "joins picks check each item; items split on ',' or "
-                     "';' (macro writes ', '; the published CSV uses ';' in "
-                     "some columns, e.g. DR_TYPE, APPROVE_SB35)"),
+                        "rules overlap; fully covered later rules are marked "
+                        "shadowed, while partial overlaps are retained with "
+                        "partial_overlap=true"),
+    "multi_select": ("the canonical spec records the macro-derived "
+                     "multi_select flag on list rules"),
     "unenforced_listing": ("template strips, overflow rows, shadowed rules, "
-                           "header-less columns, unmapped columns, unsupported "
-                           "operators, drifted custom formulas and unresolved "
-                           "references are listed in 'unenforced', not "
-                           "dropped; rule types other than list, whole, "
-                           "decimal, date and custom (e.g. textLength, time) "
-                           "would be counted as enforced but are not "
-                           "evaluated; no shipped template has one"),
-    "custom_xlow": ("the known 2023+ A2_13_xLow formula is enforced: blank "
-                    "passes, non-numeric fails, otherwise a violation iff the "
-                    "value exceeds ALL THREE pair sums; blank/text comparator "
-                    "cells count as 0 (Excel SUM semantics); any other custom "
-                    "formula is drift and stays unenforced"),
+                           "headerless or unmapped columns, unsupported "
+                           "operators, changed custom formulas and unresolved "
+                           "references remain visible in 'unenforced'"),
+    "custom_xlow": ("the known 2023+ A2_13_xLow formula is recognized only "
+                    "when its normalized formula and referenced headers "
+                    "match the extracted form"),
 }
 
 # The one custom validation carried by the 2023+ templates (main validations,
@@ -555,8 +408,7 @@ def extract_spec(workbook_path: Path) -> dict:
         if rtype == "custom":
             known = known_custom_rule(f1, headers, col)
             if known:
-                # Enforced custom rule: structured semantics ride along and
-                # build_canonical/validate_dataframe treat it like any rule.
+                # Structured references travel with the recognized source rule.
                 key = (known["target_header"], re.sub(r"\s+", "", str(f1)))
                 if key not in custom_seen:
                     custom_seen.add(key)
@@ -664,10 +516,14 @@ def extract_spec(workbook_path: Path) -> dict:
             seen.add(key)
             unique_unenforced.append(u)
 
+    year = FORM_REPORTING_YEARS.get(workbook_path.name)
+    if year is None:
+        year = _reporting_year(wb, workbook_path)
+
     return {
         "workbook": workbook_path.name,
         "sha256": _sha256(workbook_path),
-        "reporting_year": _reporting_year(wb, workbook_path),
+        "reporting_year": year,
         "extracted_at": datetime.now().isoformat(timespec="seconds"),
         "sheet": SHEET,
         "header_row": header_row,
@@ -683,7 +539,7 @@ def extract_spec(workbook_path: Path) -> dict:
 def a2_header_to_apr_columns(headers) -> dict:
     """A2 header name -> cleaned-CSV column name: the repair script's own
     mapping (imported, never re-declared) plus A2_DATE_TO_APR_COLUMNS, which
-    only this validator carries."""
+    this module carries for workbook extraction."""
     a2_row = {h: h for h in headers}
     mapped = _repair_module().map_a2_row_to_apr_record(a2_row, {})
     result = {header: col for col, header in mapped.items() if header in headers}
@@ -741,7 +597,16 @@ def build_canonical(specs: list[dict]) -> dict:
                 "formula1": rule["formula1"],
                 "formula2": rule["formula2"],
                 "operator": rule["operator"],
-                "interpreted_operator": _interpreted_operator(rule),
+                "interpreted_operator": ("in" if rule["type"] == "list" else
+                                         "custom" if rule["type"] == "custom" else
+                                         "between" if rule["operator"] is None
+                                         and rule["formula2"] is not None else
+                                         {"greaterThanOrEqual": ">=",
+                                          "greaterThan": ">",
+                                          "lessThanOrEqual": "<=",
+                                          "lessThan": "<"}.get(
+                                              rule["operator"],
+                                              rule["operator"] or ">=")),
                 "multi_select": multi,
                 "sources": [],
                 "templates": [],
@@ -811,234 +676,9 @@ def build_canonical(specs: list[dict]) -> dict:
     }
 
 
-def _interpreted_operator(rule: dict) -> str:
-    if rule["type"] == "list":
-        return "in"
-    op = rule["operator"]
-    normalized = {"greaterThanOrEqual": ">=", "lessThanOrEqual": "<=",
-                  "greaterThan": ">", "lessThan": "<"}.get(op, op)
-    if normalized:
-        return normalized
-    if rule["formula2"]:
-        return "between"
-    if rule["type"] in ("whole", "decimal", "date"):
-        return ">="  # named assumption; see module docstring
-    return "unspecified"
-
-
-def _bound(value, rule_type: str):
-    if rule_type == "date":
-        return pd.Timestamp(EXCEL_EPOCH + timedelta(days=float(value)))
-    return float(value)
-
-
-def _within(values: pd.Series, rule: dict):
-    """Boolean Series: True where numeric/date values satisfy the rule."""
-    op = rule["interpreted_operator"]
-    b1 = _bound(rule["formula1"], rule["type"]) if rule["formula1"] is not None else None
-    b2 = _bound(rule["formula2"], rule["type"]) if rule["formula2"] is not None else None
-    if op == ">=":
-        return values >= b1
-    if op == ">":
-        return values > b1
-    if op == "<=":
-        return values <= b1
-    if op == "<":
-        return values < b1
-    if op == "between":
-        return (values >= b1) & (values <= b2)
-    if op == "notBetween":
-        return (values < b1) | (values > b2)
-    if op == "equal":
-        return values == b1
-    raise ValueError(f"unhandled operator {op!r}")
-
-
-def _row_years(series: pd.Series) -> pd.Series:
-    """Each row's YEAR as a float; blank, unparseable and non-integral
-    values are NaN."""
-    years = pd.to_numeric(series.astype(str).str.strip(), errors="coerce")
-    return years.where(years % 1 == 0)
-
-
-def form_disagreements(canonical: dict) -> list[dict]:
-    """(column, year) pairs on which the forms of one reporting year disagree:
-    more than one distinct rule carries that column and year, or only some of
-    that year's forms carry a rule for it. Neither form is picked; validate_
-    dataframe judges no row on a pair listed here."""
-    year_of = {w["workbook"]: w["reporting_year"] for w in canonical["workbooks"]}
-    forms_per_year = Counter(year_of.values())
-    rules, carriers = {}, {}
-    for rule in canonical["rules"]:
-        for year in rule["years"]:
-            rules.setdefault((rule["apr_column"], year), set()).add(id(rule))
-        for tpl in rule["templates"]:
-            if tpl in year_of:
-                carriers.setdefault((rule["apr_column"], year_of[tpl]), set()).add(tpl)
-    out = []
-    for (col, year), ids in sorted(rules.items()):
-        forms = len(carriers.get((col, year), ()))
-        if len(ids) > 1 or 0 < forms < forms_per_year[year]:
-            out.append({"apr_column": col, "year": year, "rules": len(ids),
-                        "forms_with_rule": forms, "forms": forms_per_year[year]})
-    return out
-
-
-def unchecked_year_counts(df: pd.DataFrame, canonical: dict,
-                          year_col: str = "YEAR") -> dict:
-    """Rows validate_dataframe does not judge because their YEAR has no form,
-    counted by YEAR ("blank or unparseable" for the rest)."""
-    if year_col not in df.columns:
-        return {}
-    years = _row_years(df[year_col])
-    form_years = {w["reporting_year"] for w in canonical["workbooks"]}
-    counts = Counter("blank or unparseable" if pd.isna(y) else str(int(y))
-                     for y in years[~years.isin(form_years)])
-    return dict(sorted(counts.items(), key=lambda kv: (not kv[0].isdigit(), kv[0])))
-
-
-def validate_dataframe(df: pd.DataFrame, canonical: dict, year_col: str = "YEAR",
-                       row_offset: int = 2, vocabulary: str = "csv") -> list[dict]:
-    """Classify every (row, rule) pair into pass or violation. Total function
-    over its documented inputs; it raises ValueError on an unknown vocabulary
-    and on a frame with no YEAR column judged against several forms.
-
-    Governing form: a row is judged only by rules whose `years` contain the
-    row's YEAR; a row whose YEAR has no form is not judged (see
-    unchecked_year_counts); a (column, year) listed by form_disagreements
-    judges no row. Without a YEAR column every rule applies, which is only
-    meaningful for a single-form canonical (positive controls).
-    vocabulary: "csv" compares the published CSV's words (TENURE items
-    translated, INFILL_UNITS "0" blank, "0" also allowed on DEM_OR_DES_UNITS
-    and DEM_DES_UNITS_OWN_RENT); "form" compares the form's own codes.
-    row_offset converts DataFrame index to human row numbers (2 for a CSV with
-    a header line; the template's data_start for a positive control).
-    """
-    if vocabulary not in VOCABULARIES:
-        raise ValueError(f"vocabulary must be one of {VOCABULARIES}, got {vocabulary!r}")
-    csv_vocab = vocabulary == "csv"
-    violations = []
-    if year_col in df.columns:
-        years = _row_years(df[year_col])
-    elif len({w["reporting_year"] for w in canonical["workbooks"]}) > 1:
-        raise ValueError(f"no {year_col!r} column to choose between the reporting "
-                         "years of the canonical's forms")
-    else:
-        years = None
-    disagreeing = {}
-    for d in form_disagreements(canonical):
-        disagreeing.setdefault(d["apr_column"], []).append(d["year"])
-
-    by_column = {}
-    for rule in canonical["rules"]:
-        by_column.setdefault(rule["apr_column"], []).append(rule)
-
-    for col, rules in by_column.items():
-        if col not in df.columns:
-            continue
-        s = df[col].astype(str).str.strip()
-        blank = s.str.lower().isin(BLANK_SPELLINGS)
-        if csv_vocab and col in CSV_ZERO_IS_BLANK_COLUMNS:
-            blank = blank | s.eq("0")
-
-        evaluated = []
-        for rule in rules:
-            if years is None:
-                governing = pd.Series(True, index=df.index)
-            else:
-                governing = years.isin(rule["years"])
-                if col in disagreeing:
-                    governing &= ~years.isin(disagreeing[col])
-
-            if rule["type"] == "custom":
-                pairs = (rule.get("custom") or {}).get("reference_apr_columns") or []
-                if not pairs or any(c not in df.columns for p in pairs for c in p):
-                    continue  # unresolvable comparators cannot be evaluated
-                values = pd.to_numeric(s, errors="coerce")
-                # Excel SUM: blank/text comparator cells count as 0.
-                sums = []
-                for a, b in pairs:
-                    pa = pd.to_numeric(df[a].astype(str).str.strip(), errors="coerce").fillna(0)
-                    pb = pd.to_numeric(df[b].astype(str).str.strip(), errors="coerce").fillna(0)
-                    sums.append(pa + pb)
-                exceeds_all = pd.Series(True, index=df.index)
-                for total in sums:
-                    exceeds_all &= values > total
-                non_numeric = ~blank & values.isna()
-                too_big = ~blank & values.notna() & exceeds_all
-                labels = ",".join(f"{a}+{b}" for a, b in pairs)
-                evaluated.append((rule, governing, non_numeric,
-                                  "custom rule: value must be numeric (ISNUMBER)"))
-                evaluated.append((rule, governing, too_big,
-                                  f"custom rule: value exceeds every comparator "
-                                  f"sum ({labels})"))
-                continue
-
-            if rule["type"] == "list":
-                allowed = _allowed_items(rule["formula1"])
-                if csv_vocab:
-                    translation = CSV_VALUE_TRANSLATIONS.get(col, {})
-                    allowed = ([translation.get(a, a) for a in allowed]
-                               + list(CSV_EXPORT_EXTRA_ITEMS.get(col, ())))
-                if rule.get("multi_select"):
-                    # HCD's macro stores several picks as "a, b, c"; the
-                    # published CSV joins them with ";".
-                    items = s.str.split(r"[,;]", regex=True).map(
-                        lambda xs: [x.strip() for x in xs])
-                    bad = ~blank & ~items.map(lambda xs: all(x in allowed for x in xs))
-                    reason = f"an item is not in {allowed} (multi-select)"
-                else:
-                    bad = ~blank & ~s.isin(allowed)
-                    reason = f"value not in {allowed}"
-            elif rule["type"] in ("whole", "decimal", "date"):
-                if rule["type"] == "date":
-                    digits = s.str.fullmatch(r"\d+").fillna(False)
-                    serial_mask = digits & s.str.len().between(4, 7)
-                    # Digits and separators only: pandas otherwise reads
-                    # "now"/"today" as dates even under an explicit format.
-                    text = s.where(~digits & s.str.fullmatch(r"[0-9/: -]+"), None)
-                    values = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
-                    for fmt in DATE_FORMATS:  # whitelist only; no inference
-                        values = values.fillna(pd.to_datetime(text, format=fmt,
-                                                              errors="coerce"))
-                    malformed = ~blank & ((values.isna() & ~serial_mask)
-                                          | (digits & ~serial_mask))
-                    if serial_mask.any():
-                        from_serial = pd.Series(pd.NaT, index=values.index)
-                        from_serial[serial_mask] = [
-                            pd.Timestamp(EXCEL_EPOCH + timedelta(days=float(v)))
-                            for v in s[serial_mask]]
-                        values = values.where(~serial_mask, from_serial)
-                else:
-                    values = pd.to_numeric(s, errors="coerce")
-                    malformed = ~blank & ~(values.notna() & np.isfinite(values))
-                    if rule["type"] == "whole":
-                        malformed = malformed | (~blank & values.notna() & (values % 1 != 0))
-                bad = malformed | (~blank & values.notna() & ~_within(values, rule))
-                reason = f"violates {rule['interpreted_operator']} {rule['formula1']}"
-                if rule["formula2"]:
-                    reason += f" .. {rule['formula2']}"
-            else:
-                continue
-            evaluated.append((rule, governing, bad, reason))
-
-        for rule, governing, bad, reason in evaluated:
-            for idx in df.index[bad & governing]:
-                violations.append({
-                    "row": int(idx) + row_offset,
-                    "column": col,
-                    "value": s.at[idx],
-                    "reason": reason,
-                    "templates": ",".join(rule["templates"]),
-                    "years": rule["years"],
-                })
-    return violations
-
-
 def workbook_dataframe(workbook_path: Path, spec: dict) -> pd.DataFrame:
     """The template's own Table A2 data rows, as a DataFrame keyed by APR
-    column names. Positive-control input: rows entered under Excel's own
-    validation."""
+    column names. Workbook datetimes are rendered in the CSV's date format."""
     wb = openpyxl.load_workbook(workbook_path, data_only=True)
     ws = wb[SHEET]
     header_row = spec["header_row"]
@@ -1058,107 +698,35 @@ def workbook_dataframe(workbook_path: Path, spec: dict) -> pd.DataFrame:
     return df.rename(columns=mapping)
 
 
-def _summarize(violations: list[dict]) -> str:
-    if not violations:
-        return "no violations"
-    counts = pd.DataFrame(violations).groupby(["column", "reason"]).size()
-    lines = [f"  {col}: {n} x {reason}" for (col, reason), n in
-             counts.sort_values(ascending=False).items()]
-    return "\n".join(lines)
-
-
-def _column_summary(violations: list[dict]) -> str:
-    frame_ = pd.DataFrame(violations)
-    per_col = frame_.groupby("column").agg(n=("row", "size"), rows=("row", "nunique"))
-    return "\n".join(f"  {col}: {r.n} violations on {r.rows} rows"
-                     for col, r in per_col.sort_values("n", ascending=False).iterrows())
-
-
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--workbook", action="append", required=True,
-                    help="template .xlsm (repeatable)")
-    ap.add_argument("--input", help="cleaned APR CSV to validate")
-    ap.add_argument("--spec-out", default=str(THIS_DIR / "template_spec.json"))
-    ap.add_argument("--write-spec", action="store_true",
-                    help="write the canonical spec JSON to --spec-out "
-                         "(positive controls must not clobber it)")
-    ap.add_argument("--report", help="write violations CSV here")
-    ap.add_argument("--check-spec", help="regenerate and diff against this spec JSON")
-    args = ap.parse_args(argv)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--workbook", action="append", required=True,
+                        help="template .xlsm to extract (repeatable)")
+    parser.add_argument("--spec-out", default=str(THIS_DIR / "template_spec.json"))
+    parser.add_argument("--write-spec", action="store_true",
+                        help="write the canonical extraction JSON")
+    parser.add_argument("--check-spec", help="compare extraction with this JSON")
+    args = parser.parse_args(argv)
 
-    specs = [extract_spec(Path(w)) for w in args.workbook]
+    specs = [extract_spec(Path(path)) for path in args.workbook]
     canonical = build_canonical(specs)
-    spec_text = json.dumps(canonical, indent=2)
-
+    spec_text = json.dumps(canonical, indent=2) + "\n"
     if args.check_spec:
-        old = json.loads(Path(args.check_spec).read_text())
-        old_rules = {json.dumps(r, sort_keys=True) for r in old["rules"]}
-        new_rules = {json.dumps(r, sort_keys=True) for r in canonical["rules"]}
-        for gone in sorted(old_rules - new_rules):
-            print(f"DRIFT: rule removed: {gone}")
-        for added in sorted(new_rules - old_rules):
-            print(f"DRIFT: rule added: {added}")
-        old_shas = {w["workbook"]: w["sha256"] for w in old["workbooks"]}
-        for w in canonical["workbooks"]:
-            if old_shas.get(w["workbook"], w["sha256"]) != w["sha256"]:
-                print(f"DRIFT: workbook changed: {w['workbook']}")
-        drift = (old_rules != new_rules
-                 or {w["workbook"]: w["sha256"] for w in canonical["workbooks"]} != old_shas)
-        print("spec drift detected" if drift else "spec unchanged")
-        return 2 if drift else 0
-
+        current = json.loads(Path(args.check_spec).read_text())
+        old_rules = {json.dumps(rule, sort_keys=True) for rule in current["rules"]}
+        new_rules = {json.dumps(rule, sort_keys=True) for rule in canonical["rules"]}
+        old_hashes = {workbook["workbook"]: workbook["sha256"]
+                      for workbook in current["workbooks"]}
+        new_hashes = {workbook["workbook"]: workbook["sha256"]
+                      for workbook in canonical["workbooks"]}
+        changed = old_rules != new_rules or old_hashes != new_hashes
+        print("spec drift detected" if changed else "spec unchanged")
+        return 2 if changed else 0
     if args.write_spec:
-        Path(args.spec_out).write_text(spec_text + "\n")
-        print(f"spec: {len(canonical['rules'])} rules from {len(specs)} template(s) "
-              f"-> {args.spec_out}")
+        Path(args.spec_out).write_text(spec_text)
+        print(f"spec: {len(canonical['rules'])} rules from {len(specs)} template(s) -> {args.spec_out}")
     else:
-        print(f"spec: {len(canonical['rules'])} rules from {len(specs)} template(s) "
-              f"(not written; pass --write-spec)")
-    for u in canonical.get("unenforced", []):
-        print(f"unenforced: {u.get('reason')} "
-              f"({u.get('a2_header') or u.get('column') or u.get('apr_column', '?')})")
-
-    if not args.input:
-        # One control per workbook, each judged by its OWN template's rules
-        # (a combined canonical would hold a template's rows to rules of
-        # other reporting years).
-        failed = False
-        for spec, workbook in zip(specs, args.workbook):
-            own = build_canonical([spec])
-            control = workbook_dataframe(Path(workbook), spec)
-            first = spec.get("data_start", spec["header_row"] + 1)
-            violations = validate_dataframe(control, own, row_offset=first,
-                                            vocabulary="form")
-            flagged_rows = len({v["row"] for v in violations})
-            print(f"positive control: {spec['workbook']} Table A2 data rows: "
-                  f"{len(control)} rows, {len(violations)} violations on "
-                  f"{flagged_rows} rows")
-            if violations:
-                print(_summarize(violations))
-                failed = True
-        return 1 if failed else 0
-
-    df = pd.read_csv(args.input, dtype=str, keep_default_na=False, na_values=[])
-    for d in form_disagreements(canonical):
-        print(f"form disagreement: {d['apr_column']} year {d['year']}: "
-              f"{d['rules']} distinct rules, {d['forms_with_rule']} of "
-              f"{d['forms']} forms carry one; no row judged")
-    unchecked = unchecked_year_counts(df, canonical)
-    detail = ", ".join(f"{k}: {n}" for k, n in unchecked.items())
-    print(f"rows not checked (YEAR has no form): {sum(unchecked.values())}"
-          + (f" ({detail})" if detail else ""))
-    violations = validate_dataframe(df, canonical, vocabulary="csv")
-    print(f"{args.input}: {len(df)} rows, {len(violations)} violations")
-    if violations:
-        print("per-column summary:")
-        print(_column_summary(violations))
-        print("by column and reason:")
-        print(_summarize(violations))
-        if args.report:
-            pd.DataFrame(violations).to_csv(args.report, index=False)
-            print(f"report: {args.report}")
-        return 1
+        print(f"spec: {len(canonical['rules'])} rules from {len(specs)} template(s) (not written; pass --write-spec)")
     return 0
 
 

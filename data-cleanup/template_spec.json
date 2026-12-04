@@ -3,7 +3,7 @@
     {
       "workbook": "Bell2019.xlsm",
       "sha256": "fcc5e7377f6208fc106312d6cea7d39de6888c9cc1042d004beb5d710273b1e5",
-      "extracted_at": "2026-11-19T16:05:43",
+      "extracted_at": "2026-11-21T16:50:51",
       "header_row": 6,
       "reporting_year": 2019,
       "unspecified_type_slots": 1
@@ -11,7 +11,7 @@
     {
       "workbook": "Bell2023.xlsm",
       "sha256": "b04f0aacaad5a4a0e3df93786aa27b360bbab95e648541d0940ecd192f298936",
-      "extracted_at": "2026-11-19T16:05:45",
+      "extracted_at": "2026-11-21T16:50:54",
       "header_row": 6,
       "reporting_year": 2023,
       "unspecified_type_slots": 7
@@ -19,7 +19,7 @@
     {
       "workbook": "Campbell2024.xlsm",
       "sha256": "67a3b7d448fafb8349c1de5d3681a860bb99ed070a6f90face5be0489f2108c3",
-      "extracted_at": "2026-11-19T16:05:48",
+      "extracted_at": "2026-11-21T16:50:56",
       "header_row": 6,
       "reporting_year": 2024,
       "unspecified_type_slots": 6
@@ -27,7 +27,7 @@
     {
       "workbook": "Ceres2020.xlsm",
       "sha256": "e4b11d25192bb37dcce28ded73c5edaca21a4ce733a0add59c9a58c7572f6790",
-      "extracted_at": "2026-11-19T16:05:51",
+      "extracted_at": "2026-11-21T16:50:59",
       "header_row": 6,
       "reporting_year": 2020,
       "unspecified_type_slots": 1
@@ -35,7 +35,7 @@
     {
       "workbook": "Colfax2021.xlsm",
       "sha256": "787051e6aff7cde645a3bf029925f4e3a723af7f9db4609dd538ae964e2ce2b5",
-      "extracted_at": "2026-11-19T16:05:53",
+      "extracted_at": "2026-11-21T16:51:01",
       "header_row": 6,
       "reporting_year": 2021,
       "unspecified_type_slots": 1
@@ -43,7 +43,7 @@
     {
       "workbook": "Hesperia2022.xlsm",
       "sha256": "e515cccb7cf6d827ad9dfbff9f2586aa4d3ef8f9449d69d3e438f54bd17600ac",
-      "extracted_at": "2026-11-19T16:05:55",
+      "extracted_at": "2026-11-21T16:51:04",
       "header_row": 6,
       "reporting_year": 2022,
       "unspecified_type_slots": 4
@@ -51,7 +51,7 @@
     {
       "workbook": "Hesperia2023.xlsm",
       "sha256": "7947e8e285140c870d2e0e04982627d5577ec2dc91e8ea1fa4c90701a4f66197",
-      "extracted_at": "2026-11-19T16:05:57",
+      "extracted_at": "2026-11-21T16:51:06",
       "header_row": 6,
       "reporting_year": 2023,
       "unspecified_type_slots": 18
@@ -59,7 +59,7 @@
     {
       "workbook": "Hesperia2024.xlsm",
       "sha256": "8b7b583244f3b059e4bed31426a33b40d416cad55f6be6011cd8cee3585b88b7",
-      "extracted_at": "2026-11-19T16:06:00",
+      "extracted_at": "2026-11-21T16:51:09",
       "header_row": 6,
       "reporting_year": 2024,
       "unspecified_type_slots": 6
@@ -67,10 +67,18 @@
     {
       "workbook": "Irvine2022.xlsm",
       "sha256": "f1e27e8b885f8eb75f18ef428e86036503b88e91422e99841dcb47b70aba6638",
-      "extracted_at": "2026-11-19T16:06:03",
+      "extracted_at": "2026-11-21T16:51:12",
       "header_row": 6,
       "reporting_year": 2022,
       "unspecified_type_slots": 1
+    },
+    {
+      "workbook": "hcd-apr-form-cy2018-2025.xlsm",
+      "sha256": "3091aae0961e55437a06771bb7e6e88c230fb562cf84bff35899f4e566ad0911",
+      "extracted_at": "2026-11-21T16:51:15",
+      "header_row": 6,
+      "reporting_year": 2025,
+      "unspecified_type_slots": 6
     }
   ],
   "rules": [
@@ -120,11 +128,55 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
+      ]
+    },
+    {
+      "apr_column": "ACUTELY_LOW_INCOME_DR",
+      "a2_headers": [
+        "A2_4_aLowDeed"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "ACUTELY_LOW_INCOME_NDR",
+      "a2_headers": [
+        "A2_4_aLowNone"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
       ]
     },
     {
@@ -201,6 +253,27 @@
       ]
     },
     {
+      "apr_column": "APPROVE_SB35",
+      "a2_headers": [
+        "A2_14_Stream"
+      ],
+      "type": "list",
+      "formula1": "[\"NONE\", \"SB 9 (2021) - Duplex in SF Zone\", \"SB 9 (2021) - Residential Lot Split\", \"AB 2011 (2022)\", \"SB 6 (2022)\", \"SMAP\", \"SB 4 (2023)\"]",
+      "formula2": null,
+      "operator": null,
+      "interpreted_operator": "in",
+      "multi_select": true,
+      "sources": [
+        "x14"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
       "apr_column": "BP_ABOVE_MOD_INCOME",
       "a2_headers": [
         "A2_7_Above"
@@ -223,7 +296,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -231,7 +305,92 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
+      ]
+    },
+    {
+      "apr_column": "BP_ACUTELY_LOW_INCOME_DR",
+      "a2_headers": [
+        "A2_7_aLowDeed"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "BP_ACUTELY_LOW_INCOME_NDR",
+      "a2_headers": [
+        "A2_7_aLowNone"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "BP_EXTREMELY_LOW_INCOME_DR",
+      "a2_headers": [
+        "A2_7_eLowDeed"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "BP_EXTREMELY_LOW_INCOME_NDR",
+      "a2_headers": [
+        "A2_7_eLowNone"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
       ]
     },
     {
@@ -257,7 +416,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -265,7 +425,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -291,7 +452,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -299,7 +461,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -325,7 +488,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -333,7 +497,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -359,7 +524,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -367,7 +533,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -393,7 +560,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -401,7 +569,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -427,7 +596,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -435,7 +605,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -461,7 +632,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -469,7 +641,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -518,11 +691,97 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
+      ]
+    },
+    {
+      "apr_column": "CO_ACUTELY_LOW_INCOME_DR",
+      "a2_headers": [
+        "A2_10_aLowDeed"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "CO_ACUTELY_LOW_INCOME_NDR",
+      "a2_headers": [
+        "A2_10_aLowNone"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "CO_EXTREMELY_LOW_INCOME_DR",
+      "a2_headers": [
+        "A2_10_eLowDeed"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "CO_EXTREMELY_LOW_INCOME_NDR",
+      "a2_headers": [
+        "A2_10_eLowNone"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
       ]
     },
     {
@@ -548,7 +807,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -556,7 +816,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -605,11 +866,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -658,11 +921,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -711,11 +976,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -764,11 +1031,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -817,11 +1086,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -870,11 +1141,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -900,7 +1173,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -908,7 +1182,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -935,7 +1210,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -943,7 +1219,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -970,7 +1247,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -978,7 +1256,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -999,11 +1278,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1024,11 +1305,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1049,11 +1332,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1074,11 +1359,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1124,14 +1411,16 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2020,
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1157,7 +1446,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -1165,7 +1455,50 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
+      ]
+    },
+    {
+      "apr_column": "EXTREMELY_LOW_INCOME_DR",
+      "a2_headers": [
+        "A2_4_eLowDeed"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
+      ]
+    },
+    {
+      "apr_column": "EXTREMELY_LOW_INCOME_NDR",
+      "a2_headers": [
+        "A2_4_eLowNone"
+      ],
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "30000",
+      "operator": null,
+      "interpreted_operator": "between",
+      "multi_select": false,
+      "sources": [
+        "main"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
       ]
     },
     {
@@ -1281,14 +1614,37 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2020,
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
+      ]
+    },
+    {
+      "apr_column": "HISTORIC_SITES",
+      "a2_headers": [
+        "A2_26_Hist"
+      ],
+      "type": "list",
+      "formula1": "[\"Yes - National\", \"Yes - State\", \"Yes - Local\", \"No\"]",
+      "formula2": null,
+      "operator": null,
+      "interpreted_operator": "in",
+      "multi_select": false,
+      "sources": [
+        "x14"
+      ],
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ],
+      "years": [
+        2025
       ]
     },
     {
@@ -1315,7 +1671,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -1323,7 +1680,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1372,11 +1730,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1425,11 +1785,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1478,11 +1840,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1531,11 +1895,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1562,7 +1928,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -1570,7 +1937,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1596,7 +1964,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -1604,7 +1973,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1631,7 +2001,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2019,
@@ -1639,7 +2010,8 @@
         2021,
         2022,
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1688,11 +2060,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     },
     {
@@ -1741,11 +2115,13 @@
         "Bell2023.xlsm",
         "Campbell2024.xlsm",
         "Hesperia2023.xlsm",
-        "Hesperia2024.xlsm"
+        "Hesperia2024.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ],
       "years": [
         2023,
-        2024
+        2024,
+        2025
       ]
     }
   ],
@@ -1766,7 +2142,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ]
     },
     {
@@ -2621,7 +2998,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ]
     },
     {
@@ -2637,7 +3015,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ]
     },
     {
@@ -3008,7 +3387,8 @@
         "Hesperia2022.xlsm",
         "Hesperia2023.xlsm",
         "Hesperia2024.xlsm",
-        "Irvine2022.xlsm"
+        "Irvine2022.xlsm",
+        "hcd-apr-form-cy2018-2025.xlsm"
       ]
     },
     {
@@ -3207,21 +3587,1075 @@
       "templates": [
         "Irvine2022.xlsm"
       ]
+    },
+    {
+      "a2_header": "A2_8_Date",
+      "column": "AF",
+      "type": "date",
+      "formula1": "18264",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_ModDeed",
+      "column": "AC",
+      "type": "date",
+      "formula1": "18264",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_5_Date",
+      "column": "S",
+      "type": "date",
+      "formula1": "18264",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_5_Date",
+      "column": "S",
+      "type": "date",
+      "formula1": "18264",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_aLowDeed",
+      "column": "U",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_aLowNone",
+      "column": "V",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_eLowDeed",
+      "column": "W",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_eLowNone",
+      "column": "X",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_vLowDeed",
+      "column": "Y",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_5_Date",
+      "column": "S",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_6_Units",
+      "column": "T",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_aLowDeed",
+      "column": "H",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_aLowNone",
+      "column": "I",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_eLowDeed",
+      "column": "J",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_eLowNone",
+      "column": "K",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_vLowDeed",
+      "column": "L",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_aLowDeed",
+      "column": "H",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_aLowNone",
+      "column": "I",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_eLowDeed",
+      "column": "J",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_eLowNone",
+      "column": "K",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_vLowDeed",
+      "column": "L",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_vLowNone",
+      "column": "M",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_LowDeed",
+      "column": "N",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_LowNone",
+      "column": "O",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_ModDeed",
+      "column": "P",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_ModNone",
+      "column": "Q",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_Above",
+      "column": "R",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_vLowNone",
+      "column": "Z",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_LowDeed",
+      "column": "AA",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_LowNone",
+      "column": "AB",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_vLowNone",
+      "column": "M",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_LowDeed",
+      "column": "N",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_LowNone",
+      "column": "O",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_ModDeed",
+      "column": "P",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_ModNone",
+      "column": "Q",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_4_Above",
+      "column": "R",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_vLowNone",
+      "column": "AM",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_LowDeed",
+      "column": "AN",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_LowNone",
+      "column": "AO",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_ModDeed",
+      "column": "AP",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_ModNone",
+      "column": "AQ",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_Above",
+      "column": "AR",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_Date",
+      "column": "AS",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_Units",
+      "column": "AT",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_ModNone",
+      "column": "AD",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_Above",
+      "column": "AE",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_aLowDeed",
+      "column": "AH",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_aLowNone",
+      "column": "AI",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_eLowDeed",
+      "column": "AJ",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_eLowNone",
+      "column": "AK",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_vLowDeed",
+      "column": "AL",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_vLowNone",
+      "column": "AM",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_LowDeed",
+      "column": "AN",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_LowNone",
+      "column": "AO",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_ModDeed",
+      "column": "AP",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_ModNone",
+      "column": "AQ",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_Above",
+      "column": "AR",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_aLowDeed",
+      "column": "AH",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_aLowNone",
+      "column": "AI",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_eLowDeed",
+      "column": "AJ",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_eLowNone",
+      "column": "AK",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_vLowDeed",
+      "column": "AL",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_ModDeed",
+      "column": "AC",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_8_Date",
+      "column": "AF",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_9_Units",
+      "column": "AG",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_aLowDeed",
+      "column": "U",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_aLowNone",
+      "column": "V",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_eLowDeed",
+      "column": "W",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_eLowNone",
+      "column": "X",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_vLowDeed",
+      "column": "Y",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_vLowNone",
+      "column": "Z",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_LowDeed",
+      "column": "AA",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_LowNone",
+      "column": "AB",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_ModDeed",
+      "column": "AC",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_ModNone",
+      "column": "AD",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_Above",
+      "column": "AE",
+      "type": "whole",
+      "formula1": "-1000",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_Date",
+      "column": "AS",
+      "type": "date",
+      "formula1": "18264",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_10_Date",
+      "column": "AS",
+      "type": "date",
+      "formula1": "18264",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_19_Terms",
+      "column": "BA",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_19_Terms",
+      "column": "BA",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_20_Units",
+      "column": "BB",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_20_Dest",
+      "column": "BC",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_20_Demo",
+      "column": "BD",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_22_DB",
+      "column": "BE",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_23_DB",
+      "column": "BF",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_24_DB",
+      "column": "BG",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_25_DB",
+      "column": "BH",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_21_Notes",
+      "column": "BI",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_20_Units",
+      "column": "BB",
+      "type": "whole",
+      "formula1": "0",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_7_LowDeed",
+      "column": "AA",
+      "type": "list",
+      "formula1": "\"No,Yes-But no action taken,Yes-Approved,Yes-Denied\"",
+      "source": "main",
+      "reason": "template strip (above data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_20_Dest",
+      "column": "BC",
+      "type": "list",
+      "formula1": "\"Demolished,Destroyed\"",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_14_Stream",
+      "column": "AU",
+      "type": "list",
+      "formula1": "\"Y,N\"",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_26_Hist",
+      "column": "AV",
+      "type": "list",
+      "formula1": "\"Y,N\"",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_15_Infill",
+      "column": "AW",
+      "type": "list",
+      "formula1": "\"Y,N\"",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_20_Demo",
+      "column": "BD",
+      "type": "list",
+      "formula1": "\"R,O\"",
+      "source": "main",
+      "reason": "overflow rows (below data area)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
+    },
+    {
+      "a2_header": "A2_23_DB",
+      "column": "BF",
+      "type": "whole",
+      "formula1": "0",
+      "formula2": "100",
+      "source": "main",
+      "reason": "shadowed by an earlier rule on the same cells (Excel applies the first)",
+      "templates": [
+        "hcd-apr-form-cy2018-2025.xlsm"
+      ]
     }
   ],
   "assumptions": {
-    "single_formula_numeric_date": "interpreted as >= bound",
-    "blank_cells": "'', 'nan', 'none' (any case) are never violations",
-    "governing_form": "a CSV row is judged only by rules of the form(s) whose reporting year (Start Here!B5) equals the row's YEAR; a row whose YEAR has no form is not checked; a (column, year) on which same-year forms disagree is reported and judges no row",
-    "csv_vocabulary": "vocabulary='csv' translates TENURE list items R->Renter, O->Owner, treats INFILL_UNITS '0' as blank (re-measured 2026-11-19 from 2,733 matched workbook/CSV rows); vocabulary='form' applies the form's own codes",
-    "demolition_columns_zero": "HCD's published CSV shows '0' in DEM_OR_DES_UNITS and DEM_DES_UNITS_OWN_RENT in every matched row where the form had an entry (re-measured 2026-11-19: 47/47, 35/35), while rows the repair script rebuilds from the workbooks carry the form's own values ('Demolished'/'Destroyed'; 'O'/'R'). Author's ruling 2026-11-18: that state is accepted and modelled; vocabulary='csv' allows the form rule's items plus '0' on those two columns, anything else is a violation",
-    "date_mapping": "A2_5_Date/A2_8_Date/A2_10_Date -> ENT_APPROVE_DT1/BP_ISSUE_DT1/CO_ISSUE_DT1 (the repair script's XLSM_TO_APR_DATE, shared with this validator); workbook datetimes render as YYYY-MM-DD",
-    "date_formats": "whitelist %Y-%m-%d, %m/%d/%Y, %Y/%m/%d, %m/%d/%y; pure-integer values treated as Excel serials",
-    "data_area": "rows data_start..data_end; data_start follows the 'Start Data Entry Below' sentinel, data_end is the start row of the template's overflow block (the most common start row of ranges running to the sheet's last row) minus one; rules on header-less columns are listed as unenforced",
-    "first_rule_wins": "Excel applies the first rule in file order where rules overlap; a later rule is shadowed (unenforced) only when earlier rules cover all its data-area rows; a partial overlap is kept with partial_overlap=true; CSV rows are not row-scoped, so both rules count as two distinct rules for one column and year, are listed by form_disagreements and judge no CSV row (no shipped template has one)",
-    "multi_select": "list rules on columns whose Worksheet_Change macro joins picks check each item; items split on ',' or ';' (macro writes ', '; the published CSV uses ';' in some columns, e.g. DR_TYPE, APPROVE_SB35)",
-    "unenforced_listing": "template strips, overflow rows, shadowed rules, header-less columns, unmapped columns, unsupported operators, drifted custom formulas and unresolved references are listed in 'unenforced', not dropped; rule types other than list, whole, decimal, date and custom (e.g. textLength, time) would be counted as enforced but are not evaluated; no shipped template has one",
-    "custom_xlow": "the known 2023+ A2_13_xLow formula is enforced: blank passes, non-numeric fails, otherwise a violation iff the value exceeds ALL THREE pair sums; blank/text comparator cells count as 0 (Excel SUM semantics); any other custom formula is drift and stays unenforced"
+    "single_formula_numeric_date": "canonical operator metadata defaults to >= when Excel omits the operator",
+    "csv_vocabulary": "measured 2026-11-19 from 2,733 workbook/CSV matches: TENURE O->Owner (2,343), R->Renter (390), no exceptions; 17/17 blank INFILL_UNITS form cells publish as '0' and 0/2,716 nonblank Y/N cells do; the repair script owns the tenure mapping and form_schema.py declares CSV adaptations",
+    "demolition_columns_zero": "HCD's published CSV shows '0' in DEM_OR_DES_UNITS and DEM_DES_UNITS_OWN_RENT in every matched row where the form had an entry (remeasured 2026-11-19: 47/47, 35/35); the repair script rebuilds the form values ('Demolished'/'Destroyed'; 'O'/'R')",
+    "date_mapping": "A2_5_Date/A2_8_Date/A2_10_Date -> ENT_APPROVE_DT1/BP_ISSUE_DT1/CO_ISSUE_DT1 from the repair script's XLSM_TO_APR_DATE mapping; matched dates agree on 194/196, 1,732/1,732 and 1,441/1,441 cells, with the other two blank in the CSV; workbook datetimes render as YYYY-MM-DD",
+    "data_area": "rows data_start..data_end; data_start follows the 'Start Data Entry Below' sentinel and data_end precedes the overflow block; headerless-column rules remain visible as unenforced extraction records",
+    "first_rule_wins": "Excel applies the first rule in file order where rules overlap; fully covered later rules are marked shadowed, while partial overlaps are retained with partial_overlap=true",
+    "multi_select": "the canonical spec records the macro-derived multi_select flag on list rules",
+    "unenforced_listing": "template strips, overflow rows, shadowed rules, headerless or unmapped columns, unsupported operators, changed custom formulas and unresolved references remain visible in 'unenforced'",
+    "custom_xlow": "the known 2023+ A2_13_xLow formula is recognized only when its normalized formula and referenced headers match the extracted form"
   },
-  "generated_at": "2026-11-19T16:06:03"
+  "generated_at": "2026-11-21T16:51:15"
 }

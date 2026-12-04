@@ -1,0 +1,6 @@
+{
+ "old_export_peak_bytes": 3607023480,
+ "new_export_peak_bytes": 2514164092,
+ "suite_peak_bytes": 3607023480,
+ "source": "Mac /usr/bin/time -l peak memory footprint 2285603720 (highest of 3 idle runs of the starting engine, sha 93ca75c2, 2026-12-04; archive/evidence-2026-12-04-columnar/mem_4_1/report.md) + 10%. Re-taken because the 2026-11-29 figure 2051935136 no longer reproduces."
+}

@@ -11,23 +11,45 @@ from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
+import sys
 import unicodedata
 
 import numpy as np
 import pandas as pd
-from charts.basic_apr_charts import (
+_APR_DATA_SPEC = importlib.util.spec_from_file_location(
+    'apr_data', Path(__file__).resolve().parents[1] / 'data-cleanup' / 'apr_data.py')
+apr_data = importlib.util.module_from_spec(_APR_DATA_SPEC)
+sys.modules['apr_data'] = apr_data
+_APR_DATA_SPEC.loader.exec_module(apr_data)
+
+from apr_data import (
     DATA_PATH, STAGE_METADATA, UNIT_CAT_CODES_TOP_TO_BOTTOM, UNIT_CAT_LABELS,
     _load_and_derive_apr_dataframe, _derive_tenure_flags, _derive_dr_type_flags,
     income_col_names, to_numeric_safe,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _repair_module():
+    """The repair script, loaded by path (its folder name has a hyphen, so it is not importable)."""
+    spec = importlib.util.spec_from_file_location(
+        'tablea2_parsefilter_repair', ROOT / 'data-cleanup' / 'tablea2_parsefilter_repair.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+VALID_YEARS = _repair_module().VALID_YEARS
 REFERENCE = Path(__file__).with_name('reference') / 'jurisdictions.geojson'
-OUTPUT = ROOT / 'docs/data/releases/2018-2024'
-YEARS = (2018, 2024)
+# The years of the release come from the repair script's VALID_YEARS, not from the data.
+YEARS = (VALID_YEARS[0], VALID_YEARS[-1])
+RELEASE_ID = f'{YEARS[0]}-{YEARS[1]}'
+OUTPUT = ROOT / 'docs/data/releases' / RELEASE_ID
 BUCKETS = {
     'housing': [*UNIT_CAT_CODES_TOP_TO_BOTTOM, 'unknown'],
     'tenure': ['owner', 'renter', 'unknown'],
@@ -36,12 +58,14 @@ BUCKETS = {
 }
 MEASURES = {'net': None, 'low_dr': [('LOW', 'dr')], 'vlow_dr': [('VLOW', 'dr')],
             'mod_dr': [('MOD', 'dr')],
+            'eli_extreme_dr': [('EXTREMELY_LOW', 'dr')],
             'nonrestricted': [('VLOW', 'ndr'), ('LOW', 'ndr'), ('MOD', 'ndr'), ('ABOVE_MOD', None)]}
 PRIMITIVES = [f"{stage['key']}_{measure}" for stage in STAGE_METADATA
               for measure in MEASURES]
 NET_POLICY = 'Shared chart raw stage net, including negative corrections; no clipping.'
-TIER_POLICY = 'Reported income-tier units; demolition allocation unavailable. DR excludes NDR and stage-less ELI.'
-UNRESTRICTED_POLICY = 'Reported VLOW, LOW and MOD non-deed-restricted units plus above-moderate units; no demolition allocation or stage-less ELI.'
+TIER_POLICY = 'Reported income-tier units; VLI+ folds VLOW, EXTREMELY_LOW and ACUTELY_LOW. Demolition allocation unavailable; DR excludes NDR and stage-less ELI.'
+UNRESTRICTED_POLICY = 'Reported VLI+, LOW and MOD non-deed-restricted units plus above-moderate units; no demolition allocation or stage-less ELI.'
+ELI_POLICY = 'Extremely low-income units sum reported EXTREMELY_LOW deed-restricted columns only; excludes non-deed-restricted units, ACUTELY_LOW and stage-less ELI.'
 CITY_ALIASES = {
     'COMMERCE': 'CITY OF COMMERCE', 'INDUSTRY': 'CITY OF INDUSTRY',
     'CRESCENT': 'CRESCENT CITY', 'CALIFORNIA': 'CALIFORNIA CITY',
@@ -118,13 +142,14 @@ def axis_manifest():
         {'key': 'program', 'label': 'Inclusionary Program', 'default': 'all', 'row_field': 'program_bucket', 'choices': choices(
             ['all','db','inc_only'], ['All projects','Density bonus','Non-bonus inclusionary'], [[0,1,2],[0],[1]])},
         {'key': 'affordability', 'label': 'Income Restrictions', 'default': 'all', 'choices': [
-            {'key': 'all', 'label': 'All (with+without restrictions)', 'measures': ['net'], 'stage_label_variant': 'net', 'explanation': 'Net of demolitions.'},
+            {'key': 'all', 'label': 'All Income + No Deed Restriction', 'measures': ['net'], 'stage_label_variant': 'net', 'explanation': 'Net of demolitions.'},
             {'key': 'none', 'label': 'None (No Deed Restrictions)', 'measures': ['nonrestricted'], 'stage_label_variant': 'reported', 'explanation': UNRESTRICTED_POLICY},
             {'key': 'dr', 'label': 'Deed-restricted units', 'measures': ['low_dr','vlow_dr','mod_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
             {'key': 'low', 'label': 'Low', 'measures': ['low_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
-            {'key': 'vlow', 'label': 'Very Low', 'measures': ['vlow_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
-            {'key': 'vlow_low', 'label': 'Low + Very Low', 'measures': ['low_dr','vlow_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
+            {'key': 'vlow', 'label': 'VLI+', 'measures': ['vlow_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
+            {'key': 'vlow_low', 'label': 'Low + VLI+', 'measures': ['low_dr','vlow_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
             {'key': 'mod', 'label': 'Moderate-income deed-restricted units', 'measures': ['mod_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
+            {'key': 'eli_extreme', 'label': 'Extremely low (Deed-restricted)', 'measures': ['eli_extreme_dr'], 'stage_label_variant': 'reported', 'explanation': ELI_POLICY},
         ]},
         {'key': 'year', 'label': 'Year', 'default': 'all', 'row_field': 'year_bucket', 'choices': choices(
             ['all', *map(str, BUCKETS['year'])], ['All Years', *map(str, BUCKETS['year'])],
@@ -145,7 +170,7 @@ def prepare_rows(data_path):
         for measure, sources in MEASURES.items():
             values[f'{key}_{measure}'] = (frame[stage['net_column']] if sources is None else
                 sum(to_numeric_safe(frame[col]) for tier, restriction in sources
-                    for col in income_col_names(prefix, tier, restriction)))
+                    for col in income_col_names(frame.columns, prefix, tier, restriction)))
     rows = pd.DataFrame(values, index=frame.index)
     # Exact chart codes: unknown/malformed codes stay outside named housing choices.
     rows['housing'] = frame['UNIT_CAT'].map({k: i for i, k in enumerate(BUCKETS['housing'][:-1])}).fillna(6).astype(int)
@@ -206,7 +231,7 @@ def build_cube(rows, reference):
         if not is_county:
             partitions[(cities[(jurisdiction, county_fips)], *bucket)] += values
             partitions[(residual[county_fips], *bucket)] -= values
-    data = {'schema_version': 3, 'axes': axis_manifest(), 'buckets': BUCKETS,
+    data = {'schema_version': 4, 'axes': axis_manifest(), 'buckets': BUCKETS,
             'primitive_columns': PRIMITIVES,
             'row_schema': ['feature_index','housing_bucket','tenure_bucket','program_bucket','year_bucket',*PRIMITIVES],
             'feature_ids': [f['properties']['feature_id'] for f in features],
@@ -245,12 +270,12 @@ def main():
     collection, data = build_cube(rows, reference)
     digest = hashlib.sha256(args.input.read_bytes()).hexdigest()
     provenance = {
-        'release_id': '2018-2024', 'built_at': datetime.now(timezone.utc).isoformat(),
-        'hcd_apr_range': '2018–2024', 'hcd_input': args.input.name, 'hcd_input_sha256': digest,
+        'release_id': RELEASE_ID, 'built_at': datetime.now(timezone.utc).isoformat(),
+        'hcd_apr_range': f'{YEARS[0]}–{YEARS[1]}', 'hcd_input': args.input.name, 'hcd_input_sha256': digest,
         'reference_sha256': hashlib.sha256(reference_bytes).hexdigest(),
         'reference': reference['reference'], 'net_policy': NET_POLICY, 'affordability_policy': TIER_POLICY,
-        'unrestricted_policy': UNRESTRICTED_POLICY,
-        'year_policy': 'Cleaned APR reporting YEAR, not a stage-date year.',
+        'unrestricted_policy': UNRESTRICTED_POLICY, 'eli_policy': ELI_POLICY,
+        'year_policy': 'YEAR is the year of the stage date: each stage counts in the year it happened, not the filing year.',
         'tenure_policy': 'Both is owner plus renter; unclassified tenure excluded.',
         'housing_policy': 'All housing includes unknown/malformed types; named types use exact chart codes.',
         'program_policy': 'Density bonus includes rows reporting DB; non-bonus inclusionary includes INC without DB; All projects includes other/missing programs.',
