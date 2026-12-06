@@ -38,7 +38,7 @@ def projected(cells, dispositions):
 
 class CellLevelTests(unittest.TestCase):
     def test_j1_earliest_latest_and_neither_in_window(self):
-        """T4-1–3: J1 owns conflicting off-year counts at the chosen attributed year."""
+        """T4-1–3: rule 9 owns conflicting off-year counts at the chosen attributed year."""
         cases = [
             ((2020, "2019-05-01"), (2021, "2019-06-01"), 1),
             ((2018, "2016-01-01"), (2020, "2019-02-01"), 2),
@@ -76,7 +76,7 @@ class CellLevelTests(unittest.TestCase):
         self.assertEqual(actions[2, "entitlement"].rule, "owned_elsewhere")
         self.assertEqual(actions[3, "entitlement"].rule, "conflict_with_in_year_owner")
         self.assertEqual(actions[3, "permit"].action, "keep")
-        # S2-1 (S4 task 2): one home, in-year 2019 and 2022 with the same count, counts once at the earlier date
+        # rule 9 (S4 task 2): one home, in-year 2019 and 2022 with the same count, counts once at the earlier date
         self.assertIn("s2_1_high_likelihood", actions[1, "entitlement"].flags)
         self.assertEqual((actions[4, "entitlement"].action, actions[4, "entitlement"].rule), ("blank", "s2_1_once"))
         cells, actions = resolve([cell_row(year, "2019-01-01") for year in (2020, 2021, 2022)])
@@ -120,46 +120,8 @@ class CellLevelTests(unittest.TestCase):
         self.assertEqual(actions[1, "entitlement"].rule, "only_record")
         self.assertEqual(projected(cells, actions)[2019, "entitlement"], 1)
 
-    def test_real_notes_decisions_change_only_the_reviewed_stage(self):
-        """T4-15: wording changes merge only by the filed directive and distinct units stay."""
-        places = ("1095 ROLLINS", "2775 SHINN", "11028 S BURIN", "16218 S CARESS",
-                  "619 IMPERIAL", "1471 W 153RD", "16111 FAIRGROVE")
-        entries = json.loads((ROOT / "data-cleanup/reference/disambiguation_cases.json").read_text())
-        checked = set()
-        for entry in entries:
-            if "case" not in entry:  # a `count_from` entry holds `counted` and `copies`, not a pair
-                continue
-            address = entry["case"]["street_address"].upper()
-            for place in places:
-                if address.startswith(place):
-                    break
-            else:
-                continue
-            with self.subTest(place=place, stage=entry["stage"]):
-                checked.add(place)
-                stage = entry["stage"]
-                _, date, count = engine.STAGES[stage]
-                records = []
-                for side in (entry["case"], entry["partner"]):
-                    row = record(side["street_address"], permit=side["jurs_tracking_id"],
-                                 notes=side["notes"], apn=side["apn"])
-                    for _, date_col, count_col in engine.STAGES.values():
-                        row[date_col], row[count_col] = "", ""
-                    row.update(JURIS_NAME=entry["juris"], YEAR=side["filing_year"],
-                               PROJECT_NAME=side["project_name"], UNIT_CAT=side["unit_cat"],
-                               TENURE=side["tenure"])
-                    row[date], row[count] = side["stage_date"], side["stage_count"]
-                    records.append(row)
-                cells, actions = resolve(records)
-                chosen = [action for action in actions.values() if action.destination_year is not None]
-                merge = place == "1095 ROLLINS"
-                self.assertEqual(len(chosen), 1 if merge else 2)
-                self.assertEqual(sum(projected(cells, actions).values()),
-                                 int(records[0][count]) * (1 if merge else 2))
-                notes = [action.note for action in actions.values() if action.note]
-                self.assertEqual(notes, ["one_unit_concat_notes"] if merge else [])
-        self.assertEqual(checked, set(places))
-
+    def test_a_notes_difference_alone_changes_no_count(self):
+        """T4-15 (rule 3: no rule is derived from notes): two filings of one cell count it once, whatever either one's NOTES say."""
         cells, actions = resolve([cell_row(2020, "2020-01-01", notes="Recorded note"),
                                   cell_row(2021, "2020-01-01")])
         self.assertEqual(projected(cells, actions)[2020, "entitlement"], 1)

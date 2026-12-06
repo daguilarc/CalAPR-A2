@@ -1,26 +1,22 @@
-"""F2a: identity and address rule fixes of `openspec/changes/archive/2026-11-30-rule-fixes/2026-11-30-rule-fixes-proposal.md` (F1 rows 1-6, 9, 10; F0 C6-14,
-C6-26; the `count_from` loader). Reader: whoever reviews the counts Diego publishes, who needs to know each named
+"""F2a: identity and address rule fixes of `openspec/changes/archive/2026-11-30-rule-fixes/2026-11-30-rule-fixes-proposal.md` (F1 rows 1-6, 9, 10; F0 rule 3). Reader: whoever reviews the counts Diego publishes, who needs to know each named
 home is read as the records say.
 
 Every record is a whole row of `archive/evidence-2026-11-29/t10r14/prefilter.csv` (re-run 14's), stored in
 `tests/fixtures/f2a_records.json` by `src` (the 1-based record number). An expected value here was read from those
 records before the assertion was written; a count that depends on stage rules (F2b) is asserted as the identity
 verdict that count needs, and the test says so.
-
-Run against another engine copy with F2A_DATA_CLEANUP=<dir holding tablea2_parsefilter_repair.py, reference/>.
 """
 import importlib.util
 import json
-import os
-import tempfile
 import unittest
 from pathlib import Path
 
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("F2A_DATA_CLEANUP", REPO / "data-cleanup"))
+DATA = REPO / "data-cleanup"
 RECORDS = json.loads((REPO / "tests" / "fixtures" / "f2a_records.json").read_text(encoding="utf-8"))["records"]
+NO_EDGE_CASES = REPO / "tests" / "fixtures" / "no_edge_cases.json"
 
 
 def path_load(name):
@@ -32,9 +28,6 @@ def path_load(name):
 
 identity = path_load("tablea2_parsefilter_repair")
 engine = path_load("tablea2_parsefilter_repair")
-_loader_spec = importlib.util.spec_from_file_location("f2a_loader", DATA / "tablea2_parsefilter_repair.py")
-loader = importlib.util.module_from_spec(_loader_spec)
-_loader_spec.loader.exec_module(loader)
 
 
 def rec(src):
@@ -47,27 +40,15 @@ def relation(a, b, *group):
     return identity.relate(rec(a), rec(b), identity.build_context(records))
 
 
-def empty_cases_file():
-    """A disambiguation file with no entries: the engine run is isolated from the shipped entries."""
-    handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-    handle.write("[]")
-    handle.close()
-    return handle.name
-
-
 def run_engine(*srcs):
     """`apply_stage_rules` over the named records (positions are their order); returns (cleaned, typos)."""
     frame = pd.DataFrame([{c: v for c, v in rec(s).items() if c != "src"} for s in srcs], dtype="string")
-    path = empty_cases_file()
-    try:
-        cleaned, (_, typos) = engine.apply_stage_rules(frame.copy(), disambiguation=path)
-    finally:
-        os.unlink(path)
+    cleaned, (_, typos) = engine.apply_stage_rules(frame.copy(), edge_cases=NO_EDGE_CASES)  # isolated from the shipped edge cases
     return cleaned, typos
 
 
 class PrefixRuleTests(unittest.TestCase):
-    """F1 row 1 (J3)."""
+    """F1 row 1 (rule 3)."""
 
     def test_santa_barbara_pln_and_mst_at_one_address_and_apn_are_one_home(self):
         # 224691 PLN2018-00031 (2019 filing, completion 2019-10-10) and 512557 MST2018-00031 (2018 filing, permit
@@ -118,7 +99,7 @@ class SuffixEntryTests(unittest.TestCase):
     def test_ione_cicle_is_circle_and_the_other_tracking_id_stays_separate(self):
         # 375271 (2023 filing, id 2055, `CIRCLE`), 516194 (2024 filing, id 2055, `CICLE`), 852998 (2022 filing,
         # id 1928): same APN and entitlement 2022-12-22 on all three. The identity verdicts that give
-        # entitlement 2, permit 1, completion 1: 2055's two records are one home, 1928 is another (C6-2)
+        # entitlement 2, permit 1, completion 1: 2055's two records are one home, 1928 is another (rule 3)
         one = relation(375271, 516194, 852998)
         self.assertEqual((one.verdict, one.components["address"], one.suffix_entry), ("SAME", "eq", True))
         other = relation(852998, 375271, 516194)
@@ -132,7 +113,7 @@ class SuffixEntryTests(unittest.TestCase):
 
 
 class DesignatorTests(unittest.TestCase):
-    """F1 row 6 (C6-19)."""
+    """F1 row 6 (rule 3)."""
 
     def test_marin_a_and_aka_206a_are_one_adu(self):
         # 21315 `206 Hawthorne Avenue #A` (2023 filing) and 505145 `... AKA #206A` (2021 filing): same id 169085,
@@ -150,7 +131,7 @@ class DesignatorTests(unittest.TestCase):
 
 
 class OverlapAcrossFilingsTests(unittest.TestCase):
-    """F1 row 9 (C6-25) and row 10 (C6-26)."""
+    """F1 row 9 (rule 3) and row 10 (rule 3)."""
 
     def test_los_gatos_topping_way_is_one_home(self):
         # 857302 (2023, D-21-009 + B21-0767) and 551424 (2024, D-21-009 + B21-0737): every stage date equal
@@ -167,8 +148,8 @@ class OverlapAcrossFilingsTests(unittest.TestCase):
     def test_c6_25_alone_escondido_951_e_4th_ave_is_one_home_across_filings(self):
         # 123334 (2022 filing, `PL22-0361/B3988`, entitlement 2022-11-01, permit 2022-12-06) and 367026 (2023, `PL22-0361/B22-3988`,
         # completion 2023-02-15 only): the shared planning id PL22-0361 and an id on each side. They hold no stage in
-        # common, so no stage has different dates: one home under C6-25 across filings. C6-26 cannot decide it (no
-        # shared stage), so this pair isolates C6-25.
+        # common, so no stage has different dates: one home under rule 3 across filings. rule 3 cannot decide it (no
+        # shared stage), so this pair isolates rule 3.
         got = relation(123334, 367026)
         self.assertEqual((got.verdict, got.permit_one_char), ("SAME", False))
 
@@ -218,14 +199,14 @@ class OverlapAcrossFilingsTests(unittest.TestCase):
         self.assertEqual({t["interpreted_value"] for t in logged}, {"FY21-2627"})
 
     def test_consecutive_permits_held_by_one_filing_stay_two(self):
-        # control for C6-26's guard: two ids one character apart that one filing holds both (the 2019 filing of
+        # control for rule 3's guard: two ids one character apart that one filing holds both (the 2019 filing of
         # 12086/812112 holds BCB2112117 and BCB2112114 together) are not merged
         got = relation(12086, 812112)
         self.assertEqual((got.verdict, got.permit_one_char), ("TWO_UNITS", False))
 
 
 class FloorAreaTests(unittest.TestCase):
-    """F0 C6-14."""
+    """F0 rule 3."""
 
     def test_modesto_440sqft_is_not_a_permit_id(self):
         # 13390 `SP #103 INSTALL 1728SQFT HOME W/440SQFT AWNING` and 502691 `SP #67 INSTALL 1288SQFT HOME W/440SQFT
@@ -234,80 +215,6 @@ class FloorAreaTests(unittest.TestCase):
         for src in (13390, 502691):
             self.assertEqual(identity._project_name_key(rec(src)["PROJECT_NAME"], (), rec(src)["STREET_ADDRESS"]), ())
         self.assertEqual(relation(13390, 502691).verdict, "TWO_UNITS")
-
-
-class CountFromLoaderTests(unittest.TestCase):
-    """The `count_from` entries (C6-18): parsed, matched strictly to records, exposed."""
-
-    SONOMA_LA = (502131, 310788, 33840, 534207, 332537, 35569, 526275, 327915, 33841, 534895, 310789, 33842,
-                 248551, 899002)
-    COUNTED = {310788, 332537, 327915, 310789, 899002}
-
-    def frame(self, srcs=SONOMA_LA):
-        return pd.DataFrame([{c: v for c, v in rec(s).items() if c != "src"} for s in srcs], dtype="string")
-
-    def entries(self):
-        """The Sonoma and Washington Blvd entries (the frame holds only their records)."""
-        return [e for e in loader.load_count_from() if e["counted"]["src"] in self.COUNTED]
-
-    def test_the_shipped_entries_parse(self):
-        raw = [e for e in json.loads((DATA / "reference" / "disambiguation_cases.json").read_text(encoding="utf-8"))
-               if e["verdict"] == "count_from"]
-        parsed = loader.load_count_from()
-        self.assertEqual(len(parsed), len(raw))
-        self.assertEqual({e["counted"]["src"] for e in parsed if e["juris"] in ("SONOMA", "LOS ANGELES")} & self.COUNTED,
-                         self.COUNTED)
-        self.assertEqual(len(self.entries()), 5)
-
-    def test_pair_loader_and_disambiguation_index_still_read_the_file(self):
-        self.assertFalse(any(r["verdict"] in ("count_from", "each_row_counts") for r in loader.load()))
-        self.assertTrue(identity.load_disambiguation())
-
-    def test_each_side_matches_its_record_and_src(self):
-        matched = identity.match_count_from(self.frame(), self.entries(), source_positions=self.SONOMA_LA)
-        by_counted = {m["counted"]: sorted(m["copies"]) for m in matched}
-        self.assertEqual(by_counted[310788], [33840, 502131])
-        self.assertEqual(by_counted[899002], [248551])
-
-    def test_exposed_on_the_evidence_when_asked(self):
-        path = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        entries = [e for e in json.loads((DATA / "reference" / "disambiguation_cases.json").read_text(encoding="utf-8"))
-                   if e["verdict"] == "count_from" and e["counted"]["src"] in self.COUNTED]
-        json.dump(entries, path)
-        path.close()
-        try:
-            evidence = identity.build_row_identity(self.frame(), path.name, source_positions=self.SONOMA_LA,
-                                                   match_count_entries=True)
-        finally:
-            os.unlink(path.name)
-        self.assertEqual(len(evidence.count_from), 5)
-        self.assertEqual(identity.build_row_identity(self.frame(), source_positions=self.SONOMA_LA).count_from, ())
-
-    def test_a_side_with_no_record_raises(self):
-        srcs = tuple(s for s in self.SONOMA_LA if s != 33840)
-        with self.assertRaisesRegex(ValueError, "matches 0 records"):
-            identity.match_count_from(self.frame(srcs), self.entries(), source_positions=srcs)
-
-    def test_a_side_with_two_records_raises(self):
-        srcs = (*self.SONOMA_LA, 33840)
-        with self.assertRaisesRegex(ValueError, "matches 2 records"):
-            identity.match_count_from(self.frame(srcs), self.entries(), source_positions=srcs)
-
-    def test_a_src_that_is_not_the_matched_record_raises(self):
-        positions = list(self.SONOMA_LA)
-        positions[positions.index(310788)] = 310799
-        with self.assertRaisesRegex(ValueError, "is not the matched record 310799"):
-            identity.match_count_from(self.frame(), self.entries(), source_positions=positions)
-
-    def test_a_malformed_entry_raises(self):
-        entry = dict(self.entries()[0], verdict="count_from")
-        entry["copies"] = []
-        with self.assertRaisesRegex(ValueError, "lacks copies"):
-            loader.parse_count_from([entry])
-        entry = dict(self.entries()[0], verdict="count_from")
-        entry["copies"] = [dict(entry["counted"])]
-        with self.assertRaisesRegex(ValueError, "also a copy"):
-            loader.parse_count_from([entry])
 
 
 if __name__ == "__main__":

@@ -10,10 +10,11 @@ unchanged run of the existing tests that import `_norm_id`.
 import importlib.util
 import itertools
 import json
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
 DATA_CLEANUP = REPO / "data-cleanup"
@@ -25,49 +26,24 @@ engine = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(engine)
 
 CASES = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))["cases"]
-_ENTRY_FIELDS = ("filing_year", "street_address", "apn", "jurs_tracking_id", "project_name", "unit_cat",
-                 "tenure", "stage_date", "stage_count", "notes")
-
-
-def _record_side(record):
-    return {"filing_year": record["YEAR"], "street_address": record["STREET_ADDRESS"], "apn": record["APN"],
-            "jurs_tracking_id": record["JURS_TRACKING_ID"], "project_name": record["PROJECT_NAME"],
-            "unit_cat": record["UNIT_CAT"], "tenure": record["TENURE"], "stage_date": "", "stage_count": "",
-            "notes": record["NOTES"]}
-
-
-def _fixture_entry(entry):
-    """A fixture disambiguation entry (flat `case_*` / `partner_*` fields) as an entry of
-    `data-cleanup/reference/disambiguation_cases.json`."""
-    return {"juris": entry["jurisdiction"], "stage": entry["stage"],
-            "case": {f: entry["case_" + f] for f in _ENTRY_FIELDS},
-            "partner": {f: entry["partner_" + f] for f in _ENTRY_FIELDS},
-            "verdict": entry["diego_verdict"], "reason": entry["verdict_reason"], "source": "identity_cases.json"}
 
 
 def context_of(case, module=None):
-    """The `Context` the case states: its project-number tokens (`filing|token`) for the pair's jurisdiction
-    and its disambiguation entries, written to a JSON file and read back through `load_disambiguation`.
-    A case that gives a verdict and no entries (the two Riverside sites) gets one entry made from its own
-    records."""
+    """The `Context` the case states: its project-number tokens (`filing|token`) for the pair's jurisdiction."""
     module = module or engine
-    stated = case["ctx"]
     juris = case["record_a"]["JURIS_NAME"].upper()
     projects = {}
-    for token in stated["project_number_tokens"]:
+    for token in case["ctx"]["project_number_tokens"]:
         filing, text = token.split("|", 1)
         projects.setdefault((juris, filing), []).extend(module.permit_key(text))
-    index = None
-    if stated["disambiguation"]:
-        verdict = stated["disambiguation"]["verdict"]
-        entries = [_fixture_entry(e) for e in stated["disambiguation"]["entries"]] or [{
-            "juris": case["record_a"]["JURIS_NAME"], "stage": "permit", "case": _record_side(case["record_a"]),
-            "partner": _record_side(case["record_b"]), "verdict": verdict, "reason": "R-2", "source": "fixture"}]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "entries.json"
-            path.write_text(json.dumps(entries), encoding="utf-8")
-            index = module.load_disambiguation(path)
-    return module.Context(projects, index)
+    return module.Context(projects)
+
+
+def related(case, module=None, swap=False):
+    """`relate` on the case's two records, with its context, as the pipeline calls it."""
+    module = module or engine
+    a, b = (case["record_b"], case["record_a"]) if swap else (case["record_a"], case["record_b"])
+    return module.relate(a, b, context_of(case, module))
 
 
 def decided_cases():
@@ -97,13 +73,13 @@ class FixtureVerdictTests(unittest.TestCase):
         for case in decided_cases():
             with self.subTest(case=case["id"]):
                 a, b = case["record_a"], case["record_b"]
-                relation = engine.relate(a, b, context_of(case))
+                relation = related(case)
                 self.assertEqual(mismatches(case, relation), [])
                 for side, readings in case.get("expected_sides", {}).items():
                     record = case["record_" + side]
                     got = {"tracking_permit": "present" if engine.permit_key(record["JURS_TRACKING_ID"]) else "missing",
                            "parcel": engine.parcel_state(record["APN"]),
-                           "address": "m" if engine.address_missing(record["STREET_ADDRESS"]) else "ok"}
+                           "address": "m" if engine._parse_address(record["STREET_ADDRESS"]) is None else "ok"}
                     for name, expected in readings.items():
                         self.assertEqual(got[name], expected, (side, name))
                 for pair in case.get("expected_unary", []):
@@ -116,9 +92,7 @@ class FixtureVerdictTests(unittest.TestCase):
         """T1-5: the verdict must not depend on which record the engine passes first."""
         for case in decided_cases():
             with self.subTest(case=case["id"]):
-                ctx = context_of(case)
-                self.assertEqual(engine.relate(case["record_a"], case["record_b"], ctx),
-                                 engine.relate(case["record_b"], case["record_a"], ctx))
+                self.assertEqual(related(case), related(case, swap=True))
 
     def test_fixture_filing_flag_equals_the_records_filing(self):
         """`relate` reads "both records in one filing" from the records; the fixture states it, and the two
@@ -143,11 +117,10 @@ class SingleSourceTests(unittest.TestCase):
             return (("SENTINEL", "SENTINEL"),)
 
         with patch.object(engine, "permit_key", sentinel):
-            relation = engine.relate(self.PAIR["record_a"], self.PAIR["record_b"], context_of(self.PAIR))
+            relation = related(self.PAIR)
         self.assertTrue(calls)
         self.assertEqual(relation.components["permit"], "equal")
-        self.assertEqual(engine.relate(self.PAIR["record_a"], self.PAIR["record_b"],
-                                             context_of(self.PAIR)).components["permit"], "differs")
+        self.assertEqual(related(self.PAIR).components["permit"], "differs")
 
     def test_t1_1_relate_sees_a_patched_address_relation(self):
         calls = []
@@ -157,7 +130,7 @@ class SingleSourceTests(unittest.TestCase):
             return "unit_ne"
 
         with patch.object(engine, "address_relation", sentinel):
-            relation = engine.relate(self.PAIR["record_a"], self.PAIR["record_b"], context_of(self.PAIR))
+            relation = related(self.PAIR)
         self.assertTrue(calls)
         self.assertEqual(relation.components["address"], "unit_ne")
 
@@ -209,7 +182,7 @@ class RawStringStubTests(unittest.TestCase):
         equality, the named cases must fail."""
         by_id = {c["id"]: c for c in CASES}
         self.assertEqual(set(self.NAMED) - set(by_id), set())
-        # C6-26 (a one-character id difference across filings is one home) is a separate rule that would read the raw
+        # rule 3 (a one-character id difference across filings is one home) is a separate rule that would read the raw
         # ids `B19-01177` / `B19-1177` as one home and hide a broken normalizer; the stub disables it so this test
         # isolates normalization.
         with patch.object(engine, "permit_key", _raw_key), \
@@ -219,10 +192,10 @@ class RawStringStubTests(unittest.TestCase):
             for case_id in self.NAMED:
                 case = by_id[case_id]
                 with self.subTest(case=case_id):
-                    relation = engine.relate(case["record_a"], case["record_b"], context_of(case))
+                    relation = related(case)
                     self.assertNotEqual(mismatches(case, relation), [])
         case = by_id["I03"]
-        self.assertEqual(mismatches(case, engine.relate(case["record_a"], case["record_b"], context_of(case))), [])
+        self.assertEqual(mismatches(case, related(case)), [])
 
 
 def _unit(tracking, address, filing, apn="123456789", project=""):
@@ -233,7 +206,7 @@ def _unit(tracking, address, filing, apn="123456789", project=""):
 
 class ProjectNumberTests(unittest.TestCase):
     def test_t1_8_a_project_number_is_one_in_every_filing_of_its_jurisdiction(self):
-        """T1-8 (R2a, convention 2026-11-26): `SDP 18-006` sits on two addresses in the 2022 filing, so it is a
+        """T1-8 (rule 3, convention 2026-11-26): `SDP 18-006` sits on two addresses in the 2022 filing, so it is a
         project number in the 2023 filing too. Each filing's pair differing only by `SDP 18-006` against
         `B20-01560` on one address is SAME with evidence `()`. Control: where `SDP 18-006` sits on one address
         in every filing (no two-address filing), the same pair is TWO_UNITS with `permit_differs`."""
@@ -344,8 +317,8 @@ class NoDigitAddressTests(unittest.TestCase):
     def test_q1_a_non_blank_address_with_no_digit_is_missing(self):
         for value in self.NO_DIGIT + ("", "999999 SEE DESCRIPTION"):
             with self.subTest(value=value):
-                self.assertTrue(engine.address_missing(value))
-        self.assertFalse(engine.address_missing("123 MAIN ST"))
+                self.assertIsNone(engine._parse_address(value))
+        self.assertIsNotNone(engine._parse_address("123 MAIN ST"))
 
     def test_q1_two_missing_addresses_never_compare_eq(self):
         for value in self.NO_DIGIT:
@@ -465,7 +438,7 @@ class ProjectNumberScopeTests(unittest.TestCase):
 
 
 class C6PermitKeyTests(unittest.TestCase):
-    """Identity item 2: letters-only words are dropped (J3), including words separated from the number."""
+    """Identity item 2: letters-only words are dropped (rule 3), including words separated from the number."""
 
     def relation(self, a, b):
         return engine.permit_relation(engine.permit_key(a), engine.permit_key(b))
@@ -494,7 +467,7 @@ class C6AddressConventionTests(unittest.TestCase):
     def test_convention_9_fractional_house_number_is_its_own_number(self):
         self.assertEqual(self.rel("5418 1/2 W SMILEY DR", "5418 W SMILEY DR"), "ne")
         self.assertEqual(self.rel("5418 1/2 W SMILEY DR", "5418 1/2 W SMILEY DR"), "eq")
-        # a range naming both contains each (R7 membership: the cells share a list point)
+        # a range naming both contains each (rule 10 membership: the cells share a list point)
         parsed = engine._parse_address("5418-5418 1/2 W SMILEY DR")
         self.assertEqual(parsed.numbers, frozenset({"5418", "5418 1/2"}))
         self.assertTrue(engine._parse_address("5418 1/2 W SMILEY DR").numbers <= parsed.numbers)
@@ -628,25 +601,6 @@ class BranchPinTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_positions must have one position per eligible row"):
             engine.build_row_identity(_string_frame(self.TWINS), source_positions=(5,))
 
-    def test_branch_build_row_identity_2051_count_entries_matched_against_the_shipped_case_file(self):
-        """`build_row_identity` 2051 if is None: `match_count_entries` with no case-file path reads the shipped file,
-        whose first `count_from` side has no record in a two-row frame."""
-        with self.assertRaisesRegex(ValueError, "count_from side matches 0 records, not one"):
-            engine.build_row_identity(_string_frame(self.TWINS), match_count_entries=True)
-
-    def test_branch_build_row_identity_2054_an_empty_frame_with_case_entries(self):
-        """`build_row_identity` 2054 if false: a case file with entries and a frame with no rows match no case."""
-        case = {"filing_year": "2022", "street_address": "10 MAIN ST", "jurs_tracking_id": "B21-1", "project_name": "",
-                "unit_cat": "SFD", "tenure": "Owner", "stage_date": "", "stage_count": "", "notes": ""}
-        entries = [{"juris": "PALMDALE", "stage": "permit", "case": {**case, "apn": "111111111"},
-                    "partner": {**case, "apn": "222222222"}, "verdict": "one_unit", "reason": "pin", "source": "pin"}]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "entries.json"
-            path.write_text(json.dumps(entries), encoding="utf-8")
-            evidence = engine.build_row_identity(_string_frame(self.TWINS).iloc[0:0], path)
-        self.assertEqual((evidence.relations, evidence.groups, evidence.case_verdicts, evidence.positions),
-                         ({}, (), {}, ()))
-
     def test_branch_build_context_1447_a_dataframe_argument(self):
         """`build_context` 1447 if true: a DataFrame of three records gives the context its records give: `P-77` on two
         addresses of one filing is a project number in both filings, and `30 ELM ST A` is a unit-letter street."""
@@ -667,7 +621,6 @@ class BranchPinTests(unittest.TestCase):
                                                    ("PALMDALE", frozenset({"20"}), ("OAK",)): {"P77", "B212"},
                                                    ("PALMDALE", frozenset({"30"}), ("ELM",)): {"B213"}})
                 self.assertEqual(ctx.unit_letter_streets, {("PALMDALE", frozenset({"30"}), ("ELM",), "ST")})
-                self.assertEqual(ctx.disambiguation, {})
 
     def test_branch_effective_addresses_1245_1247_a_notes_designator_replaces_the_address_designator(self):
         """`_effective_addresses` 1245 and 1247 if true, through `relate`: `10 MAIN ST` with NOTES `UNIT 5` takes `5`
@@ -698,7 +651,7 @@ class BranchPinTests(unittest.TestCase):
                                                    "category": "equal", "tenure": "equal"}, frozenset(), False, ""))
 
     def test_branch_resolve_rows_c6_1_an_earlier_copy_is_not_the_intact_row(self):
-        """`resolve_rows` C6-1 intact-row search (the `positions[o] not in removed` test false): row 1 (APN blank) is
+        """`resolve_rows` rule 6 intact-row search (the `positions[o] not in removed` test false): row 1 (APN blank) is
         merged into row 2 as a blank-APN copy first; at PROJECT_NAME, row 1 leads the group of rows 1, 3 and 4 (equal but
         for PROJECT_NAME), so the intact row is row 4, not the removed row 1, and row 3 (PROJECT_NAME blank) merges into
         it."""

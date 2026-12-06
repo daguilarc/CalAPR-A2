@@ -1,7 +1,6 @@
 """Class-wide behavioral properties replacing the named retired examples."""
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 import importlib.util
-import re
 from pathlib import Path
 import unittest
 
@@ -20,10 +19,6 @@ apr_data = importlib.util.module_from_spec(apr_spec)
 apr_spec.loader.exec_module(apr_data)
 
 COUNT_COLUMNS = (*cleaner.PHASE_APR_COLS, "DEM_DES_UNITS")
-COUNT_TEXT = st.one_of(
-    st.integers(min_value=-(2**70), max_value=2**70).map(str),
-    st.text(alphabet="0123456789+-._eEabcNA n/", min_size=0, max_size=18),
-)
 
 
 def permit_row(**overrides):
@@ -63,7 +58,7 @@ class DedupProperties(unittest.TestCase):
         if changed:
             right[field] = {"BP_ISSUE_DT1": "2024-04-06", "PROJECT_NAME": "Alternate", "TENURE": "Renter"}[field]
         kept, (verification, _) = cleaner.apply_stage_rules(pd.DataFrame([left, right]))
-        copy = not changed  # C6-1 (reworded 2026-11-29): `N/A` is as missing as blank
+        copy = not changed  # rule 6 (reworded 2026-11-29): `N/A` is as missing as blank
         self.assertEqual(len(kept), 1 if copy else 2)
         self.assertEqual([entry["src"] for entry in verification if entry["rule"] == "blank_id_copy"],
                          [1] if copy else [])
@@ -86,14 +81,16 @@ class YearProperties(unittest.TestCase):
     @settings(max_examples=35, deadline=None, derandomize=True)
     @given(year=st.integers(min_value=-1000, max_value=9999))
     @example(year=2018)
+    @example(year=2017)
     @example(year=2025)
     @example(year=2026)
     @example(year=-1000)
     def test_valid_year_filter_retains_only_configured_years(self, year):
-        """Failure caught: YEAR filtering retains an unsupported year or drops a supported year; Diego publishes the cleaned CSV."""
+        """Failure caught: YEAR filtering retains an unsupported year or drops a supported year; Diego publishes the cleaned CSV.
+        The reporting years are written out here (rule 1: 2018-2025), not read from the constant under test."""
         frame = pd.DataFrame([permit_row(YEAR=str(year), BP_ISSUE_DT1="2024-03-05")])
         clean, (verification, _) = cleaner.apply_stage_rules(frame)
-        if year in cleaner.VALID_YEARS:
+        if 2018 <= year <= 2025:
             self.assertEqual(list(map(str, clean["YEAR"])), ["2024"])
             self.assertNotIn("invalid_filing_year", [entry["rule"] for entry in verification])
         else:
@@ -120,55 +117,9 @@ class WholeNumberProperties(unittest.TestCase):
         """Failure caught: a fractional or non-finite number is treated as an integral count; Diego publishes repaired counts."""
         self.assertIs(cleaner._is_finite_integral(number), number.is_finite() and number == number.to_integral_value())
 
-    @settings(max_examples=50, deadline=None, derandomize=True)
-    @given(value=st.one_of(COUNT_TEXT, st.sampled_from(("  ", "1_000", "١٢٣", "N/A", "None", "nan", "NULL"))))
-    @example(value="")
-    @example(value="  ")
-    @example(value="3")
-    @example(value=" 3 ")
-    @example(value="3.0")
-    @example(value="-2")
-    @example(value="None")
-    @example(value="nan")
-    @example(value="N/A")
-    @example(value="NA")
-    @example(value="NULL")
-    @example(value="null")
-    @example(value="1_000")
-    @example(value="١٢٣")
-    @example(value="3.5")
-    @example(value="Infinity")
-    @example(value=str(2**63 - 1))
-    @example(value=str(2**63))
-    @example(value=str(-(2**63)))
-    @example(value=str(-(2**63) - 1))
-    @example(value="99999999999999999999")
-    @example(value="1e30")
-    @example(value="9.3e18")
-    @example(value="1e3")
-    def test_int64_token_contract_and_exact_range(self, value):
-        """Failure caught: mapped count text is wrongly accepted, rounded or rejected at int64 boundaries; Diego publishes repaired counts."""
-        text = value.strip()
-        if not text:
-            want = pd.NA
-        elif re.fullmatch(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", text, flags=re.ASCII):
-            try:
-                number = Decimal(text)
-            except InvalidOperation:
-                number = Decimal("NaN")
-            want = (int(number) if number.is_finite() and number == number.to_integral_value()
-                    and -(2**63) <= number < 2**63 else None)
-        else:
-            want = None
-        got = cleaner._int64_value(value)
-        if want is pd.NA:
-            self.assertIs(got, pd.NA)
-        else:
-            self.assertEqual(got, want)
 
 
 class VliPlusProperties(unittest.TestCase):
-    TIERS = ("VLOW", "EXTREMELY_LOW", "ACUTELY_LOW")  # Diego's 2026-11-19 ruling in apr_data.py.
     STAGES = ("", "BP", "CO")
     PARTS = ("all", "dr", "ndr")
 
@@ -184,23 +135,23 @@ class VliPlusProperties(unittest.TestCase):
     @example(stage="CO", part="all", present=[True, True, True, True, True, True])
     @example(stage="CO", part="dr", present=[True, True, True, True, True, True])
     @example(stage="CO", part="ndr", present=[True, True, True, True, True, True])
-    def test_vli_plus_fold_returns_present_tiers_in_tier_and_part_order(self, stage, part, present):
-        """Failure caught: VLI+ totals omit, reorder or mix stage/part columns; Diego publishes complete income totals."""
-        suffixes = ("INCOME_DR", "INCOME_NDR")
-        candidates = [f"{stage + '_' if stage else ''}{tier}_{suffix}"
-                      for tier in self.TIERS for suffix in suffixes]
-        columns = [name for name, keep in zip(candidates, present) if keep]
+    def test_vli_plus_fold_reads_every_tier_in_ruled_order_or_names_the_missing(self, stage, part, present):
+        """Failure caught: VLI+ totals omit, reorder or mix stage/part columns, or silently read a header that lacks a
+        tier; Diego publishes complete income totals. The expected lists are written out by stage, not derived."""
+        p = f"{stage}_" if stage else ""
+        header = [p + c for c in ("VLOW_INCOME_DR", "VLOW_INCOME_NDR", "EXTREMELY_LOW_INCOME_DR",
+                                  "EXTREMELY_LOW_INCOME_NDR", "ACUTELY_LOW_INCOME_DR", "ACUTELY_LOW_INCOME_NDR")]
+        ruled = {"all": header,
+                 "dr": [p + c for c in ("VLOW_INCOME_DR", "EXTREMELY_LOW_INCOME_DR", "ACUTELY_LOW_INCOME_DR")],
+                 "ndr": [p + c for c in ("VLOW_INCOME_NDR", "EXTREMELY_LOW_INCOME_NDR", "ACUTELY_LOW_INCOME_NDR")]}[part]
+        columns = [name for name, keep in zip(header, present) if keep]
         columns.reverse()  # Header order differs intentionally from the ruled fold order.
-        if part == "all":
-            selected_parts = suffixes
+        missing = [name for name in ruled if name not in columns]
+        if missing:
+            with self.assertRaisesRegex(ValueError, missing[0]):
+                apr_data.income_col_names(columns, stage, "VLOW", part)
         else:
-            selected_parts = (f"INCOME_{part.upper()}",)
-        expected = [f"{stage + '_' if stage else ''}{tier}_{suffix}"
-                    for tier in self.TIERS for suffix in selected_parts
-                    if f"{stage + '_' if stage else ''}{tier}_{suffix}" in columns]
-        self.assertEqual(apr_data.VLI_PLUS_FOLD, self.TIERS)
-        self.assertEqual(apr_data.income_col_names(columns, stage, "VLOW", part), expected)
-
+            self.assertEqual(apr_data.income_col_names(columns, stage, "VLOW", part), ruled)
 
 if __name__ == "__main__":
     unittest.main()

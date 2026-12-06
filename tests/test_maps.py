@@ -7,12 +7,15 @@ import re
 import subprocess
 import tempfile
 import unittest
+import sys
 import numpy as np
 import pandas as pd
-from maps import build_maps as m
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the repo root, which holds `maps`
+from maps import build_maps as m  # noqa: E402
 
 
-def fixture(include_new_tiers=True, width=69, one_row=False):
+def fixture(width=69, one_row=False):
     records = []
     for year, city, factor in [(2018, 'Alpha', 1), (2024, 'Beta', 3), (2024, 'Test County', 5), (2017, 'Alpha', 7)]:
         row = dict(YEAR=year, JURIS_NAME=city, CNTY_NAME='Test', UNIT_CAT='5+', TENURE='OWNER', DR_TYPE='DB',
@@ -20,9 +23,7 @@ def fixture(include_new_tiers=True, width=69, one_row=False):
                    EXTR_LOW_INCOME_UNITS=999)
         for stage in m.STAGE_METADATA:
             prefix = stage['prefix']
-            tiers = [('VLOW', 1), ('LOW', 2), ('MOD', 4)]
-            if include_new_tiers:
-                tiers.extend([('EXTREMELY_LOW', 3), ('ACUTELY_LOW', 4)])
+            tiers = [('VLOW', 1), ('LOW', 2), ('MOD', 4), ('EXTREMELY_LOW', 3), ('ACUTELY_LOW', 4)]
             for tier, number in tiers:
                 for part in ('ndr', 'dr'):
                     col = f'{prefix + "_" if prefix else ""}{tier}_INCOME_{part.upper()}'
@@ -55,7 +56,7 @@ def permit_units_by_year(records):
                    DEM_DES_UNITS=0, NO_ENTITLEMENTS=0, NO_BUILDING_PERMITS=0, NO_OTHER_FORMS_OF_READINESS=0)
         for stage in m.STAGE_METADATA:
             prefix = stage['prefix'] + '_' if stage['prefix'] else ''
-            for tier in ('VLOW', 'LOW', 'MOD'):
+            for tier in ('VLOW', 'LOW', 'MOD', 'EXTREMELY_LOW', 'ACUTELY_LOW'):
                 row[f'{prefix}{tier}_INCOME_NDR'] = row[f'{prefix}{tier}_INCOME_DR'] = 0
             row[f'{prefix}ABOVE_MOD_INCOME'] = 0
         full.append({**row, **record})
@@ -67,14 +68,18 @@ def permit_units_by_year(records):
 
 class MapSelections(unittest.TestCase):
     def test_stage_counts_in_its_date_year_row(self):
-        """Failure caught: a permit stage dated 2025 from a 2024 filing counts in 2024; Diego's annual map readers see units in the wrong year."""
+        """Failure caught: the map counts a stage in another year than the cleaned row's YEAR. The cleaning script has
+        already moved a permit dated 2025 from a 2024 filing onto a 2025 row and blanked it on the 2024 row; the map
+        must count it in 2025, so Diego's annual map readers see units in the right year."""
         units = 7
         # New convention: the 2024 filing has the stage blanked; the 2025 row holds the relocated stage.
         by_year = permit_units_by_year([dict(YEAR=2024), dict(YEAR=2025, NO_BUILDING_PERMITS=units)])
         self.assertEqual(by_year[2025], units)
         self.assertEqual(by_year[2024], 0)
     def test_index_base_matches_release(self):
-        """Failure caught: the published page fetches stale or missing map assets; Diego's map readers lose the 2018–2025 release."""
+        """Failure caught: the published page's asset paths (Plotly script, map data, geometry base) name another
+        release or a file that does not exist; Diego's map readers lose the 2018–2025 release. This checks the paths
+        the page names, not a browser's fetch."""
         page = Path(__file__).resolve().parents[1] / 'docs' / 'index.html'
         html = page.read_text()
         release = 'data/releases/2018-2025/'
@@ -87,26 +92,39 @@ class MapSelections(unittest.TestCase):
         for path in (script, map_data, f'{base}/maps.geojson'):
             self.assertTrue((page.parent / path).is_file(), path)
 
-    def test_usecols_projects_52_and_69_column_inputs(self):
-        """Failure caught: map loading retains unused export columns or rejects legacy width; Diego runs T2.9 maps."""
-        for include_new, width in ((False, 52), (True, 69)):
-            rows, stats, _, _, loaded_columns, input_width = fixture(
-                include_new_tiers=include_new, width=width, one_row=True)
-            self.assertEqual(input_width, width)
-            self.assertEqual(stats['years'], [2025])
-            self.assertEqual(rows['ENT_vlow_dr'].tolist(), [10] if not include_new else [80])
-            self.assertFalse(any(column.startswith('UNUSED_') for column in loaded_columns))
-            self.assertIn('YEAR', loaded_columns)
+    def test_index_ali_note_matches_the_release(self):
+        """Failure caught: the page's ALI note states figures the published release does not hold (they were once
+        typed by hand and went stale); Diego's map readers are told the wrong area, stage or rate."""
+        root = Path(__file__).resolve().parents[1]
+        summary = json.loads((root / 'docs/data/releases/2018-2025/provenance.json').read_text())['ali_summary']
+        note = re.search(r'<p>From 2018–2025, (.*?)</p>', (root / 'docs/index.html').read_text()).group(1)
+        expected = (f"{summary['reporting_areas']} of {summary['eligible_areas']} eligible city and unincorporated county "
+                    f"areas with positive population ({summary['reporting_share_pct']:.2f}%)")
+        self.assertIn(expected, note)
+        self.assertIn(f"{summary['top_area'].title()} {summary['top_stage']} had the highest rate, with "
+                      f"{summary['top_units']} units and a fixed 2020–2024 ACS population of {summary['top_population']:,} "
+                      f"({summary['top_rate_per_1000']:.2f} per 1,000)", note)
 
-    def test_vli_plus_fold_supports_legacy_and_new_headers(self):
-        """Failure caught: map readers omit new low tiers; Diego cannot publish complete 2025 counts."""
+    def test_usecols_projects_69_column_input(self):
+        """Failure caught: map loading retains unused export columns; Diego runs T2.9 maps."""
+        rows, stats, _, _, loaded_columns, input_width = fixture(width=69, one_row=True)
+        self.assertEqual(input_width, 69)
+        self.assertEqual(stats['years'], [2025])
+        self.assertEqual(rows['ENT_vlow_dr'].tolist(), [80])
+        self.assertFalse(any(column.startswith('UNUSED_') for column in loaded_columns))
+        self.assertIn('YEAR', loaded_columns)
+
+    def test_vli_plus_fold_reads_every_low_tier_and_rejects_a_missing_one(self):
+        """Failure caught: map readers omit a low tier, or silently read a header without one; Diego cannot publish
+        complete 2025 counts."""
         columns = [f'{stage["prefix"] + "_" if stage["prefix"] else ""}{tier}_INCOME_{part.upper()}'
                    for stage in m.STAGE_METADATA
                    for tier in ('VLOW', 'EXTREMELY_LOW', 'ACUTELY_LOW')
                    for part in ('dr', 'ndr')]
         self.assertEqual(m.income_col_names(columns, '', 'VLOW', 'dr'),
                          ['VLOW_INCOME_DR', 'EXTREMELY_LOW_INCOME_DR', 'ACUTELY_LOW_INCOME_DR'])
-        self.assertEqual(m.income_col_names(['VLOW_INCOME_DR'], '', 'VLOW', 'dr'), ['VLOW_INCOME_DR'])
+        with self.assertRaisesRegex(ValueError, 'EXTREMELY_LOW_INCOME_DR, ACUTELY_LOW_INCOME_DR'):
+            m.income_col_names(['VLOW_INCOME_DR'], '', 'VLOW', 'dr')
         affordability = next(axis for axis in m.axis_manifest() if axis['key'] == 'affordability')
         labels = {choice['key']: choice['label'] for choice in affordability['choices']}
         self.assertEqual(labels['vlow'], 'VLI+')
@@ -128,11 +146,18 @@ class MapSelections(unittest.TestCase):
         self.assertEqual(next(c['measures'] for c in data['axes'][5]['choices'] if c['key']=='all'), ['net'])
         eli_alpha = m.compose_counts(data, {'stage':'ENT','affordability':'eli_extreme'})[2]
         self.assertEqual(eli_alpha, 30)
-        self.assertEqual(m.per_1000(eli_alpha, 100), 300)
         eli = next(choice for choice in next(axis for axis in data['axes'] if axis['key']=='affordability')['choices']
                    if choice['key']=='eli_extreme')
         self.assertEqual(eli['label'], 'Extremely low (Deed-restricted)')
         self.assertIn('deed-restricted columns only', eli['explanation'])
+        # ALI1: acutely low has the same standing as extremely low.
+        self.assertEqual(rows['ENT_ali_acute_dr'].tolist(),[40,120,200])
+        ali_alpha = m.compose_counts(data, {'stage':'ENT','affordability':'ali_acute'})[2]
+        self.assertEqual(ali_alpha, 40)
+        ali = next(choice for choice in next(axis for axis in data['axes'] if axis['key']=='affordability')['choices']
+                   if choice['key']=='ali_acute')
+        self.assertEqual(ali['label'], 'Acutely low (Deed-restricted)')
+        self.assertIn('deed-restricted columns only', ali['explanation'])
         self.assertEqual(next(c['label'] for c in data['axes'][5]['choices'] if c['key']=='all'), 'All Income + No Deed Restriction')
         self.assertEqual(rows['ENT_nonrestricted'].tolist(),[22,66,110])
         # An unrestricted-only group must survive the cube's activity filter.

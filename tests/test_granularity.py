@@ -1,4 +1,4 @@
-"""R7 project and unit totals over P6's actual cell decisions."""
+"""rule 10 project and unit totals over P6's actual cell decisions."""
 
 import json
 from pathlib import Path
@@ -9,9 +9,7 @@ import pandas as pd
 
 
 cell_tests = run_path(str(Path(__file__).with_name("test_cell_level.py")))
-ROOT, engine, record, cell_row, projected = (
-    cell_tests[name] for name in ("ROOT", "engine", "record", "cell_row", "projected")
-)
+engine, cell_row, projected = (cell_tests[name] for name in ("engine", "cell_row", "projected"))
 EVENT = "2022-06-01"
 
 
@@ -107,27 +105,6 @@ class GranularityTests(unittest.TestCase):
             filing_row(2021, 4, address="4 ELM AVE", permit=f"{shared} / BL-121-4"),
         ]
         self.assertEqual(resolve(rows)[3].groups[0].sources, (1, 2, 3))
-
-    def test_anaheim_filed_counts_and_exact_routing(self):
-        entries = json.loads((ROOT / "data-cleanup/reference/disambiguation_cases.json").read_text())
-        sides = [e[side] for e in entries if e["verdict"] == "project_unit_reconcile" for side in ("case", "partner")]
-        rows = []
-        for item in sides:
-            row = record(item["street_address"], county="Orange", permit=item["jurs_tracking_id"],
-                         apn=item["apn"], notes=item["notes"])
-            row.update(JURIS_NAME="ANAHEIM", YEAR=item["filing_year"], PROJECT_NAME=item["project_name"],
-                       UNIT_CAT=item["unit_cat"], TENURE=item["tenure"], BP_ISSUE_DT1=item["stage_date"],
-                       NO_BUILDING_PERMITS=item["stage_count"], ENT_APPROVE_DT1="", NO_ENTITLEMENTS="")
-            rows.append(row)
-        cells, identity, p6, p7 = resolve(rows)
-        self.assertEqual(identity.case_verdicts, {(1, 2, "permit"): "project_unit_reconcile",
-                                                  (3, 4, "permit"): "project_unit_reconcile"})
-        self.assertEqual(projected(cells, p6)[2019, "permit"], 24)
-        self.assertEqual(projected(cells, p7.cell_dispositions)[2019, "permit"], 12)
-        self.assertEqual([(g.stage, g.date, g.sources, g.classification) for g in p7.groups],
-                         [("permit", "2019-11-08", (1, 2, 3, 4), "equal")])
-        self.assertEqual([p7.cell_dispositions[src, "permit"].action for src in (1, 2, 3, 4)],
-                         ["blank", "keep", "blank", "keep"])
 
 
 if __name__ == "__main__":

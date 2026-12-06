@@ -1,22 +1,19 @@
-"""C6 round 2 (openspec rows C6-1 reworded, C6-6..C6-10, address conventions 13-15, identity items 2 and 5).
+"""C6 round 2 (openspec rows rule 6 reworded, rule 9..rule 3, address conventions 13-15, identity items 2 and 5).
 
 Each test names the settlement it pins; the cases are the shapes of the C6 re-run report
 (`archive/evidence-2026-11-29/t10r/c6_rerun_report.md`).
 """
-import json
-import tempfile
 import unittest
 from pathlib import Path
 from runpy import run_path
 
-import pandas as pd
 
 _here = Path(__file__).parent
 _row = run_path(str(_here / "test_row_level.py"))
 _cell = run_path(str(_here / "test_cell_level.py"))
 _gran = run_path(str(_here / "test_granularity.py"))
 engine, identity = _row["engine"], _row["identity"]
-record, stage_case, resolve, changes = (_row[n] for n in ("record", "stage_case", "resolve", "changes"))
+record, resolve, changes = (_row[n] for n in ("record", "resolve", "changes"))
 cell_row, cell_resolve = _cell["cell_row"], _cell["resolve"]
 filing_row, gran_resolve = _gran["filing_row"], _gran["resolve"]
 
@@ -43,7 +40,7 @@ class PermitWordTests(unittest.TestCase):
 
 
 class CopyMissingTokenTests(unittest.TestCase):
-    """C6-1 (reworded): the differing column may hold a missing token (`N/A`), not only blank."""
+    """rule 6 (reworded): the differing column may hold a missing token (`N/A`), not only blank."""
 
     def test_missing_tokens_make_a_copy(self):
         intact = {**record("12 MAIN ST", permit="X-100", apn="53820510002"), "NOTES": "n", "PROJECT_NAME": "P",
@@ -127,25 +124,20 @@ class UnlabeledDateMergeTests(unittest.TestCase):
             result, _ = resolve([{**first, **label}, {**second, **label}])
             self.assertEqual(set(changes(result, "row_deduplicated")), {2}, label)
 
-    def test_item_7_a_one_unit_entry_forces_one_unit_for_unlabeled_rows(self):
-        """The `n/a` Riverside pair (`one_unit`, completion 2022-05-09 / 2022-12-15)."""
+    def test_item_7_unlabeled_rows_with_no_address_are_not_one_unit(self):
+        """The `n/a` Riverside pair (completion 2022-05-09 / 2022-12-15): no permit and no address, so nothing says
+        they are one unit."""
         base = {**record("n/a", county="Riverside", apn="654190022"), "YEAR": "2022", "BP_ISSUE_DT1": "",
                 "NO_BUILDING_PERMITS": "", "ENT_APPROVE_DT1": "", "NO_ENTITLEMENTS": "",
                 "UNIT_CAT": "MH", "TENURE": "Renter"}
         first = {**base, "CO_ISSUE_DT1": "2022-05-09", "NO_OTHER_FORMS_OF_READINESS": "1"}
         second = {**base, "CO_ISSUE_DT1": "2022-12-15", "NO_OTHER_FORMS_OF_READINESS": "1"}
-        case = stage_case(first, second, "completion", "one_unit")
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "cases.json"
-            path.write_text(json.dumps([case]), encoding="utf-8")
-            result, cells = resolve([first, second], case_path=path)
-            self.assertEqual({s: d.related_src for s, d in changes(result, "row_deduplicated").items()}, {2: 1})
-        result, _ = resolve([first, second])  # no entry: nothing says they are one unit
+        result, _ = resolve([first, second])
         self.assertEqual(changes(result, "row_deduplicated"), {})
 
 
 class R7DirectionalTests(unittest.TestCase):
-    """Convention 13 in R7: `pre` (a directional on one side only) is the same street."""
+    """Convention 13 in rule 10: `pre` (a directional on one side only) is the same street."""
 
     def linked(self, project_address, unit_address, **kw):
         project = filing_row(2022, 100, quantity=10, apn="514009", address=project_address)
@@ -203,7 +195,7 @@ class DirectionalTests(unittest.TestCase):
         self.assertEqual(self.rel("123 MAIN ST (lot #4)", "123 MAIN ST #4"), "eq")
         self.assertEqual(self.rel("123 MAIN ST (LOT 11)", "123 MAIN ST"), "umiss")
         self.assertEqual(self.rel("123 MAIN ST (REAR)", "123 MAIN ST"), "eq")  # other parentheses stay dropped
-        self.assertEqual(identity.address_missing("(LOT 11)"), True)
+        self.assertIsNone(identity._parse_address("(LOT 11)"))
 
 
 if __name__ == "__main__":

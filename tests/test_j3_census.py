@@ -1,4 +1,4 @@
-"""S4 task 3 (ruling J3): in the project-number census a letters-only prefix difference is a different series, so
+"""S4 task 3 (ruling rule 3): in the project-number census a letters-only prefix difference is a different series, so
 `ADU24-0003` at 1141 Whipple Ave and `JDU24-0003` at 839 Blandford Blvd (Redwood City, records 688390, 561883,
 735804) are not one project number, and each record's permit reads as present."""
 import sys

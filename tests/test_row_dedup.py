@@ -1,0 +1,223 @@
+"""Row deduplication, the loader's literal tokens and the year range, on the current 69-column export's header.
+
+Moved from `test_repair_swallow_dedup.py` (removed with the old-export repairs, 2026-12-05) with their assertions
+unchanged; the header is now `tablea2.csv`'s (gitignored, at the repo root; a missing file fails the module).
+"""
+import contextlib
+import csv
+import importlib.util
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import pandas as pd
+
+REPO = Path(__file__).resolve().parents[1]
+SOURCE = REPO / "data-cleanup/tablea2_parsefilter_repair.py"
+NO_EDGE_CASES = REPO / "tests/fixtures/no_edge_cases.json"
+spec = importlib.util.spec_from_file_location("row_dedup_cleaner", SOURCE)
+cleaner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cleaner)
+
+with open(REPO / "tablea2.csv", encoding="utf-8", newline="") as _fh:
+    HEADER = next(csv.reader(_fh))
+
+
+def row(**over):
+    """A row of the export's header; unspecified fields are ''."""
+    unknown = set(over) - set(HEADER)
+    assert not unknown, unknown
+    return [over.get(c, "") for c in HEADER]
+
+
+def valid_layout_row(**over):
+    return row(**{**dict(JURIS_NAME="TOWN", CNTY_NAME="Alameda", YEAR="2023", UNIT_CAT="SFD", TENURE="Owner"), **over})
+
+
+def frame_of(rows, header=HEADER):
+    return pd.DataFrame(rows, columns=header)
+
+
+def to_text(rows):
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(HEADER)
+    writer.writerows(rows)
+    return buf.getvalue()
+
+
+def load(text):
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "export.csv"
+        path.write_text(text, encoding="utf-8", newline="")
+        return cleaner.load_records(path)
+
+
+def cell(df, i, col):
+    """A cell as text, '' for a missing value."""
+    v = df[col].iloc[i]
+    return "" if pd.isna(v) else str(v)
+
+
+class DedupCoercionTests(unittest.TestCase):
+    def test_output_values_preserved(self):
+        active = dict(BP_ISSUE_DT1="2023-03-04", NO_BUILDING_PERMITS="1", BP_ABOVE_MOD_INCOME="1")
+        rows = [
+            valid_layout_row(APN="A", DEM_DES_UNITS="N", NO_ENTITLEMENTS="", **active),
+            valid_layout_row(APN="B", DEM_DES_UNITS="2", **active),
+        ]
+        out, (verification, _) = cleaner.apply_stage_rules(frame_of(rows))
+        self.assertEqual(verification, [])
+        self.assertEqual(list(out["DEM_DES_UNITS"]), ["N", "2"])
+        self.assertEqual(out["NO_ENTITLEMENTS"].iloc[0], "")
+
+
+class DedupKeyTests(unittest.TestCase):
+    BASE = dict(JURIS_NAME="T", CNTY_NAME="Alameda", YEAR="2023", APN="A", STREET_ADDRESS="1 X", PROJECT_NAME="P",
+                JURS_TRACKING_ID="T1", UNIT_CAT="SFD", TENURE="Owner", CO_ISSUE_DT1="2023-01-01",
+                NO_OTHER_FORMS_OF_READINESS="1", CO_ABOVE_MOD_INCOME="1")
+
+    def pair(self, a, b):
+        return frame_of([row(**{**self.BASE, **a}), row(**{**self.BASE, **b})])
+
+    def test_pairs_reported(self):
+        out, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {"CO_ISSUE_DT1": "2023-02-02"}))
+        self.assertEqual(list(out["CO_ISSUE_DT1"]), ["2023-01-01"])
+        self.assertEqual([(r["src"], r["related_src"], r["stage_date"], r["stage_count"])
+                          for r in changes if r["action"] == "row_deduplicated"], [(2, 1, "2023-02-02", "1")])
+
+    def test_pairs_name_their_kind(self):
+        _, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {"CO_ISSUE_DT1": "2023-02-02"}))
+        self.assertEqual([r["rule"] for r in changes], ["same_filing_one_date"])
+
+    def test_blank_id_removal_listed(self):
+        out, (changes, typos) = cleaner.apply_stage_rules(self.pair({"JURS_TRACKING_ID": ""}, {}))
+        self.assertEqual(list(out["JURS_TRACKING_ID"]), ["T1"])
+        self.assertEqual([(r["rule"], r["JURS_TRACKING_ID"], r["related_src"]) for r in changes],
+                         [("blank_id_copy", "", 2)])
+        self.assertEqual([(r["kind"], r["value_as_entered"], r["source"]) for r in typos],
+                         [("blank_id_copy", "", 1)])
+
+    def test_missing_values_shown_blank_not_nul(self):
+        missing = {"APN": pd.NA, "PROJECT_NAME": pd.NA}
+        out, (changes, typos) = cleaner.apply_stage_rules(self.pair(missing, missing))
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(directory)
+            log = root / "verify.csv"
+            cleaner.write_outputs(cleaner.MaterializedOutput(out, changes, typos), root / "out", verify_log=log)
+            raw = log.read_text(encoding="utf-8")
+            with log.open(encoding="utf-8", newline="") as stream:
+                (record,) = csv.DictReader(stream)
+        self.assertEqual((record["APN"], record["PROJECT_NAME"]), ("", ""))
+        self.assertNotIn(chr(0), raw)
+
+    def test_identical_pair_not_reported(self):
+        """The replacement audit records an identical pair explicitly."""
+        out, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {}))
+        self.assertEqual(len(out), 1)
+        self.assertEqual([(r["action"], r["rule"], r["src"], r["related_src"]) for r in changes],
+                         [("row_deduplicated", "identical_row", 2, 1)])
+
+
+class MalformedApnCopyDedupTests(unittest.TestCase):
+    """A synthetic Hemet frame holds none of the edge cases' records, so it is run with an empty edge-case file
+    (`NO_EDGE_CASES`: an edge case names its records by position in the full input)."""
+
+    BAD_APN = "22197"
+    GOOD_APN = "460-410-004"
+
+    def wide_row(self, **over):
+        values = dict(JURIS_NAME="HEMET", CNTY_NAME="Riverside", YEAR="2025", APN=self.BAD_APN,
+                      PRIOR_APN=self.BAD_APN, STREET_ADDRESS="5343 AMARYLLIS ST.", PROJECT_NAME="B2404-095",
+                      JURS_TRACKING_ID="SFR", UNIT_CAT="SFD", TENURE="Owner",
+                      NO_BUILDING_PERMITS="1", BP_ISSUE_DT1="2025-04-02", BP_ABOVE_MOD_INCOME="1")
+        values.update(over)
+        return [values.get(column, "") for column in HEADER]
+
+    def pair(self, bad=None, good=None):
+        malformed = {"PRIOR_APN": self.BAD_APN, **(bad or {})}
+        canonical = {"APN": self.GOOD_APN, "PRIOR_APN": self.GOOD_APN, **(good or {})}
+        return frame_of([self.wide_row(**malformed), self.wide_row(**canonical)])
+
+    def test_exact_69_column_pair_drops_only_malformed_copy(self):
+        """Failure caught: Diego can publish the same Hemet permit twice when its malformed APN copy is not collapsed; the reviewer loses the literal values if the removal is unreported."""
+        frame = self.pair()
+        result, (changes, typos) = cleaner.apply_stage_rules(frame.copy(), edge_cases=NO_EDGE_CASES)
+        self.assertEqual(len(frame.columns), 69)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result.iloc[0][["APN", "PRIOR_APN"]].tolist(), [self.GOOD_APN, self.GOOD_APN])
+        self.assertEqual([(r["rule"], r["APN"], r["related_src"]) for r in changes],
+                         [("malformed_apn_copy", self.BAD_APN, 2)])
+        self.assertEqual([(r["kind"], r["value_as_entered"]) for r in typos],
+                         [("malformed_apn_copy", self.BAD_APN)])
+
+    def test_nonunique_or_unqualified_pairs_are_not_malformed_apn_collapses(self):
+        """Failure caught: an unsupported APN inference removes a different permit; Diego receives an incorrect cleaned row and the reviewer sees a false justification."""
+        cases = [
+            ("year differs", self.pair(good={"YEAR": "2024"})),
+            ("project differs", self.pair(good={"PROJECT_NAME": "B2404-096"})),
+            ("blank address", self.pair(bad={"STREET_ADDRESS": ""})),
+            ("unrecognized malformed literal", self.pair(bad={"APN": "1960-10-06", "PRIOR_APN": "1960-10-06"})),
+            ("noncanonical good APN", self.pair(good={"APN": "460-410-004-X", "PRIOR_APN": "460-410-004-X"})),
+            ("missing malformed prior APN", self.pair(bad={"PRIOR_APN": pd.NA})),
+            ("missing canonical prior APN", self.pair(good={"PRIOR_APN": pd.NA})),
+        ]
+        duplicate_good = self.pair()
+        duplicate_good = pd.concat([duplicate_good, duplicate_good.iloc[[1]]], ignore_index=True)
+        duplicate_bad = self.pair()
+        duplicate_bad = pd.concat([duplicate_bad, duplicate_bad.iloc[[0]]], ignore_index=True)
+        cases.extend([("duplicate canonical", duplicate_good), ("duplicate malformed", duplicate_bad)])
+        for label, frame in cases:
+            with self.subTest(label=label):
+                _, (changes, typos) = cleaner.apply_stage_rules(frame, edge_cases=NO_EDGE_CASES)
+                self.assertNotIn("malformed_apn_copy", [item["rule"] for item in changes])
+                self.assertNotIn("malformed_apn_copy", [item["kind"] for item in typos])
+
+    def test_frame_of_another_width_is_outside_the_gate(self):
+        """The Hemet ruling covers the 69-column export only; a frame without the two new income tiers is outside it."""
+        narrow = [c for c in HEADER if "ACUTELY_LOW" not in c and "EXTREMELY_LOW" not in c]
+        base = dict(JURIS_NAME="HEMET", CNTY_NAME="Riverside", YEAR="2025", BP_ISSUE_DT1="2025-04-02",
+                    NO_BUILDING_PERMITS="1", BP_ABOVE_MOD_INCOME="1")
+        frame = frame_of([[{**base, "APN": apn}.get(c, "") for c in narrow] for apn in (self.BAD_APN, self.GOOD_APN)],
+                         narrow)
+        result, (changes, _) = cleaner.apply_stage_rules(frame, edge_cases=NO_EDGE_CASES)
+        self.assertEqual(list(result["APN"]), [self.BAD_APN, self.GOOD_APN])
+        self.assertEqual(changes, [])
+
+
+class LiteralTokenTests(unittest.TestCase):
+    """Text loads without default NA parsing: only blank (and the export's NULL marker) is missing."""
+
+    def test_na_like_tokens_survive(self):
+        r = valid_layout_row(APN="N/A", PROJECT_NAME="N/A", STREET_ADDRESS="n/a", JURS_TRACKING_ID="NA",
+                             NOTES="None", FIN_ASSIST_NAME="null", DR_TYPE="NULL")
+        df = load(to_text([r]))
+        self.assertEqual([cell(df, 0, c) for c in ("APN", "PROJECT_NAME", "STREET_ADDRESS", "JURS_TRACKING_ID",
+                                                    "NOTES", "FIN_ASSIST_NAME")],
+                         ["N/A", "N/A", "n/a", "NA", "None", "null"])
+        self.assertTrue(pd.isna(df["DR_TYPE"].iloc[0]))
+        self.assertTrue(pd.isna(df["PRIOR_APN"].iloc[0]))
+
+    def test_whole_number_column_with_token_stays_text(self):
+        rows = [valid_layout_row(APN="a", NO_ENTITLEMENTS="N/A", NO_BUILDING_PERMITS="3"),
+                valid_layout_row(APN="b", NO_ENTITLEMENTS="2", NO_BUILDING_PERMITS="4")]
+        df = load(to_text(rows))
+        self.assertEqual([cell(df, i, "NO_ENTITLEMENTS") for i in (0, 1)], ["N/A", "2"])
+        self.assertTrue(pd.api.types.is_string_dtype(df["NO_ENTITLEMENTS"]) or df["NO_ENTITLEMENTS"].dtype == object)
+        self.assertEqual(str(df["NO_BUILDING_PERMITS"].dtype), "Int64")
+
+
+class VocabularyTests(unittest.TestCase):
+    def test_years_match_maps(self):
+        sys.path.insert(0, str(REPO))
+        try:
+            from maps import build_maps
+        finally:
+            sys.path.remove(str(REPO))
+        self.assertEqual(build_maps.YEARS, (min(cleaner.VALID_YEARS), max(cleaner.VALID_YEARS)))
+
+
+if __name__ == "__main__":
+    unittest.main()

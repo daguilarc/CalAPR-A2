@@ -1,8 +1,7 @@
 # * = any filename; ** = any directory depth
 **/__pycache__/
 
-# Data + generated artifacts: raw input (tablea2.csv), cleaned output, repair
-# diagnostics, chart PNGs, flowcharts. The .xlsm source workbooks are tracked.
+# Data + generated artifacts: raw input (tablea2.csv), cleaned output, chart PNGs.
 *.csv
 !docs/data/edge_decision_matrix.csv
 *.png

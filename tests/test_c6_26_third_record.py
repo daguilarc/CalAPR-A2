@@ -1,4 +1,4 @@
-"""S4 task 4 (C6-26 guard): two records whose permit ids are one character apart are one home only when no filing
+"""S4 task 4 (rule 3 guard): two records whose permit ids are one character apart are one home only when no filing
 holds, at that address, a third record whose id is one character from either. Indian Wells 46235 Amethyst Dr:
 `B00-015-604` (285359, 2019) and `B00-015-606` (210874, 2021) are two homes, because 402045 (2020) holds `-605`."""
 import sys

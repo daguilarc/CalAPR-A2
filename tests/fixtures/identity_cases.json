@@ -40,8 +40,7 @@
  },
  "evidence_tokens": [
   "permit_differs",
-  "both_in_filing",
-  "case_file"
+  "both_in_filing"
  ],
  "evidence_order": "expected_evidence is a sorted list; compare as a set",
  "cases": [
@@ -94,8 +93,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -165,8 +163,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -228,8 +225,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -291,8 +287,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -354,8 +349,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -371,7 +365,7 @@
   {
    "id": "RES-R3-461",
    "group": "a_residual",
-   "serves": "R3 exc#461 (Gilroy 6482 Greenfield Dr)",
+   "serves": "rule 5 exc#461 (Gilroy 6482 Greenfield Dr)",
    "source": "adjudication_fixes/evidence/c3_corrected_checker_on_corrected_n40.out (FAILURES block)",
    "reason": "Same address and tracking id 22080059 in filings 2023 and 2022. Under P6, the prefixed APN 'HYD00001414' and '808 20 008' are usable and differ. Category also differs (SFA against SFD). NEAR.",
    "record_a": {
@@ -417,8 +411,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -438,7 +431,7 @@
   {
    "id": "RES-R3-2828",
    "group": "a_residual",
-   "serves": "R3 exc#2828 (Anaheim 1446 E Blossom Ln B)",
+   "serves": "rule 5 exc#2828 (Anaheim 1446 E Blossom Ln B)",
    "source": "adjudication_fixes/evidence/c3_corrected_checker_on_corrected_n40.out (FAILURES block)",
    "reason": "Same permit BLD2021-01511, same APN digits; tenure differs (Renter against Owner), UNIT_CAT is ADU on both records so category is equal: NEAR kind tenure. The address pair carries a '(Second Unit)' tail the rulings do not name, so the address code is not asserted; every linking code (eq, pre, umiss) leaves the verdict NEAR.",
    "record_a": {
@@ -484,8 +477,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -505,7 +497,7 @@
   {
    "id": "RES-R3-2834",
    "group": "a_residual",
-   "serves": "R3 exc#2834 (Anaheim 922 S Verona St B)",
+   "serves": "rule 5 exc#2834 (Anaheim 922 S Verona St B)",
    "source": "adjudication_fixes/evidence/c3_corrected_checker_on_corrected_n40.out (FAILURES block)",
    "reason": "Same shape as RES-R3-2828: permit BLD2020-04217 equal, APN digits equal, UNIT_CAT ADU on both so category equal, tenure differs (Renter against Owner): NEAR kind tenure.",
    "record_a": {
@@ -551,8 +543,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -618,8 +609,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -637,7 +627,7 @@
    "group": "a_residual",
    "serves": "T4 exc#30163 (Davis 1651 Harvest, two APNs in one filing)",
    "source": "adjudication_fixes/evidence/c3_corrected_checker_on_corrected_n40.out (FAILURES block)",
-   "reason": "Two records in the 2022 filing at one address with different APNs (035-560-009, 145-350-009) and no permit: NEAR kind parcel; both records in one filing is evidence of two units (R2).",
+   "reason": "Two records in the 2022 filing at one address with different APNs (035-560-009, 145-350-009) and no permit: NEAR kind parcel; both records in one filing is evidence of two units (rule 3).",
    "record_a": {
     "src_row": 881730,
     "JURIS_NAME": "DAVIS",
@@ -681,8 +671,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -749,8 +738,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -815,8 +803,7 @@
     "token_distinct_address_counts": {
      "WOODLAND|2025|BLDG-20-02580": 1,
      "WOODLAND|2025|BLDG-21-02649": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -884,8 +871,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -947,8 +933,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1010,8 +995,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -1079,8 +1063,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1142,8 +1125,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -1208,8 +1190,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1271,8 +1252,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1337,8 +1317,7 @@
     "token_distinct_address_counts": {
      "PORTERVILLE|2023|BLDR1222-1111": 1,
      "PORTERVILLE|2022|BLDR0622-0990": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -1409,8 +1388,7 @@
     "token_distinct_address_counts": {
      "PORTERVILLE|2023|BLDR1222-1120": 1,
      "PORTERVILLE|2022|BLDR0922-1040": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -1478,8 +1456,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1497,7 +1474,7 @@
    "group": "a_spotcheck_UA1",
    "serves": "U-A1 failure(s) completion (exc#7449) (Glendale 1432 Norton Ave)",
    "source": "adjudication_spotcheck/s2_spotcheck.out",
-   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, R2).",
+   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, rule 3).",
    "record_a": {
     "src_row": 228621,
     "JURIS_NAME": "GLENDALE",
@@ -1541,8 +1518,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -1564,7 +1540,7 @@
    "group": "a_spotcheck_UA1",
    "serves": "U-A1 failure(s) permit (exc#29018) (Glendale 705 W Milford St)",
    "source": "adjudication_spotcheck/s2_spotcheck.out",
-   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, R2).",
+   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, rule 3).",
    "record_a": {
     "src_row": 842802,
     "JURIS_NAME": "GLENDALE",
@@ -1608,8 +1584,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -1631,7 +1606,7 @@
    "group": "a_spotcheck_UA1",
    "serves": "U-A1 failure(s) entitlement (exc#7527) (Glendale 1007 E Lexington Dr)",
    "source": "adjudication_spotcheck/s2_spotcheck.out",
-   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, R2).",
+   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, rule 3).",
    "record_a": {
     "src_row": 229770,
     "JURIS_NAME": "GLENDALE",
@@ -1675,8 +1650,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -1698,7 +1672,7 @@
    "group": "a_spotcheck_UA1",
    "serves": "U-A1 failure(s) completion (exc#7350), entitlement (exc#7350) (Glendale 823 Sylvanoak Dr)",
    "source": "adjudication_spotcheck/s2_spotcheck.out",
-   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, R2).",
+   "reason": "Shared permit, designator 'Unit A' on one side only (address umiss: kind unit_suffix), different filings. The 2018 record's APN is date-shaped (yyyy-mm-dd), an Excel damage shape, so the parcel reads unknown, not different. NEAR with no evidence (a designator difference is not evidence by itself, rule 3).",
    "record_a": {
     "src_row": 220601,
     "JURIS_NAME": "GLENDALE",
@@ -1742,8 +1716,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -1809,8 +1782,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1880,8 +1852,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -1951,8 +1922,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2019,8 +1989,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2087,8 +2056,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2155,8 +2123,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2223,8 +2190,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2294,8 +2260,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2365,8 +2330,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2436,8 +2400,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2507,8 +2470,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2570,8 +2532,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -2643,8 +2604,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -2716,8 +2676,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -2792,8 +2751,7 @@
     ],
     "token_distinct_address_counts": {
      "BIG BEAR LAKE|2021|PPR 2018-123": 2
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2811,7 +2769,7 @@
    "group": "table_I07",
    "serves": "I07 formatting-only permit normalization",
    "source": "before_code_audit_r2/attack/q4.out; proposal table I07",
-   "reason": "'B19-01177' and 'B19-1177' differ in zero-padding only (R2: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
+   "reason": "'B19-01177' and 'B19-1177' differ in zero-padding only (rule 3: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
    "record_a": {
     "src_row": 48780,
     "JURIS_NAME": "BRENTWOOD",
@@ -2855,8 +2813,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2874,7 +2831,7 @@
    "group": "table_I07",
    "serves": "I07 formatting-only permit normalization",
    "source": "before_code_audit_r2/attack/q4.out; proposal table I07",
-   "reason": "'BCB1820580' and 'BCB 1820580' differ in a space only (R2: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
+   "reason": "'BCB1820580' and 'BCB 1820580' differ in a space only (rule 3: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
    "record_a": {
     "src_row": 2185,
     "JURIS_NAME": "GLENDALE",
@@ -2918,8 +2875,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -2937,7 +2893,7 @@
    "group": "table_I07",
    "serves": "I07 formatting-only permit normalization",
    "source": "before_code_audit_r2/attack/q4.out; proposal table I07",
-   "reason": "'20201740' and '2020 1740' differ in a space only (R2: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
+   "reason": "'20201740' and '2020 1740' differ in a space only (rule 3: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
    "record_a": {
     "src_row": 54254,
     "JURIS_NAME": "REDONDO BEACH",
@@ -2981,8 +2937,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3000,7 +2955,7 @@
    "group": "table_I07",
    "serves": "I07 formatting-only permit normalization",
    "source": "before_code_audit_r2/attack/q4.out; proposal table I07",
-   "reason": "'0331133' and '331133' differ in zero-padding only; the address carries a LOT designator on both sides (R2: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
+   "reason": "'0331133' and '331133' differ in zero-padding only; the address carries a LOT designator on both sides (rule 3: only case, separators, spaces and zero-padding are normalized); address, APN, category agree: SAME.",
    "record_a": {
     "src_row": 49024,
     "JURIS_NAME": "EL DORADO COUNTY",
@@ -3044,8 +2999,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3110,8 +3064,7 @@
     "token_distinct_address_counts": {
      "LONG BEACH|2021|BADD265171": 1,
      "LONG BEACH|2022|BADD265172": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -3178,8 +3131,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3244,8 +3196,7 @@
     "token_distinct_address_counts": {
      "PACIFICA|2022|BP 51378-19": 1,
      "PACIFICA|2019|BP 51378-1120": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -3266,7 +3217,7 @@
   {
    "id": "I10-BP",
    "group": "table_I10",
-   "serves": "I10 letters-only prefix is formatting (J3)",
+   "serves": "I10 letters-only prefix is formatting (rule 3)",
    "source": "proposal table I10",
    "reason": "'BP 49113-18' and '49113-18' differ in the letters-only prefix 'BP' only: permit equal. Address '300 Coral Ridge' against '300 Coral Ridge Dr.': same number and street name, tail on one side only: pre.",
    "record_a": {
@@ -3312,8 +3263,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3329,7 +3279,7 @@
   {
    "id": "I10-Permit",
    "group": "table_I10",
-   "serves": "I10 letters-only prefix 'Permit No.' (J3)",
+   "serves": "I10 letters-only prefix 'Permit No.' (rule 3)",
    "source": "proposal table I10",
    "reason": "'Permit No. 200432' and '200432' differ in the letters-only prefix words 'Permit No.' only: permit equal. The plan names 'PERMIT 2019-81'; that exact string is not in tablea2.csv, so this Reedley pair is the real case.",
    "record_a": {
@@ -3375,8 +3325,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3438,8 +3387,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3501,8 +3449,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -3574,8 +3521,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3637,8 +3583,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3700,8 +3645,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3719,7 +3663,7 @@
    "group": "table_I14",
    "serves": "I14 address-prefix relation",
    "source": "proposal table I14",
-   "reason": "'478 MONTEREY' against '478 Monterey Rd.': same number and street name, tail missing on one side: pre. Permit 'BP 49130-18' against '49130-18' is equal (J3).",
+   "reason": "'478 MONTEREY' against '478 Monterey Rd.': same number and street name, tail missing on one side: pre. Permit 'BP 49130-18' against '49130-18' is equal (rule 3).",
    "record_a": {
     "src_row": 34451,
     "JURIS_NAME": "PACIFICA",
@@ -3763,8 +3707,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -3826,8 +3769,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -3892,8 +3834,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -3958,8 +3899,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -4024,8 +3964,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -4087,8 +4026,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -4155,8 +4093,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -4223,8 +4160,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -4286,8 +4222,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -4349,8 +4284,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -4418,8 +4352,7 @@
     "token_distinct_address_counts": {
      "LONG BEACH|2021|BNEW251692": 1,
      "LONG BEACH|2022|BNEW251584": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -4440,7 +4373,7 @@
   {
    "id": "I24",
    "group": "table_I24",
-   "serves": "I24 project-level token compared with a unit permit (R2a)",
+   "serves": "I24 project-level token compared with a unit permit (rule 3)",
    "source": "proposal table I24",
    "reason": "'SDP 20-001' sits on three addresses in the Palmdale 2022 filing: a project number, removed from the comparison, so the 2022 side compares as missing. The 2021 side carries the unit permit B20-01560. Same address and APN, same category: SAME.",
    "record_a": {
@@ -4490,8 +4423,7 @@
     ],
     "token_distinct_address_counts": {
      "PALMDALE|2022|SDP 20-001": 3
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -4508,7 +4440,7 @@
   {
    "id": "I25",
    "group": "table_I25",
-   "serves": "I25 R2a control: a token on one address only is a permit",
+   "serves": "I25 rule 3 control: a token on one address only is a permit",
    "source": "proposal table I25",
    "reason": "'DR-2023-0147' (2023) and 'R23-1299' (2024), each on one address in its filing, at 434 Aster St: neither is a project number, keys disjoint: NEAR kind permit with permit_differs: two units. (Same shape as I24; the token here sits on one address.)",
    "record_a": {
@@ -4557,8 +4489,7 @@
     "token_distinct_address_counts": {
      "LAGUNA BEACH|2023|DR-2023-0147": 1,
      "LAGUNA BEACH|2024|R23-1299": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -4631,8 +4562,7 @@
      "SANTA CRUZ|2019|CP18-0202": 2,
      "SANTA CRUZ|2019|B19-0408": 1,
      "SANTA CRUZ|2019|B19-0409": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -4700,8 +4630,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -4771,8 +4700,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -4842,8 +4770,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -4911,8 +4838,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -4928,1092 +4854,13 @@
     "category",
     "tenure"
    ]
-  },
-  {
-   "id": "I29-oneunit",
-   "group": "table_I29",
-   "serves": "I29 NEAR pair with a one_unit entry",
-   "source": "proposal table I29 vs openspec identity function item 7",
-   "reason": "Same Walnut pair, with Diego's one_unit entry (notes_review data row 79). The openspec identity function item 7 says a one_unit entry forces SAME; the proposal table I29 says the pair stays NEAR. The fixture follows the openspec (the rulings: J2 'one unit' = one unit). Conflict reported.",
-   "record_a": {
-    "src_row": 748633,
-    "JURIS_NAME": "WALNUT",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2025",
-    "JURS_TRACKING_ID": "2022-105",
-    "APN": "8722-012-035",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "420 Camino De Gloria",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "Yes, received a waiver in parking standards",
-    "ENT_APPROVE_DT1": "2024-01-25",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2024-01-25",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "record_b": {
-    "src_row": 895177,
-    "JURIS_NAME": "WALNUT",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2024",
-    "JURS_TRACKING_ID": "SPC/AR 2022-105",
-    "APN": "8722-012-035",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "420 Camino De Gloria",
-    "PROJECT_NAME": "4,116 sq.ft. SFR",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Owner",
-    "NOTES": "Yes, the project received a reduction or waiver of parking standards.",
-    "ENT_APPROVE_DT1": "2024-01-25",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "",
-    "NO_BUILDING_PERMITS": "0",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "one_unit",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [79]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "WALNUT",
-       "stage": "entitlement",
-       "case_filing_year": "2025",
-       "case_street_address": "420 Camino De Gloria",
-       "case_apn": "8722-012-035",
-       "case_jurs_tracking_id": "2022-105",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2024-01-25",
-       "case_stage_count": "1",
-       "case_notes": "Yes, received a waiver in parking standards",
-       "partner_filing_year": "2024",
-       "partner_street_address": "420 Camino De Gloria",
-       "partner_apn": "8722-012-035",
-       "partner_jurs_tracking_id": "SPC/AR 2022-105",
-       "partner_project_name": "4,116 sq.ft. SFR",
-       "partner_unit_cat": "SFD",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2024-01-25",
-       "partner_stage_count": "1",
-       "partner_notes": "Yes, the project received a reduction or waiver of parking standards.",
-       "diego_verdict": "one_unit",
-       "verdict_reason": "notes differ in wording only; deduplicate and concatenate notes"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "SAME",
-   "expected_evidence": [],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "eq",
-    "category": "differs",
-    "tenure": "differs"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "category",
-    "tenure"
-   ],
-   "note": "plan conflict: proposal I29 says unchanged NEAR; openspec identity item 7 says one_unit forces SAME"
-  },
-  {
-   "id": "I30-Placer",
-   "group": "table_I30",
-   "serves": "I30 two_units entry on a NEAR pair",
-   "source": "proposal table I30; notes_review row 23",
-   "reason": "Placer County 1940 Rosemont Ln: ADU (2020) against SFD (2019), same address, APN and permit BLD19-01783: NEAR kind category; the two_units entry makes it two units: evidence case_file.",
-   "record_a": {
-    "src_row": 499192,
-    "JURIS_NAME": "PLACER COUNTY",
-    "CNTY_NAME": "Placer",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "BLD19-01783",
-    "APN": "032-112-060-000",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "1940 ROSEMONT LN, PENRYN, CA 95663",
-    "PROJECT_NAME": "BERRY SECONDARY SFD",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Owner",
-    "NOTES": "Secondary Dwelling",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2019-07-11",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2020-05-28",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 389961,
-    "JURIS_NAME": "PLACER COUNTY",
-    "CNTY_NAME": "Placer",
-    "YEAR": "2019",
-    "JURS_TRACKING_ID": "BLD19-01783",
-    "APN": "032-112-060-000",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "1940 ROSEMONT LN, PENRYN, CA 95663",
-    "PROJECT_NAME": "BERRY - SECONDARY SFD",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Owner",
-    "NOTES": "Single Family < 3000",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2019-07-11",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [23]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "PLACER COUNTY",
-       "stage": "permit",
-       "case_filing_year": "2020",
-       "case_street_address": "1940 ROSEMONT LN, PENRYN, CA 95663",
-       "case_apn": "032-112-060-000",
-       "case_jurs_tracking_id": "BLD19-01783",
-       "case_project_name": "BERRY SECONDARY SFD",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Owner",
-       "case_stage_date": "2019-07-11",
-       "case_stage_count": "1",
-       "case_notes": "Secondary Dwelling",
-       "partner_filing_year": "2019",
-       "partner_street_address": "1940 ROSEMONT LN, PENRYN, CA 95663",
-       "partner_apn": "032-112-060-000",
-       "partner_jurs_tracking_id": "BLD19-01783",
-       "partner_project_name": "BERRY - SECONDARY SFD",
-       "partner_unit_cat": "SFD",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2019-07-11",
-       "partner_stage_count": "1",
-       "partner_notes": "Single Family < 3000",
-       "diego_verdict": "two_units",
-       "verdict_reason": "Secondary Dwelling vs Single Family < 3000"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "eq",
-    "category": "differs",
-    "tenure": "equal"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "category"
-   ]
-  },
-  {
-   "id": "I30-Lake",
-   "group": "table_I30",
-   "serves": "I30 two_units entry on a NEAR pair",
-   "source": "proposal table I30; notes_review row 8",
-   "reason": "Lake County 204 Rainbow Rd: MH (2023) against SFD (2022), same address, APN and the same three ids in a different order (split on 'and'): NEAR kind category; two_units entry: case_file.",
-   "record_a": {
-    "src_row": 371501,
-    "JURIS_NAME": "LAKE COUNTY",
-    "CNTY_NAME": "Lake",
-    "YEAR": "2023",
-    "JURS_TRACKING_ID": "BLD22-01419 and ZP 22-44 and ZC 22-346",
-    "APN": "028-291-12",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "204 Rainbow Rd, Lakeport, 95453",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "MH",
-    "TENURE": "Owner",
-    "NOTES": "MH replacement",
-    "ENT_APPROVE_DT1": "2022-10-28",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2022-11-09",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "record_b": {
-    "src_row": 459118,
-    "JURIS_NAME": "LAKE COUNTY",
-    "CNTY_NAME": "Lake",
-    "YEAR": "2022",
-    "JURS_TRACKING_ID": "ZP 22-44 and ZC 22-346 and BLD22-01419",
-    "APN": "028-291-12",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "204 Rainbow Rd, Lakeport, 95453",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Owner",
-    "NOTES": "Secondary Residence",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2022-11-09",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [8]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "LAKE COUNTY",
-       "stage": "permit",
-       "case_filing_year": "2023",
-       "case_street_address": "204 Rainbow Rd, Lakeport, 95453",
-       "case_apn": "028-291-12",
-       "case_jurs_tracking_id": "BLD22-01419 and ZP 22-44 and ZC 22-346",
-       "case_project_name": "",
-       "case_unit_cat": "MH",
-       "case_tenure": "Owner",
-       "case_stage_date": "2022-11-09",
-       "case_stage_count": "1",
-       "case_notes": "MH replacement",
-       "partner_filing_year": "2022",
-       "partner_street_address": "204 Rainbow Rd, Lakeport, 95453",
-       "partner_apn": "028-291-12",
-       "partner_jurs_tracking_id": "ZP 22-44 and ZC 22-346 and BLD22-01419",
-       "partner_project_name": "",
-       "partner_unit_cat": "SFD",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2022-11-09",
-       "partner_stage_count": "1",
-       "partner_notes": "Secondary Residence",
-       "diego_verdict": "two_units",
-       "verdict_reason": "MH replacement vs Secondary Residence"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "eq",
-    "category": "differs",
-    "tenure": "equal"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "category"
-   ]
-  },
-  {
-   "id": "I30-Mendocino",
-   "group": "table_I30",
-   "serves": "I30 two_units entry on a NEAR pair",
-   "source": "proposal table I30; notes_review row 14",
-   "reason": "Mendocino County 4429 Hwy 175: ADU (2024, no city tail) against SFA (2023, ', HOPLAND' tail), same APN and permit BU_2022-0820: NEAR kind category; two_units entry: case_file.",
-   "record_a": {
-    "src_row": 894560,
-    "JURIS_NAME": "MENDOCINO COUNTY",
-    "CNTY_NAME": "Mendocino",
-    "YEAR": "2024",
-    "JURS_TRACKING_ID": "BU_2022-0820",
-    "APN": "0500302100",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4429 HWY 175",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "Original approval via AP_2022-0007",
-    "ENT_APPROVE_DT1": "2023-02-07",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2023-07-05",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2024-06-28",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 11139,
-    "JURIS_NAME": "MENDOCINO COUNTY",
-    "CNTY_NAME": "Mendocino",
-    "YEAR": "2023",
-    "JURS_TRACKING_ID": "BU_2022-0820",
-    "APN": "0500302100",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4429 HWY 175, HOPLAND",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFA",
-    "TENURE": "Renter",
-    "NOTES": "Split an ADU into a duplex - one ADU, one Farm Employee Housing unit",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2023-07-05",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [14]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "MENDOCINO COUNTY",
-       "stage": "permit",
-       "case_filing_year": "2024",
-       "case_street_address": "4429 HWY 175",
-       "case_apn": "0500302100",
-       "case_jurs_tracking_id": "BU_2022-0820",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2023-07-05",
-       "case_stage_count": "1",
-       "case_notes": "Original approval via AP_2022-0007",
-       "partner_filing_year": "2023",
-       "partner_street_address": "4429 HWY 175, HOPLAND",
-       "partner_apn": "0500302100",
-       "partner_jurs_tracking_id": "BU_2022-0820",
-       "partner_project_name": "",
-       "partner_unit_cat": "SFA",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2023-07-05",
-       "partner_stage_count": "1",
-       "partner_notes": "Split an ADU into a duplex - one ADU, one Farm Employee Housing unit",
-       "diego_verdict": "two_units",
-       "verdict_reason": "ADU split into duplex (ADU + farm employee housing unit)"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "eq",
-    "category": "differs",
-    "tenure": "equal"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "category"
-   ]
-  },
-  {
-   "id": "I30-Yucaipa-12-14",
-   "group": "table_I30",
-   "serves": "I30 two_units entry on a NEAR pair; J2 Yucaipa",
-   "source": "proposal table I30; notes_review row 112",
-   "reason": "Yucaipa 34757 Ave H: designators differ (unit_ne), tenure differs (Renter 2025 against Owner 2024), same permit and APN, different filings: NEAR kinds unit_suffix and tenure; two_units entry: case_file.",
-   "record_a": {
-    "src_row": 765840,
-    "JURIS_NAME": "YUCAIPA",
-    "CNTY_NAME": "San Bernardino",
-    "YEAR": "2025",
-    "JURS_TRACKING_ID": "BLD-RNBLD-24-0109",
-    "APN": "031925234",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "34757 AVE H Unit: UNIT 12\nYUCAIPA, CA 92399",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Renter",
-    "NOTES": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 12 / GABLE STYLE / NEW SFR (2) 1,050 SF. LIVING / 400 SF. GARAGE",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2024-11-13",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2025-12-23",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 621717,
-    "JURIS_NAME": "YUCAIPA",
-    "CNTY_NAME": "San Bernardino",
-    "YEAR": "2024",
-    "JURS_TRACKING_ID": "BLD-RNBLD-24-0109",
-    "APN": "031925234",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "34757 AVE H Unit: UNIT 14\nYUCAIPA, CA 92399",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Owner",
-    "NOTES": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 14 / GABLE STYLE / NEW SFR (2) 1,050 SF. LIVING / 400 SF. GARAGE",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2024-11-13",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [112]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "YUCAIPA",
-       "stage": "permit",
-       "case_filing_year": "2025",
-       "case_street_address": "34757 AVE H Unit: UNIT 12\nYUCAIPA, CA 92399",
-       "case_apn": "031925234",
-       "case_jurs_tracking_id": "BLD-RNBLD-24-0109",
-       "case_project_name": "",
-       "case_unit_cat": "SFD",
-       "case_tenure": "Renter",
-       "case_stage_date": "2024-11-13",
-       "case_stage_count": "1",
-       "case_notes": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 12 / GABLE STYLE / NEW SFR (2) 1,050 SF. LIVING / 400 SF. GARAGE",
-       "partner_filing_year": "2024",
-       "partner_street_address": "34757 AVE H Unit: UNIT 14\nYUCAIPA, CA 92399",
-       "partner_apn": "031925234",
-       "partner_jurs_tracking_id": "BLD-RNBLD-24-0109",
-       "partner_project_name": "",
-       "partner_unit_cat": "SFD",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2024-11-13",
-       "partner_stage_count": "1",
-       "partner_notes": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 14 / GABLE STYLE / NEW SFR (2) 1,050 SF. LIVING / 400 SF. GARAGE",
-       "diego_verdict": "two_units",
-       "verdict_reason": "notes name different unit numbers under BLD-RNBLD-24-0070"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "unit_ne",
-    "category": "equal",
-    "tenure": "differs"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "unit_suffix",
-    "tenure"
-   ]
-  },
-  {
-   "id": "I30-Yucaipa-13-2",
-   "group": "table_I30",
-   "serves": "I30 two_units entry on a NEAR pair; J2 Yucaipa",
-   "source": "proposal table I30; notes_review row 113",
-   "reason": "Yucaipa 34757 Ave H: designators differ (unit_ne), tenure differs (Renter 2025 against Owner 2024), same permit and APN, different filings: NEAR kinds unit_suffix and tenure; two_units entry: case_file.",
-   "record_a": {
-    "src_row": 777008,
-    "JURIS_NAME": "YUCAIPA",
-    "CNTY_NAME": "San Bernardino",
-    "YEAR": "2025",
-    "JURS_TRACKING_ID": "BLD-RNBLD-24-0110",
-    "APN": "031925234",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "34757 AVE H Unit: UNIT 13\nYUCAIPA, CA 92399",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Renter",
-    "NOTES": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 13 / HIP STYLE / NEW SFR (3) 1,050 SF. LIVING / 400 SF. GARAGE",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2024-11-13",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2025-12-23",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 651102,
-    "JURIS_NAME": "YUCAIPA",
-    "CNTY_NAME": "San Bernardino",
-    "YEAR": "2024",
-    "JURS_TRACKING_ID": "BLD-RNBLD-24-0110",
-    "APN": "031925234",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "34757 AVE H Unit: UNIT 2\nYUCAIPA, CA 92399",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Owner",
-    "NOTES": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 2 / HIP STYLE / NEW SFR (3) 1,050 SF. LIVING / 400 SF. GARAGE",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2024-11-13",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [113]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "YUCAIPA",
-       "stage": "permit",
-       "case_filing_year": "2025",
-       "case_street_address": "34757 AVE H Unit: UNIT 13\nYUCAIPA, CA 92399",
-       "case_apn": "031925234",
-       "case_jurs_tracking_id": "BLD-RNBLD-24-0110",
-       "case_project_name": "",
-       "case_unit_cat": "SFD",
-       "case_tenure": "Renter",
-       "case_stage_date": "2024-11-13",
-       "case_stage_count": "1",
-       "case_notes": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 13 / HIP STYLE / NEW SFR (3) 1,050 SF. LIVING / 400 SF. GARAGE",
-       "partner_filing_year": "2024",
-       "partner_street_address": "34757 AVE H Unit: UNIT 2\nYUCAIPA, CA 92399",
-       "partner_apn": "031925234",
-       "partner_jurs_tracking_id": "BLD-RNBLD-24-0110",
-       "partner_project_name": "",
-       "partner_unit_cat": "SFD",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2024-11-13",
-       "partner_stage_count": "1",
-       "partner_notes": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 2 / HIP STYLE / NEW SFR (3) 1,050 SF. LIVING / 400 SF. GARAGE",
-       "diego_verdict": "two_units",
-       "verdict_reason": "notes name different unit numbers under BLD-RNBLD-24-0070"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "unit_ne",
-    "category": "equal",
-    "tenure": "differs"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "unit_suffix",
-    "tenure"
-   ]
-  },
-  {
-   "id": "I30-Yucaipa-7-9",
-   "group": "table_I30",
-   "serves": "I30 two_units entry on a NEAR pair; J2 Yucaipa",
-   "source": "proposal table I30; notes_review row 114",
-   "reason": "Yucaipa 34757 Ave H: designators differ (unit_ne), tenure differs (Renter 2025 against Owner 2024), same permit and APN, different filings: NEAR kinds unit_suffix and tenure; two_units entry: case_file.",
-   "record_a": {
-    "src_row": 785152,
-    "JURIS_NAME": "YUCAIPA",
-    "CNTY_NAME": "San Bernardino",
-    "YEAR": "2025",
-    "JURS_TRACKING_ID": "BLD-RNBLD-24-0108",
-    "APN": "031925234",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "34757 AVE H Unit: UNIT 7\nYUCAIPA, CA 92399",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Renter",
-    "NOTES": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT (7) / HIP STYLE / NEW SFR (1) 1,050 SF. LIVING / 400 SF. GARAGE",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2024-11-13",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2025-12-23",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 621768,
-    "JURIS_NAME": "YUCAIPA",
-    "CNTY_NAME": "San Bernardino",
-    "YEAR": "2024",
-    "JURS_TRACKING_ID": "BLD-RNBLD-24-0108",
-    "APN": "031925234",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "34757 AVE H Unit: UNIT 9\nYUCAIPA, CA 92399",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "SFD",
-    "TENURE": "Owner",
-    "NOTES": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 9 / HIP STYLE / NEW SFR (1) 1,050 SF. LIVING / 400 SF. GARAGE",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "2024-11-13",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [114]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "YUCAIPA",
-       "stage": "permit",
-       "case_filing_year": "2025",
-       "case_street_address": "34757 AVE H Unit: UNIT 7\nYUCAIPA, CA 92399",
-       "case_apn": "031925234",
-       "case_jurs_tracking_id": "BLD-RNBLD-24-0108",
-       "case_project_name": "",
-       "case_unit_cat": "SFD",
-       "case_tenure": "Renter",
-       "case_stage_date": "2024-11-13",
-       "case_stage_count": "1",
-       "case_notes": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT (7) / HIP STYLE / NEW SFR (1) 1,050 SF. LIVING / 400 SF. GARAGE",
-       "partner_filing_year": "2024",
-       "partner_street_address": "34757 AVE H Unit: UNIT 9\nYUCAIPA, CA 92399",
-       "partner_apn": "031925234",
-       "partner_jurs_tracking_id": "BLD-RNBLD-24-0108",
-       "partner_project_name": "",
-       "partner_unit_cat": "SFD",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2024-11-13",
-       "partner_stage_count": "1",
-       "partner_notes": "\"BORDEN\" / MASTER PLAN LEGACY 23-2190 / BLD-RNBLD-24-0070 / UNIT 9 / HIP STYLE / NEW SFR (1) 1,050 SF. LIVING / 400 SF. GARAGE",
-       "diego_verdict": "two_units",
-       "verdict_reason": "notes name different unit numbers under BLD-RNBLD-24-0070"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "equal",
-    "parcel": "equal",
-    "address": "unit_ne",
-    "category": "equal",
-    "tenure": "differs"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "unit_suffix",
-    "tenure"
-   ]
-  },
-  {
-   "id": "I31-match",
-   "group": "table_I31",
-   "serves": "I31 entry matched by raw fields",
-   "source": "proposal table I31/I32; notes_review rows 10-11",
-   "reason": "Maywood 4303 E 52nd St: the 2021 ADU record (APN 6313-022-001, blank tracking) against the 2020 record whose APN field holds the permit-shaped 'B20-000-111' and whose tracking field holds the APN: permit missing (one side blank), parcel differs (digits), address eq, category equal: NEAR kind parcel. The entry (all raw fields equal to the records') makes it two units: case_file.",
-   "record_a": {
-    "src_row": 815800,
-    "JURIS_NAME": "MAYWOOD",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2021",
-    "JURS_TRACKING_ID": "",
-    "APN": "6313-022-001",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4303 E. 52ND ST.",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "NEW ADU 682 SQ. FT. WITH 2 BEDROOM AND BATHROOM.",
-    "ENT_APPROVE_DT1": "2020-11-19",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2020-11-19",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2021-06-07",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 93292,
-    "JURIS_NAME": "MAYWOOD",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "6313-022-001",
-    "APN": "B20-000-111",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4303 E 52nd St",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-    "ENT_APPROVE_DT1": "2020-11-19",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2020-11-19",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [10, 11]",
-     "entries": [
-      {
-       "rule": "U-C2",
-       "jurisdiction": "MAYWOOD",
-       "stage": "entitlement",
-       "case_filing_year": "2021",
-       "case_street_address": "4303 E. 52ND ST.",
-       "case_apn": "6313-022-001",
-       "case_jurs_tracking_id": "",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2020-11-19",
-       "case_stage_count": "1",
-       "case_notes": "NEW ADU 682 SQ. FT. WITH 2 BEDROOM AND BATHROOM.",
-       "partner_filing_year": "2020",
-       "partner_street_address": "4303 E 52nd St",
-       "partner_apn": "B20-000-111",
-       "partner_jurs_tracking_id": "6313-022-001",
-       "partner_project_name": "",
-       "partner_unit_cat": "ADU",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2020-11-19",
-       "partner_stage_count": "1",
-       "partner_notes": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-       "diego_verdict": "two_units",
-       "verdict_reason": "ADU 682 sf vs attached JADU 565 sf on one lot"
-      },
-      {
-       "rule": "U-C2",
-       "jurisdiction": "MAYWOOD",
-       "stage": "permit",
-       "case_filing_year": "2021",
-       "case_street_address": "4303 E. 52ND ST.",
-       "case_apn": "6313-022-001",
-       "case_jurs_tracking_id": "",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2020-11-19",
-       "case_stage_count": "1",
-       "case_notes": "NEW ADU 682 SQ. FT. WITH 2 BEDROOM AND BATHROOM.",
-       "partner_filing_year": "2020",
-       "partner_street_address": "4303 E 52nd St",
-       "partner_apn": "B20-000-111",
-       "partner_jurs_tracking_id": "6313-022-001",
-       "partner_project_name": "",
-       "partner_unit_cat": "ADU",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2020-11-19",
-       "partner_stage_count": "1",
-       "partner_notes": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-       "diego_verdict": "two_units",
-       "verdict_reason": "ADU 682 sf vs attached JADU 565 sf on one lot"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "missing",
-    "parcel": "differs",
-    "address": "eq",
-    "category": "equal",
-    "tenure": "equal"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "parcel"
-   ]
-  },
-  {
-   "id": "I31-nomatch",
-   "group": "table_I31",
-   "serves": "I31 entry with one raw field changed does not match",
-   "source": "proposal table I31",
-   "reason": "Same Maywood records, but the entry's partner_apn differs by one character from the record's raw APN: the entry does not match, so no case_file evidence: the pair stays NEAR kind parcel.",
-   "record_a": {
-    "src_row": 815800,
-    "JURIS_NAME": "MAYWOOD",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2021",
-    "JURS_TRACKING_ID": "",
-    "APN": "6313-022-001",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4303 E. 52ND ST.",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "NEW ADU 682 SQ. FT. WITH 2 BEDROOM AND BATHROOM.",
-    "ENT_APPROVE_DT1": "2020-11-19",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2020-11-19",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2021-06-07",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 93292,
-    "JURIS_NAME": "MAYWOOD",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "6313-022-001",
-    "APN": "B20-000-111",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4303 E 52nd St",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-    "ENT_APPROVE_DT1": "2020-11-19",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2020-11-19",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [10, 11]",
-     "entries": [
-      {
-       "rule": "U-C2",
-       "jurisdiction": "MAYWOOD",
-       "stage": "entitlement",
-       "case_filing_year": "2021",
-       "case_street_address": "4303 E. 52ND ST.",
-       "case_apn": "6313-022-001",
-       "case_jurs_tracking_id": "",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2020-11-19",
-       "case_stage_count": "1",
-       "case_notes": "NEW ADU 682 SQ. FT. WITH 2 BEDROOM AND BATHROOM.",
-       "partner_filing_year": "2020",
-       "partner_street_address": "4303 E 52nd St",
-       "partner_apn": "B20-000-112",
-       "partner_jurs_tracking_id": "6313-022-001",
-       "partner_project_name": "",
-       "partner_unit_cat": "ADU",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2020-11-19",
-       "partner_stage_count": "1",
-       "partner_notes": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-       "diego_verdict": "two_units",
-       "verdict_reason": "ADU 682 sf vs attached JADU 565 sf on one lot"
-      },
-      {
-       "rule": "U-C2",
-       "jurisdiction": "MAYWOOD",
-       "stage": "permit",
-       "case_filing_year": "2021",
-       "case_street_address": "4303 E. 52ND ST.",
-       "case_apn": "6313-022-001",
-       "case_jurs_tracking_id": "",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2020-11-19",
-       "case_stage_count": "1",
-       "case_notes": "NEW ADU 682 SQ. FT. WITH 2 BEDROOM AND BATHROOM.",
-       "partner_filing_year": "2020",
-       "partner_street_address": "4303 E 52nd St",
-       "partner_apn": "B20-000-112",
-       "partner_jurs_tracking_id": "6313-022-001",
-       "partner_project_name": "",
-       "partner_unit_cat": "ADU",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2020-11-19",
-       "partner_stage_count": "1",
-       "partner_notes": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-       "diego_verdict": "two_units",
-       "verdict_reason": "ADU 682 sf vs attached JADU 565 sf on one lot"
-      }
-     ],
-     "mutation": "partner_apn changed from 'B20-000-111' to 'B20-000-112' in every entry; the entry no longer matches the records' raw fields"
-    }
-   },
-   "expected_verdict": "NEAR",
-   "expected_evidence": [],
-   "expected_components": {
-    "permit": "missing",
-    "parcel": "differs",
-    "address": "eq",
-    "category": "equal",
-    "tenure": "equal"
-   },
-   "unasserted_components": [],
-   "expected_kinds": [
-    "parcel"
-   ]
-  },
-  {
-   "id": "I32-JADU",
-   "group": "table_I32",
-   "serves": "I32 JADU-to-JADU pair at the same address",
-   "source": "proposal table I32; notes_review rows 12-13",
-   "reason": "Maywood 4303 E 52nd St: the 2021 JADU record (APN 6313-022-01) against the 2020 record whose notes describe the attached JADU; Diego ruled one unit. NEAR kind parcel (digits differ); the one_unit entry forces SAME per openspec item 7. The proposal table I32 says NEAR evidence (); conflict reported (see I29-oneunit).",
-   "record_a": {
-    "src_row": 815801,
-    "JURIS_NAME": "MAYWOOD",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2021",
-    "JURS_TRACKING_ID": "",
-    "APN": "6313-022-01",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4303 E. 52ND ST.",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "JADU 565 SQ. FT. WITH 1 BEDROOM AND BATHROOM.",
-    "ENT_APPROVE_DT1": "2020-11-19",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2020-11-19",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "2021-06-07",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 93292,
-    "JURIS_NAME": "MAYWOOD",
-    "CNTY_NAME": "Los Angeles",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "6313-022-001",
-    "APN": "B20-000-111",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "4303 E 52nd St",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "ADU",
-    "TENURE": "Renter",
-    "NOTES": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-    "ENT_APPROVE_DT1": "2020-11-19",
-    "NO_ENTITLEMENTS": "1",
-    "BP_ISSUE_DT1": "2020-11-19",
-    "NO_BUILDING_PERMITS": "1",
-    "CO_ISSUE_DT1": "",
-    "NO_OTHER_FORMS_OF_READINESS": "0"
-   },
-   "ctx": {
-    "both_in_filing": false,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "one_unit",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [12, 13]",
-     "entries": [
-      {
-       "rule": "U-C2",
-       "jurisdiction": "MAYWOOD",
-       "stage": "entitlement",
-       "case_filing_year": "2021",
-       "case_street_address": "4303 E. 52ND ST.",
-       "case_apn": "6313-022-01",
-       "case_jurs_tracking_id": "",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2020-11-19",
-       "case_stage_count": "1",
-       "case_notes": "JADU 565 SQ. FT. WITH 1 BEDROOM AND BATHROOM.",
-       "partner_filing_year": "2020",
-       "partner_street_address": "4303 E 52nd St",
-       "partner_apn": "B20-000-111",
-       "partner_jurs_tracking_id": "6313-022-001",
-       "partner_project_name": "",
-       "partner_unit_cat": "ADU",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2020-11-19",
-       "partner_stage_count": "1",
-       "partner_notes": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-       "diego_verdict": "one_unit",
-       "verdict_reason": "notes differ in wording only; deduplicate and concatenate notes"
-      },
-      {
-       "rule": "U-C2",
-       "jurisdiction": "MAYWOOD",
-       "stage": "permit",
-       "case_filing_year": "2021",
-       "case_street_address": "4303 E. 52ND ST.",
-       "case_apn": "6313-022-01",
-       "case_jurs_tracking_id": "",
-       "case_project_name": "",
-       "case_unit_cat": "ADU",
-       "case_tenure": "Renter",
-       "case_stage_date": "2020-11-19",
-       "case_stage_count": "1",
-       "case_notes": "JADU 565 SQ. FT. WITH 1 BEDROOM AND BATHROOM.",
-       "partner_filing_year": "2020",
-       "partner_street_address": "4303 E 52nd St",
-       "partner_apn": "B20-000-111",
-       "partner_jurs_tracking_id": "6313-022-001",
-       "partner_project_name": "",
-       "partner_unit_cat": "ADU",
-       "partner_tenure": "Renter",
-       "partner_stage_date": "2020-11-19",
-       "partner_stage_count": "1",
-       "partner_notes": "RESIDENTIAL ADDITION TO ADD NEW MASTER BEDROOM AND BATH TO EXISTING RESIDENCE 290sf & CONSTRUCT NEW ATTACHED JADU (1 BED/1BATH) TO EXISTING SINGLE FAMILY RESIDENCE 565sf / FRONT PORCH @ JADU 15sf",
-       "diego_verdict": "one_unit",
-       "verdict_reason": "notes differ in wording only; deduplicate and concatenate notes"
-      }
-     ]
-    }
-   },
-   "expected_verdict": "SAME",
-   "expected_evidence": [],
-   "expected_components": {
-    "permit": "missing",
-    "parcel": "differs",
-    "address": "eq",
-    "category": "equal",
-    "tenure": "equal"
-   },
-   "unasserted_components": [],
-   "note": "plan conflict: proposal I32 says NEAR evidence (); openspec identity item 7 says one_unit forces SAME"
   },
   {
    "id": "I33",
    "group": "table_I33",
    "serves": "I33 comma in 'TR 29,064' is not a separator",
    "source": "proposal table I33; before_code_audit/compliance/m1_composite_ids.out",
-   "reason": "Guadalupe 2021: 'TR 29,064' (4384 Guerrero) and 'TR 29,062' (4377 Manzanita). Unary: the two ids are different permit keys (the comma is not a separator, so the ids are not split into 'TR 29' and '064'). Pair level: both ids sit on many addresses in the 2021 filing, so both are project numbers (R2a), removed: permit missing; the addresses differ: UNRELATED. The plan's expectation 'permit differs' cannot hold at pair level on these records.",
+   "reason": "Guadalupe 2021: 'TR 29,064' (4384 Guerrero) and 'TR 29,062' (4377 Manzanita). Unary: the two ids are different permit keys (the comma is not a separator, so the ids are not split into 'TR 29' and '064'). Pair level: both ids sit on many addresses in the 2021 filing, so both are project numbers (rule 3), removed: permit missing; the addresses differ: UNRELATED. The plan's expectation 'permit differs' cannot hold at pair level on these records.",
    "record_a": {
     "src_row": 36076,
     "JURIS_NAME": "GUADALUPE",
@@ -6063,8 +4910,7 @@
     "token_distinct_address_counts": {
      "GUADALUPE|2021|TR 29,064": 57,
      "GUADALUPE|2021|TR 29,062": 33
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -6137,39 +4983,6 @@
     ],
     "token_distinct_address_counts": {
      "ANAHEIM|2020|DEV2016-00138": 3
-    },
-    "disambiguation": {
-     "verdict": "project_unit_reconcile",
-     "source": "archive/evidence-2026-11-25/notes_review/notes_review_120_verdicts.csv data rows (0-based) [0]",
-     "entries": [
-      {
-       "rule": "U-V1",
-       "jurisdiction": "ANAHEIM",
-       "stage": "permit",
-       "case_filing_year": "2020",
-       "case_street_address": "661-685 S KINNEY WAY",
-       "case_apn": "93406224",
-       "case_jurs_tracking_id": "DEV2016-00138 / BLD2018-00878",
-       "case_project_name": "DISTRICT  WALK - PHASE 3 - B7 (OLSON S EAST ST TOWNHOMES)",
-       "case_unit_cat": "SFA",
-       "case_tenure": "Owner",
-       "case_stage_date": "2019-11-08",
-       "case_stage_count": "6",
-       "case_notes": "1 Permit Units of 1 Project Units (DEV2020-00174)",
-       "partner_filing_year": "2019",
-       "partner_street_address": "661-685 S KINNEY WAY",
-       "partner_apn": "03713042",
-       "partner_jurs_tracking_id": "DEV2016-00138 / BLD2018-00878",
-       "partner_project_name": "DISTRICT  WALK - PHASE 3 - B7",
-       "partner_unit_cat": "5+",
-       "partner_tenure": "Owner",
-       "partner_stage_date": "2019-11-08",
-       "partner_stage_count": "6",
-       "partner_notes": "42 entitled units for project",
-       "diego_verdict": "project_unit_reconcile",
-       "verdict_reason": "unit permit vs 42-unit project row; R7 granularity"
-      }
-     ]
     }
    },
    "expected_verdict": "NEAR",
@@ -6236,8 +5049,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -6308,8 +5120,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -6380,8 +5191,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -6452,8 +5262,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -6528,8 +5337,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -6546,8 +5354,8 @@
    "id": "I38",
    "group": "table_I38",
    "serves": "I38 same-filing one-date pair with the other filings showing two records",
-   "source": "proposal table I38; ruling R-2; coordinator convention",
-   "reason": "Hemet 5160 Rowel Street, 2023 filing: two records identical on every identity field, differing only in the permit date. Convention (coordinator): the identity verdict is SAME; the two-units outcome (other filings show two records, one per date) comes from the R-2 cell rule in T3, not from identity.",
+   "source": "proposal table I38; ruling rule 7; coordinator convention",
+   "reason": "Hemet 5160 Rowel Street, 2023 filing: two records identical on every identity field, differing only in the permit date. Convention (coordinator): the identity verdict is SAME; the two-units outcome (other filings show two records, one per date) comes from the rule 7 cell rule in T3, not from identity.",
    "record_a": {
     "src_row": 143773,
     "JURIS_NAME": "HEMET",
@@ -6591,8 +5399,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -6604,145 +5411,7 @@
     "tenure": "equal"
    },
    "unasserted_components": [],
-   "note": "for T3: R-2 cell rule yields two units from other-filing evidence (2024 records 591677, 592212; 2025 records 708291, 753828); identity stays SAME"
-  },
-  {
-   "id": "I39-Roan",
-   "group": "table_I39",
-   "serves": "I39 Riverside County site ruled two units (R-2): 28363 Roan Ranch Rd",
-   "source": "proposal table I39; T0d",
-   "reason": "APN 309360022, two completion dates (2020-04-09, 2020-04-06), filing 2020, MH/Owner, count 1: all identity fields agree; Diego ruled two units (T0d entry): TWO_UNITS, evidence case_file.",
-   "record_a": {
-    "src_row": 233458,
-    "JURIS_NAME": "RIVERSIDE COUNTY",
-    "CNTY_NAME": "Riverside",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "",
-    "APN": "309360022",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "28363 ROAN RANCH RD",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "MH",
-    "TENURE": "Owner",
-    "NOTES": "",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "",
-    "NO_BUILDING_PERMITS": "0",
-    "CO_ISSUE_DT1": "2020-04-09",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 238644,
-    "JURIS_NAME": "RIVERSIDE COUNTY",
-    "CNTY_NAME": "Riverside",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "",
-    "APN": "309360022",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "28363 ROAN RANCH RD",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "MH",
-    "TENURE": "Owner",
-    "NOTES": "",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "",
-    "NO_BUILDING_PERMITS": "0",
-    "CO_ISSUE_DT1": "2020-04-06",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "ctx": {
-    "both_in_filing": true,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "proposal T0d and ruling R-2: Diego ruled the two Riverside County sites two units (T0d adds the entries; they are not in notes_review_120_verdicts.csv)",
-     "entries": []
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "missing",
-    "parcel": "equal",
-    "address": "eq",
-    "category": "equal",
-    "tenure": "equal"
-   },
-   "unasserted_components": []
-  },
-  {
-   "id": "I39-Hwy79",
-   "group": "table_I39",
-   "serves": "I39 Riverside County site ruled two units (R-2): 42542 Highway 79",
-   "source": "proposal table I39; T0d",
-   "reason": "APN 583020012, completion dates 2020-04-21 and 2020-04-23, filing 2020, MH/Owner, count 1: Diego ruled two units: TWO_UNITS, evidence case_file.",
-   "record_a": {
-    "src_row": 247254,
-    "JURIS_NAME": "RIVERSIDE COUNTY",
-    "CNTY_NAME": "Riverside",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "",
-    "APN": "583020012",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "42542 HIGHWAY 79",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "MH",
-    "TENURE": "Owner",
-    "NOTES": "",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "",
-    "NO_BUILDING_PERMITS": "0",
-    "CO_ISSUE_DT1": "2020-04-21",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "record_b": {
-    "src_row": 249553,
-    "JURIS_NAME": "RIVERSIDE COUNTY",
-    "CNTY_NAME": "Riverside",
-    "YEAR": "2020",
-    "JURS_TRACKING_ID": "",
-    "APN": "583020012",
-    "PRIOR_APN": "",
-    "STREET_ADDRESS": "42542 HIGHWAY 79",
-    "PROJECT_NAME": "",
-    "UNIT_CAT": "MH",
-    "TENURE": "Owner",
-    "NOTES": "",
-    "ENT_APPROVE_DT1": "",
-    "NO_ENTITLEMENTS": "0",
-    "BP_ISSUE_DT1": "",
-    "NO_BUILDING_PERMITS": "0",
-    "CO_ISSUE_DT1": "2020-04-23",
-    "NO_OTHER_FORMS_OF_READINESS": "1"
-   },
-   "ctx": {
-    "both_in_filing": true,
-    "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": {
-     "verdict": "two_units",
-     "source": "proposal T0d and ruling R-2: Diego ruled the two Riverside County sites two units (T0d adds the entries; they are not in notes_review_120_verdicts.csv)",
-     "entries": []
-    }
-   },
-   "expected_verdict": "TWO_UNITS",
-   "expected_evidence": [
-    "case_file"
-   ],
-   "expected_components": {
-    "permit": "missing",
-    "parcel": "equal",
-    "address": "eq",
-    "category": "equal",
-    "tenure": "equal"
-   },
-   "unasserted_components": []
+   "note": "for T3: rule 7 cell rule yields two units from other-filing evidence (2024 records 591677, 592212; 2025 records 708291, 753828); identity stays SAME"
   },
   {
    "id": "COMP-B18-0658",
@@ -6793,8 +5462,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -6867,8 +5535,7 @@
      "STANTON|2020|PPD-790": 124,
      "STANTON|2020|TM18-01": 128,
      "STANTON|2020|DA 18-01": 124
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -6938,8 +5605,7 @@
     ],
     "token_distinct_address_counts": {
      "WALNUT|2024|AR 2020-085": 147
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -7002,8 +5668,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7065,8 +5730,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7131,8 +5795,7 @@
     "token_distinct_address_counts": {
      "CHICO|2023|B20-01368": 1,
      "CHICO|2023|B20-01369": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -7201,8 +5864,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7264,8 +5926,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -7330,8 +5991,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7393,8 +6053,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7456,8 +6115,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7524,8 +6182,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7595,8 +6252,7 @@
     "token_distinct_address_counts": {
      "MARIPOSA COUNTY|2022|33891": 1,
      "MARIPOSA COUNTY|2022|33890": 1
-    },
-    "disambiguation": null
+    }
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -7664,8 +6320,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -7727,8 +6382,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -7790,8 +6444,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -7853,8 +6506,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -7916,8 +6568,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -7979,8 +6630,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -8042,8 +6692,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -8105,8 +6754,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "NEAR",
    "expected_evidence": [],
@@ -8127,7 +6775,7 @@
    "group": "t2b_p1",
    "serves": "Corner and bare forms name the same crossing",
    "source": "T2b P1; t2b/fix-01-raw-anchors.out",
-   "reason": "The two Eastvale locations compare equal by street pair. The different permits and parcels still distinguish the records. Also intersection_parcels_differ under C6-16 (different valid APNs at an intersection-only address); verdict unchanged.",
+   "reason": "The two Eastvale locations compare equal by street pair. The different permits and parcels still distinguish the records. Also intersection_parcels_differ under rule 3 (different valid APNs at an intersection-only address); verdict unchanged.",
    "record_a": {
     "src_row": 340855,
     "JURIS_NAME": "EASTVALE",
@@ -8171,8 +6819,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -8241,8 +6888,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "TWO_UNITS",
    "expected_evidence": [
@@ -8309,8 +6955,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -8380,8 +7025,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -8443,8 +7087,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -8506,8 +7149,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8572,8 +7214,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8639,8 +7280,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8707,8 +7347,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8773,8 +7412,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8839,8 +7477,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8905,8 +7542,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -8973,8 +7609,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9041,8 +7676,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9109,8 +7743,7 @@
    "ctx": {
     "both_in_filing": false,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -9172,8 +7805,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -9235,8 +7867,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -9298,8 +7929,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9366,8 +7996,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9435,8 +8064,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9504,8 +8132,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9573,8 +8200,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9642,8 +8268,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9711,8 +8336,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],
@@ -9780,8 +8404,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "UNRELATED",
    "expected_evidence": [],
@@ -9851,8 +8474,7 @@
    "ctx": {
     "both_in_filing": true,
     "project_number_tokens": [],
-    "token_distinct_address_counts": {},
-    "disambiguation": null
+    "token_distinct_address_counts": {}
    },
    "expected_verdict": "SAME",
    "expected_evidence": [],

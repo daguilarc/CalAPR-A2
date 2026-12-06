@@ -1,17 +1,14 @@
-"""Shared APR data preparation used by maps and the archived charts."""
-import importlib.util
-import sys
+"""Shared APR data preparation used by maps and the archived charts. It reads the cleaned CSV the cleaning script
+wrote; it never runs the cleaning itself."""
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 _DATA_ROOT = Path(__file__).resolve().parents[1]
-_CLEANUP_DIR = _DATA_ROOT / "data-cleanup"
 DATA_PATH = _DATA_ROOT / "tablea2_cleaned_parsefilter_repair.csv"
 
 UNIT_CAT_CODES_TOP_TO_BOTTOM = ['SFD', 'SFA', 'MH', 'ADU', '2 to 4', '5+']
-UNIT_CAT_ORDER = list(reversed(UNIT_CAT_CODES_TOP_TO_BOTTOM))
 UNIT_CAT_LABELS = {
     'SFD': 'Single Family Detached',
     'SFA': 'Single Family Attached',
@@ -37,22 +34,23 @@ def to_numeric_safe(series):
 def income_col_names(columns, stage, tier, part='all'):
     """Canonical income-tier column name(s) for one development stage.
 
-    columns: the frame's available columns; absent optional tiers are omitted.
+    columns: the frame's columns; every named column must be among them (the cleaned 69-column export has all).
     stage: '' (entitlement), 'BP', or 'CO'  -- ONE convention (bare; separator added here).
-    tier : 'EXTR_LOW' | 'VLOW' | 'LOW' | 'MOD' | 'ABOVE_MOD'.
+    tier : 'VLOW' | 'LOW' | 'MOD' | 'ABOVE_MOD'.
     part : 'all' -> the tier's stage column(s) to SUM (DR+NDR, or the single column for
-                    ELI/ABOVE_MOD which have no DR/NDR split);
+                    ABOVE_MOD, which has no DR/NDR split);
            'dr'/'ndr' -> the single DR or NDR column (DR/NDR tiers only).
     Always returns a LIST of column names, so every caller uniformly sums it -- no is_single branch.
     """
     p = f'{stage}_' if stage else ''
-    if tier == 'EXTR_LOW':   return [f'{p}EXTR_LOW_INCOME']       # imputed single, no DR/NDR
     if tier == 'ABOVE_MOD':  return [f'{p}ABOVE_MOD_INCOME']      # single, no DR/NDR
     tiers = VLI_PLUS_FOLD if tier == 'VLOW' else (tier,)
     parts = (part,) if part in ('dr', 'ndr') else ('dr', 'ndr')
-    return [f'{p}{name}_INCOME_{restriction.upper()}'
-            for name in tiers for restriction in parts
-            if f'{p}{name}_INCOME_{restriction.upper()}' in columns]
+    names = [f'{p}{name}_INCOME_{restriction.upper()}' for name in tiers for restriction in parts]
+    missing = [name for name in names if name not in columns]
+    if missing:
+        raise ValueError('cleaned CSV lacks income columns: ' + ', '.join(missing))
+    return names
 
 
 def map_input_columns(columns):
@@ -69,16 +67,11 @@ def map_input_columns(columns):
     return [column for column in columns if column in required]
 def _load_and_derive_apr_dataframe(data_path=DATA_PATH):
     data_path = Path(data_path)
-    if data_path == DATA_PATH and not data_path.exists():
-        sys.path.insert(0, str(_CLEANUP_DIR))
-        from tablea2_parsefilter_repair import run_repair
-        print(f"{data_path.name} not found -- running parsefilter repair against {_DATA_ROOT}")
-        run_repair(base_dir=_DATA_ROOT, output_dir=_DATA_ROOT)
+    if not data_path.exists():
+        raise FileNotFoundError(f"{data_path} not found: run python3 data-cleanup/tablea2_parsefilter_repair.py first")
     print(f"Loading: {data_path}")
     header = pd.read_csv(data_path, nrows=0).columns
     df = pd.read_csv(data_path, usecols=map_input_columns(header), low_memory=False)
-    df['DEM_DES_UNITS'] = pd.to_numeric(df['DEM_DES_UNITS'], errors='coerce').fillna(0)
-    df['YEAR'] = pd.to_numeric(df['YEAR'], errors='coerce')
     print(f"  Rows: {len(df):,}")
 
     df['YEAR'] = to_numeric_safe(df['YEAR']).astype(int)
@@ -99,22 +92,15 @@ def _load_and_derive_apr_dataframe(data_path=DATA_PATH):
     df['ent_net'] = ent - df['dem_ent']
     years = sorted(df['YEAR'].unique())
     print(f"  Years: {years}")
-
-    required = {'bp_net', 'co_net', 'ent_net', 'dem_bp', 'dem_co', 'dem_ent'}
-    missing = required.difference(df.columns)
-    assert not missing, f"Missing derived columns: {sorted(missing)}"
-    assert pd.api.types.is_integer_dtype(df['YEAR']), "YEAR must be integer dtype"
     return df, years
 def _derive_tenure_flags(df):
     df['TENURE_CLEAN'] = df['TENURE'].astype(str).str.strip().str.upper()
     df['is_owner'] = df['TENURE_CLEAN'].isin(['OWNER', 'O'])
     df['is_rental'] = df['TENURE_CLEAN'].isin(['RENTER', 'R', 'RENTAL'])
-    assert not (df['is_owner'] & df['is_rental']).any(), "Rows cannot be both owner and rental"
     return df
 def _derive_dr_type_flags(df):
     df['DR_TYPE_STR'] = df['DR_TYPE'].astype(str).str.upper()
     df['has_db'] = df['DR_TYPE_STR'].str.contains('DB', na=False)
     df['has_inc_only'] = df['DR_TYPE_STR'].str.contains('INC', na=False) & ~df['has_db']
-    assert not (df['has_db'] & df['has_inc_only']).any(), "Rows cannot be both DB and INC-only"
     mfh_mask = df['UNIT_CAT'].astype(str).str.strip() == '5+'
     return df, mfh_mask

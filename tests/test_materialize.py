@@ -3,7 +3,6 @@ from collections import Counter
 import contextlib
 import csv
 import io
-import json
 from pathlib import Path
 from runpy import run_path
 import tempfile
@@ -44,7 +43,7 @@ def source(year, address, *, ent="", permit="", completion="", **fields):
     return row
 
 
-def prepare(rows, *, corrections=(), invalid_sources=(), workbook_typos=()):
+def prepare(rows, *, corrections=(), invalid_sources=()):
     prefilter = pd.DataFrame(rows, columns=SOURCE_COLUMNS, dtype="string[pyarrow]")
     accepted = [pos for pos in range(1, len(prefilter) + 1) if pos not in invalid_sources]
     eligible = prefilter.iloc[[src - 1 for src in accepted]]
@@ -57,7 +56,7 @@ def prepare(rows, *, corrections=(), invalid_sources=(), workbook_typos=()):
     p7 = engine.resolve_granularity(eligible, cells, evidence, p6, source_positions=accepted)
     result = engine.materialize(prefilter.copy(), cells, row_rules, p7.cell_dispositions,
                                interpretations=interpretations, correction_entries=corrections,
-                               invalid_sources=invalid_sources, workbook_typos=workbook_typos)
+                               invalid_sources=invalid_sources)
     return prefilter, result
 
 
@@ -102,7 +101,7 @@ class MaterializeTests(unittest.TestCase):
             engine.write_outputs(result, output, verify_log=verify)
             cleaned = read_rows(output / "tablea2_cleaned_parsefilter_repair.csv")
             log = read_rows(verify)
-            # S4-1: the source columns in source order, then the running-total provenance columns
+            # rule 12: the source columns in source order, then the running-total provenance columns
             self.assertEqual(list(cleaned[0]), [*SOURCE_COLUMNS, *engine.PROVENANCE_COLUMNS])
             self.assertEqual(len(SOURCE_COLUMNS), 69)
             self.assertEqual([(r["STREET_ADDRESS"], r["YEAR"]) for r in cleaned],
@@ -157,10 +156,8 @@ class MaterializeTests(unittest.TestCase):
                           NO_ENTITLEMENTS="1", VLOW_INCOME_DR="1")
         valid_codes = source(2025, "95 Main St", permit="2025-03-01", APN="AB-123", PRIOR_APN="125A")
         invalid_filing = source(2030, "96 Main St", permit="2025-03-01", APN="1E+12")
-        workbook = {"kind": "workbook_date_differs", "stage": "permit", "value_as_entered": "2025-03-01",
-                    "interpreted_value": "2025-04-02", "source": 5, "reason": "Original workbook"}
         _, result = prepare([row, dated, undated, isolated, valid_codes, invalid_filing],
-                            corrections=[hughson], invalid_sources=[6], workbook_typos=[workbook])
+                            corrections=[hughson], invalid_sources=[6])
         self.assertEqual(list(result.cleaned["STREET_ADDRESS"]), ["62 Main St", "94 Main St", "95 Main St",
                                                                   row["STREET_ADDRESS"]])
         self.assertEqual(result.cleaned.iloc[3]["BP_ISSUE_DT1"], "2021-09-07")
@@ -170,7 +167,7 @@ class MaterializeTests(unittest.TestCase):
         self.assertEqual(result.cleaned.iloc[1]["PRIOR_APN"], "1.134E+11")
         by_kind = Counter(r["kind"] for r in result.typos)
         self.assertEqual(by_kind, {"date_interpreted": 1, "undated_positive_count": 2,
-                                   "apn_exponent_format": 3, "workbook_date_differs": 1})
+                                   "apn_exponent_format": 3})
         parcel_typos = [r for r in result.typos if r["kind"] == "apn_exponent_format"]
         self.assertEqual({(r["source"], r["value_as_entered"], r["stage"], r["interpreted_value"])
                           for r in parcel_typos}, {(4, " 1.05739e+12 ", "", ""), (4, "1.134E+11", "", ""),
@@ -204,75 +201,10 @@ class MaterializeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "rows_written_cleaned"):
                 engine.write_outputs(result, Path(directory))
 
-    def test_t6_notes_follow_approved_stage_and_keep_other_copy_in_log(self):
-        root = Path(__file__).resolve().parents[1]
-        entries = json.loads((root / "data-cleanup/reference/disambiguation_cases.json").read_text())
-        cases = [next(e for e in entries if e["case"]["street_address"].startswith("1095 ROLLINS")),
-                 next(e for e in entries if e["juris"] == "WOODLAND" and e["verdict"] == "two_units")]
-        for entry in cases:
-            with self.subTest(jurisdiction=entry["juris"]):
-                rows = []
-                for side in (entry["case"], entry["partner"]):
-                    row = source(side["filing_year"], side["street_address"], permit=side["stage_date"],
-                                 JURIS_NAME=entry["juris"], JURS_TRACKING_ID=side["jurs_tracking_id"],
-                                 APN=side["apn"], NOTES=side["notes"], PROJECT_NAME=side["project_name"],
-                                 UNIT_CAT=side["unit_cat"], TENURE=side["tenure"],
-                                 NO_BUILDING_PERMITS=side["stage_count"], BP_VLOW_INCOME_DR=side["stage_count"])
-                    rows.append(row)
-                _, result = prepare(rows)
-                notes = list(result.cleaned["NOTES"])
-                if entry["verdict"] == "two_units":
-                    self.assertCountEqual(notes, [row["NOTES"] for row in rows])
-                    self.assertTrue(any(r["action"] == "record_flagged" and r["rule"] == "two_units"
-                                        for r in result.verification))
-                else:
-                    survivor = min(rows, key=lambda row: row["YEAR"])
-                    other = next(row for row in rows if row is not survivor)
-                    self.assertEqual(notes, [survivor["NOTES"] + " | " + other["NOTES"]])
-                    self.assertTrue(any("one_unit_concat_notes" in r["note"]
-                                        and other["NOTES"] in r["note"] for r in result.verification))
-
+    def test_t6_a_blanked_copys_notes_stay_in_the_log_not_the_output(self):
         kept = source(2020, "78 Palm St", ent="2020-05-01")
         copy = {**kept, "YEAR": "2021", "NOTES": "Note from the other filing"}
         _, result = prepare([kept, copy])
         self.assertEqual(list(result.cleaned["NOTES"]), [""])
         self.assertTrue(any(r["action"] == "stage_blanked" and copy["NOTES"] in r["note"]
                             for r in result.verification))
-
-        maywood = [entry for entry in entries if entry["juris"] == "MAYWOOD"
-                   and entry["case"]["street_address"] == "4303 E. 52ND ST."]
-        self.assertEqual({(e["stage"], e["verdict"]) for e in maywood}, {
-            (stage, verdict) for stage in ("entitlement", "permit")
-            for verdict in ("two_units", "one_unit_concat_notes")
-        })
-        rows = {}
-        for entry in maywood:
-            prefix, date_col, count_col = engine.STAGES[entry["stage"]]
-            for side in ("case", "partner"):
-                filed = entry[side]
-                identity = tuple((name, value) for name, value in sorted(filed.items())
-                                 if name not in {"stage_date", "stage_count"})
-                if identity not in rows:
-                    rows[identity] = source(
-                        filed["filing_year"], filed["street_address"], JURIS_NAME="MAYWOOD",
-                        JURS_TRACKING_ID=filed["jurs_tracking_id"], APN=filed["apn"], NOTES=filed["notes"],
-                        PROJECT_NAME=filed["project_name"], UNIT_CAT=filed["unit_cat"], TENURE=filed["tenure"],
-                    )
-                row = rows[identity]
-                row[date_col] = filed["stage_date"]
-                row[count_col] = row[prefix + "VLOW_INCOME_DR"] = filed["stage_count"]
-        self.assertEqual(len(rows), 3)
-        _, result = prepare(list(rows.values()))
-        concat = next(e for e in maywood if e["verdict"] == "one_unit_concat_notes")
-        separate = next(e for e in maywood if e["verdict"] == "two_units")
-        combined_note = concat["partner"]["notes"] + " | " + concat["case"]["notes"]
-        adu_note = separate["case"]["notes"]
-        fields = ["YEAR", "NO_ENTITLEMENTS", "NO_BUILDING_PERMITS", "NOTES"]
-        self.assertEqual(list(result.cleaned[fields].fillna("").itertuples(index=False, name=None)), [
-            ("2020", "1", "1", combined_note),
-            ("2020", "1", "", adu_note),
-            ("2020", "", "1", adu_note),
-        ])
-        self.assertEqual({r["stage"] for r in result.verification
-                          if r["action"] == "record_flagged" and "one_unit_concat_notes" in r["note"]},
-                         {""})  # C6-17 (Revision 114): the flag is row level only

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render HCD's Table A2 data dictionary (the .docx beside this script) as tablea2_data_dictionary.json.
 
-Reader: `data-cleanup/dictionary_check.py`, which needs a versioned reference that does not depend on
+Reader: the dictionary check in `data-cleanup/tablea2_parsefilter_repair.py` (`check_dictionary`), which needs a versioned reference that does not depend on
 ~/Downloads or on pandoc at test time. Run once: python3 parse_data_dictionary.py (needs pandoc).
 Output: {"source_sha256", "fields": [{name, label, type, definition, valid_values}]}; `valid_values` is the
 cell's lines, blank lines dropped.

@@ -59,6 +59,7 @@ BUCKETS = {
 MEASURES = {'net': None, 'low_dr': [('LOW', 'dr')], 'vlow_dr': [('VLOW', 'dr')],
             'mod_dr': [('MOD', 'dr')],
             'eli_extreme_dr': [('EXTREMELY_LOW', 'dr')],
+            'ali_acute_dr': [('ACUTELY_LOW', 'dr')],
             'nonrestricted': [('VLOW', 'ndr'), ('LOW', 'ndr'), ('MOD', 'ndr'), ('ABOVE_MOD', None)]}
 PRIMITIVES = [f"{stage['key']}_{measure}" for stage in STAGE_METADATA
               for measure in MEASURES]
@@ -66,6 +67,7 @@ NET_POLICY = 'Shared chart raw stage net, including negative corrections; no cli
 TIER_POLICY = 'Reported income-tier units; VLI+ folds VLOW, EXTREMELY_LOW and ACUTELY_LOW. Demolition allocation unavailable; DR excludes NDR and stage-less ELI.'
 UNRESTRICTED_POLICY = 'Reported VLI+, LOW and MOD non-deed-restricted units plus above-moderate units; no demolition allocation or stage-less ELI.'
 ELI_POLICY = 'Extremely low-income units sum reported EXTREMELY_LOW deed-restricted columns only; excludes non-deed-restricted units, ACUTELY_LOW and stage-less ELI.'
+ALI_POLICY = 'Acutely low-income units sum reported ACUTELY_LOW deed-restricted columns only; excludes non-deed-restricted units and EXTREMELY_LOW.'
 CITY_ALIASES = {
     'COMMERCE': 'CITY OF COMMERCE', 'INDUSTRY': 'CITY OF INDUSTRY',
     'CRESCENT': 'CRESCENT CITY', 'CALIFORNIA': 'CALIFORNIA CITY',
@@ -150,6 +152,7 @@ def axis_manifest():
             {'key': 'vlow_low', 'label': 'Low + VLI+', 'measures': ['low_dr','vlow_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
             {'key': 'mod', 'label': 'Moderate-income deed-restricted units', 'measures': ['mod_dr'], 'stage_label_variant': 'reported', 'explanation': TIER_POLICY},
             {'key': 'eli_extreme', 'label': 'Extremely low (Deed-restricted)', 'measures': ['eli_extreme_dr'], 'stage_label_variant': 'reported', 'explanation': ELI_POLICY},
+            {'key': 'ali_acute', 'label': 'Acutely low (Deed-restricted)', 'measures': ['ali_acute_dr'], 'stage_label_variant': 'reported', 'explanation': ALI_POLICY},
         ]},
         {'key': 'year', 'label': 'Year', 'default': 'all', 'row_field': 'year_bucket', 'choices': choices(
             ['all', *map(str, BUCKETS['year'])], ['All Years', *map(str, BUCKETS['year'])],
@@ -158,7 +161,7 @@ def axis_manifest():
 
 
 def prepare_rows(data_path):
-    """Run shared chart preparation, then create fifteen additive primitives and exclusive buckets."""
+    """Run shared chart preparation, then create the additive primitives (stage x measure) and exclusive buckets."""
     frame, _ = _load_and_derive_apr_dataframe(data_path=data_path)
     source_rows = len(frame)
     frame = frame.loc[frame['YEAR'].between(*YEARS)].copy()
@@ -255,8 +258,27 @@ def compose_counts(data, selection):
     return result
 
 
-def per_1000(numerator, population):
-    return float(numerator) / population * 1000 if population is not None and population > 0 else None
+ALI_STAGE_WORDS = {'ENT': 'entitlements', 'BP': 'building permits', 'CO': 'completions'}
+
+
+def ali_summary(collection, data):
+    """The page's ALI footnote figures: of the city and unincorporated county areas with positive population, how many
+    report deed-restricted acutely low-income units at any stage in any year, and the highest per-1,000 rate of one
+    area and stage, with each area's units summed across all years."""
+    features = collection['features']
+    eligible = [i for i, f in enumerate(features)
+                if f['properties']['geo_type'] in ('city', 'county_residual') and (f['properties']['population'] or 0) > 0]
+    counts = {stage: compose_counts(data, {'geography': 'cities_plus_unincorporated', 'housing': 'all', 'stage': stage,
+                                           'tenure': 'both', 'program': 'all', 'affordability': 'ali_acute', 'year': 'all'})
+              for stage in ALI_STAGE_WORDS}
+    reporting = [i for i in eligible if any(counts[stage][i] > 0 for stage in counts)]
+    rate, stage, top = max((counts[stage][i] / features[i]['properties']['population'] * 1000, stage, i)
+                           for stage in counts for i in reporting)
+    props = features[top]['properties']
+    return {'eligible_areas': len(eligible), 'reporting_areas': len(reporting),
+            'reporting_share_pct': round(100 * len(reporting) / len(eligible), 2),
+            'top_area': props['city_name'] or f"Unincorporated {props['county_name']} County", 'top_stage': ALI_STAGE_WORDS[stage],
+            'top_units': int(counts[stage][top]), 'top_population': int(props['population']), 'top_rate_per_1000': round(rate, 2)}
 
 
 def main():
@@ -274,12 +296,13 @@ def main():
         'hcd_apr_range': f'{YEARS[0]}–{YEARS[1]}', 'hcd_input': args.input.name, 'hcd_input_sha256': digest,
         'reference_sha256': hashlib.sha256(reference_bytes).hexdigest(),
         'reference': reference['reference'], 'net_policy': NET_POLICY, 'affordability_policy': TIER_POLICY,
-        'unrestricted_policy': UNRESTRICTED_POLICY, 'eli_policy': ELI_POLICY,
+        'unrestricted_policy': UNRESTRICTED_POLICY, 'eli_policy': ELI_POLICY, 'ali_policy': ALI_POLICY,
         'year_policy': 'YEAR is the year of the stage date: each stage counts in the year it happened, not the filing year.',
         'tenure_policy': 'Both is owner plus renter; unclassified tenure excluded.',
         'housing_policy': 'All housing includes unknown/malformed types; named types use exact chart codes.',
         'program_policy': 'Density bonus includes rows reporting DB; non-bonus inclusionary includes INC without DB; All projects includes other/missing programs.',
         'data_mode': 'rebuilt_from_local_cleaned_csv', **stats,
+        'ali_summary': ali_summary(collection, data),
     }
     args.output.mkdir(parents=True, exist_ok=True)
     for name, payload in [('maps.geojson',collection), ('map_data.json',data), ('provenance.json',provenance)]:

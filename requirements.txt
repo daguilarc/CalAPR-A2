@@ -2,11 +2,10 @@
 pandas>=2.0
 numpy>=1.24
 pyarrow>=18
-openpyxl>=3.1
 pandera>=0.24
 hypothesis>=6.100
 
-# charts/basic_apr_charts.py
+# archive/charts/basic_apr_charts.py (local-only)
 matplotlib>=3.7
 
 # All other modules used (csv, io, re, warnings, collections, pathlib, sys)

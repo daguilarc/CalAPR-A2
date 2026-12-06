@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How the APR data is cleaned · California Housing</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How to (mostly) clean California's housing data</title><style>
 :root{color-scheme:dark;--bg:#080a0b;--ink:#edf1ec;--muted:#adb8b0;--mint:#a7e7ca;--rule:#2b3530;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}a{color:var(--mint);text-underline-offset:4px}a:hover{color:white}a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:5px}.wrap{max-width:1200px;padding:0 44px;margin:auto}.top{min-height:90px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--rule)}.brand{color:var(--ink)}.author{display:flex;align-items:center;gap:10px;font-size:17px}.github-link{display:inline-flex;align-items:center;color:var(--ink)}.project-name{margin-top:7px;font-size:14px;color:var(--muted)}nav{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}nav a{text-decoration:none}.hero{padding:94px 0 66px;max-width:950px}.eyebrow,.number{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:650}h1{font-size:clamp(44px,6.2vw,78px);line-height:1.04;letter-spacing:-.052em;font-weight:580;margin:23px 0 28px;max-width:850px}p{font-size:17px;line-height:1.75;color:var(--muted);max-width:780px}strong{color:var(--ink);font-weight:600}.snapshot{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:22px 0;display:flex;gap:70px;flex-wrap:wrap}.stat strong{font-size:33px;font-weight:520;letter-spacing:-.035em;display:block}.stat span{color:var(--muted);font-size:14px}.snapshot-note{font-size:13px;margin:12px 0 0}section{padding:68px 0;border-bottom:1px solid var(--rule);scroll-margin-top:25px}h2{font-size:clamp(28px,3.6vw,43px);line-height:1.16;letter-spacing:-.035em;font-weight:550;margin:16px 0 22px}h3{font-size:22px;letter-spacing:-.015em;margin:36px 0 12px}
 .diagram{border:1px solid var(--rule);border-radius:12px;margin:32px 0 24px;background:#0c100f;padding:24px 16px;overflow:visible}
 .flow{max-width:650px;margin:auto;font-size:15px;line-height:1.4;color:var(--ink)}
@@ -16,120 +16,341 @@
 .date-filter-chart{margin:28px 0 0;max-width:780px;font-size:14px;line-height:1.5}.date-filter-row{margin:22px 0}.date-filter-label{display:flex;justify-content:space-between;gap:16px;margin-bottom:8px;color:var(--ink);font-size:14px}.date-filter-track{display:flex;height:36px;width:100%;background:#202724;overflow:hidden}.date-filter-segment{height:100%;flex-shrink:0}.date-filter-red{background:#dc5353}.date-filter-orange{background:#d39152}.date-filter-amber{background:#e2b75f}.date-filter-mint{background:var(--mint)}.date-filter-axis{display:flex;justify-content:space-between;margin-top:7px;color:var(--muted);font-size:14px}.date-filter-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:24px;color:var(--muted);font-size:14px}.date-filter-key span:before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;background:var(--swatch)}.date-filter-summary{font-size:14px;line-height:1.6;margin:8px 0 0}.date-filter-summary .red-count{color:#dc5353}.date-filter-summary .orange-count{color:#d39152}.date-filter-summary .amber-count{color:#e2b75f}@media(max-width:650px){.date-filter-key{grid-template-columns:1fr;gap:9px}.date-filter-label{gap:10px}}
 .recommendation-example{margin:28px 0;max-width:440px}.recommendation-example img{display:block;max-width:100%;width:440px;height:auto}.recommendation-example figcaption{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0}.recommendation-list{max-width:780px;font-size:17px;line-height:1.75;color:var(--muted);margin:18px 0;padding-left:26px}.recommendation-list li{padding:4px 0}#recommendations h3{max-width:780px}
 .workbook-example{margin:28px 0;max-width:605px}.workbook-example img{display:block;width:605px;max-width:100%;height:auto}.workbook-example figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:12px}
-</style></head><body><div class="wrap"><header class="top"><div class="brand"><div class="author">Diego Aguilar-Canabal <a class="github-link" href="https://github.com/daguilarc" aria-label="Diego Aguilar-Canabal on GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.373 0 12c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.52 11.52 0 0 1 12 6.202c1.02.005 2.045.138 3.003.404 2.291-1.552 3.297-1.23 3.297-1.23.654 1.653.242 2.873.12 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 21.796 24 17.3 24 12c0-6.627-5.373-12-12-12Z"/></svg></a></div><div class="project-name">California Housing Data Analysis, 2018-2025</div></div><a href="index.html">← Back to the map</a></header><nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#methodology">Methodology</a><a href="#repair">CSV repair</a><a href="#workbooks">Original submissions</a><a href="#dates">Date validation</a><a href="#deduplication">Duplicate removal</a><a href="#outputs">Output files</a><a href="#kept">Before and after</a><a href="#verification">Formal verification</a><a href="#recommendations">Recommendations</a></nav><main><div class="hero"><h1>How to (mostly) clean California's housing data</h1><p>In 2017, Governor Jerry Brown signed <a href="https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=201720180SB35">SB 35</a> and <a href="https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=201720180AB879">AB 879</a>, requiring local governments to collect and submit data on housing development approvals in Annual Progress Reports to the state’s Department of Housing and Community Development. This data is remarkably granular, reporting a variety of features on a per-project basis. Prior to HCD’s publication of the APR data, there was no publicly available repository of such data for the whole state. One would have had to slog through inconsistent databases maintained by local governments to get even half of this data.</p><p>The APR tables are a landmark achievement for a state regulatory agency, but as I began to work with it, I began to hear anecdotally from other researchers that the data was unreliable, with some opting to use private data brokers instead. I soon learned why.</p><p>Another researcher suggested that I calculate construction rates for each jurisdiction, net of demolitions, because new housing developments may include demolitions of existing residences, especially for single-family homes. This seemed simple enough, but once I did so I found some jurisdictions inexplicably reporting large negative numbers. Upon closer inspection, some demolition counts on specific rows included numbers like “2018” or “2024,” which is to say, years obviously being sliced and diced into the wrong column. This finding sent me down the deep rabbit hole from which this project emerged.</p><p>To make a long story short, the reason for these data quality issues boils down to specific ways that Microsoft Excel spreadsheets are converted to comma-separated values (the CSV format). The public Table A2 CSV contains quote and escape-character errors that can disrupt parsing or put values in the wrong columns. I identified quote and escape-character problems in specific records in the public CSV and requested the corresponding original Annual Progress Report submissions from HCD’s APR team. They are included as <code>.xlsm</code> workbooks, used in the code to repair damaged records and get more reliable counts of housing construction in each local jurisdiction. Read on for the long story.</p><p>While what follows is a fairly dry technical memo, we should always keep the human stakes for this work in mind. As of my writing this, California has the highest share of its homeless population living unsheltered of any state (<a href="https://www.kff.org/other-health/state-indicator/estimates-of-people-experiencing-homelessness-by-sheltered-status/">63.5% in January 2025</a>, from <a href="https://www.huduser.gov/portal/datasets/ahar/2025-ahar-part-1-pit-estimates-of-homelessness-in-the-us.html">HUD’s 2025 Annual Homelessness Assessment Report</a>). The state’s housing shortage has been a source of national embarrassment and international mockery for many years. New housing construction, particularly in urban cores that reduce transportation costs and greenhouse gas emissions, will make the difference for many households between living with or without a roof over their head.</p><p>The state’s regulatory agencies are going to great lengths to enforce new policies and analyze their effects, so it is critically important that they are not flying blind with unreliable data. I believe we can fix this, and that doing so will matter.</p><p>APR rows report homes at three stages: entitlement approval, building-permit issuance and completion. I refer to these as phases below. One row can report homes at more than one phase, so adding phase counts does not give a count of distinct homes. I started out with a method advised by HCD’s APR team, which is just matching phase dates to the reporting year, so I can count housing activity in the year it occurred. However, relying on this method alone leaves out a considerable portion of valid data and introduces data quality issues by shifting some numbers into the wrong columns.</p><p><a href="https://www.hcd.ca.gov/apr">Annual Progress Reports</a><br><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py">Full Python cleaning script</a></p></div><div class="snapshot"><div class="stat"><strong>81</strong><span>records repaired from workbooks</span></div></div><p class="snapshot-note">Last verified snapshot: November 19, 2026 · This is a work in progress; I cannot guarantee accuracy of any output.</p><section id="pipeline"><h2>1. Cleaning steps</h2><p>First, run <code>python3 data-cleanup/tablea2_parsefilter_repair.py</code> from the repository. The script reads <code>tablea2.csv</code> from the repository root, looks for original APR workbooks in <code>data-cleanup/</code>, and then writes the cleaned CSV and diagnostic files to the repository root.</p><p>The script repairs CSV quoting errors, puts back records that the export swallowed into other rows, rebuilds rows that were split or shifted, recovers incomplete records from original APR workbooks, checks phase dates and reporting years, and removes duplicate rows. It then writes the cleaned data and diagnostic files. With <code>--verify-log</code>, every row it rebuilds, and every column it could not rebuild, is listed in the verification log.</p><div class="diagram" role="group" aria-label="Main repair pipeline"><div class="flow"><div class="flow-row"><div class="flow-node ">Load raw CSV; repair quote patterns<small>135 openers, 72 host endings and 89 closers rewritten; 786,112 records parse.</small></div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node ">Rebuild damaged records<small>Over-wide, split, folded NOTES, Sonoma memo, shifted and comma-split rows; see section 3.</small></div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">1,101 rows rebuilt<br>(665 with lost columns)</div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node ">Load as text; whole numbers as integers<small>785,890 records loaded; 28 integer columns.</small></div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node decision">Closer-repaired lines still shorter than the header?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">89 physical lines extracted<br>for workbook recovery</div></div><div class="flow-down" aria-hidden="true"><span>Continue working rows</span></div><div class="flow-row"><div class="flow-node ">Recover from original APR workbooks<small>85 groups: 81 records repaired and 106 phase dates filled; see chart below.</small></div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node decision">Reporting year outside 2018–2025 or invalid?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">11 rows dropped</div></div><div class="flow-down" aria-hidden="true"><span>Otherwise</span></div><div class="flow-row"><div class="flow-node decision">Same row reported twice?<br><small>Compared on every column except coordinates, standardized address and score.</small></div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">Rows removed; identical rows with no permit and no house number are kept and flagged</div></div><div class="flow-down" aria-hidden="true"><span>Otherwise</span></div><div class="flow-row"><div class="flow-node decision">Stage dated outside the reporting year?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">Counted in the year of its date,<br>or not counted</div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node ">Remove rows with no counted stage</div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node ">Write cleaned CSV, possible typos and cleaning summary</div><div></div><div></div></div></div></div><div class="legend"><span>Transformation</span><span>Validation / decision</span><span>Output / audit</span></div><p>Record repairs happen as the data is loaded, so workbook recovery, validation and duplicate removal all see the rebuilt rows. Workbook repairs rejoin the working data, with their phase dates, before validation.</p><p class="source"><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L5737-L5874">Pipeline steps in main() ↗</a></p></section><section id="methodology"><h2>2. Methodology</h2><p>Naturally, the popular Large Language Models Opus 5 and GLM 5.3 were tremendously helpful in unpacking the structure of the Excel workbooks and writing code around that structure. Because GLM 5.3 did most of the heavy lifting and is the lower-effort model of the two, I am optimistic that this sort of data troubleshooting will not be especially compute-intensive in the future.</p></section>
-<section id="repair"><h2>3. CSV quoting and escape characters</h2><p>The name of the CSV format stands for "comma-separated values" which is self-explanatory. The standard CSV convention for preserving commas within a field (in other words, avoiding the separation that would otherwise occur) is to enclose the entry in double quotes, like this: <strong><code>&quot;1234 Main St, City, CA&quot;</code></strong>. The commas remain within the address field.</p>
-<p>Without those double quotes, each comma moves the following characters to a new column, resulting in <strong><code>1234 Main St | City | CA</code></strong>. A double quote inside a quoted CSV field is represented by two consecutive double quotes.</p>
-<p>Other formats use different escaping rules. JavaScript Object Notation (JSON) encloses strings in double quotes, so it uses <code>\&quot;</code> to represent a quote inside the string. MySQL string literals can also use backslash escapes, unless <code>NO_BACKSLASH_ESCAPES</code> is enabled. A backslash does not replace the opening quote in either case.</p>
-<p>In the public APR export, backslashes and double quotes occur in inconsistent sequences, including <code>\&quot;</code> and longer runs of both characters. These sequences suggest repeated and/or inconsistent escaping. The CSV alone leaves the cause and location in the export pipeline uncertain, but the repair script handles the specific patterns found in this file.</p>
-<figure class="workbook-example"><img src="assets/hesperia2023-AN27.png" width="605" height="145" loading="lazy" alt="Nine cells from Hesperia’s original 2023 APR workbook. The middle cell, AN27, reads Used HCD Affordability Calculator to determine affordability level and ends with a stray double quote."><figcaption>Hesperia2023.xlsm, Table A2, AM26:AO28. Cell AN27 ends with a stray double quote.</figcaption></figure>
-<p class="source">Quoting references: <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">CSV conventions (RFC 4180)</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-7">JSON strings (RFC 8259)</a> · <a href="https://dev.mysql.com/doc/refman/8.0/en/string-literals.html">MySQL string literals</a>.</p><p>The script recognizes specific corrupted quote openers and closers before it parses the CSV. It records which physical lines received a closer repair so they can be inspected later. Three patterns are rewritten as text:</p><ul><li><strong>Openers.</strong> A comma followed by a quote, two backslashes and two quotes becomes a cell that holds one quote mark (135 openers).</li><li><strong>Closers.</strong> Three quote marks after the jurisdiction name at the start of a line are removed (89 closers). Each such line is a record the export cut short: 80 continue through the tenure column and stop there, and 9 hold only the jurisdiction name.</li><li><strong>Host endings.</strong> When the line before a closer ends a field with two backslashes and two quotes, that ending becomes three quotes, so the line closes its own field instead of swallowing the next line (72 repairs).</li></ul><figure class="code"><figcaption>Quote patterns <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2376-L2379">Source L2376–2379 ↗</a></figcaption><pre><code data-source-start="2376" data-source-end="2379">    quote, backslash = chr(34), chr(92)
-    opener = &quot;,&quot; + quote + backslash + backslash + quote + quote
-    closer_pattern = re.compile(r&quot;^([A-Z][A-Z ]*?)&quot; + quote * 3 + r&quot;([,\n\r])&quot;)
-    host_token = re.compile(re.escape(backslash * 2 + quote * 2) + r&quot;(?=[,\r\n]|$)&quot;)</code></pre></figure><p>The script leaves the opening-quote pattern unchanged when a space follows it.</p><figure class="code"><figcaption>Host endings <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2411-L2417">Source L2411–2417 ↗</a></figcaption><pre><code data-source-start="2411" data-source-end="2417">            if following is not None and closer_pattern.match(following):
-                hosts = list(host_token.finditer(repaired))
-                if hosts:
-                    last = hosts[-1]
-                    repaired = repaired[:last.start()] + quote * 3 + repaired[last.end():]
-                    host_closer_repairs += 1
-            repaired, n_close = closer_pattern.subn(r&quot;\1\2&quot;, repaired)</code></pre></figure><p class="source"><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2355-L2442">Quote repair function ↗</a></p><h3>Records swallowed into other rows</h3><p>A record cut short by the export starts with its jurisdiction name and three quote marks, as in <code>HESPERIA&quot;&quot;&quot;,San Bernardino,2023,…,SFD,Owner</code>, or holds the name alone, as in <code>OAKLAND&quot;&quot;&quot;</code>. The line before it often ends a field with <code>\\&quot;&quot;</code>, which a CSV reader takes for an escaped quote rather than the end of the field. The reader then treats the next lines as more text in that same field, and the records on those lines never become rows.</p><p>Earlier versions of the script repaired only the cut-short line. I measured what that leaves behind by repairing the raw text with the previous version of the script, parsing the result with Python’s <code>csv.reader</code>, and asking which of the 785,799 physical lines that begin with a jurisdiction, a county and a reporting year do not start a parsed record. The answer is 471 lines, across 32 jurisdictions and 37 jurisdiction-years. The same test on the text repaired by the current script finds none.</p><p>The 72 host endings each sat in front of a cut-off line (counted by the jurisdiction name at the start of the closer line that follows each repaired line): Campbell 35, Hesperia 32, Oakland 2, Irvine 1, Humboldt County 1 and Sonoma County 1. These cut-off lines are among the incomplete records that workbook recovery repairs.</p><details><summary>The 471 hidden record lines under the previous repair, by jurisdiction</summary><p>Hesperia 190, Campbell 45, Tulare 36, Irvine 30, Redondo Beach 21, San Mateo 21, Bakersfield 20, Shafter 20, La Puente 14, Colton 14, Windsor 13, Los Angeles 10, Santa Fe Springs 9, Santa Paula 4, Tehachapi 4, Danville 3, Saint Helena 2, and one each for Orange County, Humboldt County, Roseville, Culver City, Los Angeles County, Sonoma County, Sacramento County, Barstow, Placer County, Oakland, Winters, San Bernardino County, Lincoln, San Luis Obispo County and Santa Barbara County.</p></details><h3>Sonoma County’s memo rows</h3><p>Sonoma County’s affordability note on 441 rows (222 in 2023, 219 in 2024) is a memo quotation that contains bare commas. Without enclosing quotes each comma starts a new column, so the note splits into four cells and every later cell moves three columns to the right. The export has only 52 columns, so the last three columns of those rows are cut off: density-bonus incentives, whether a density-bonus reduction was received, and notes.</p><p>The script recognizes the row by the memo’s opening words and its three tail pieces. It joins the four pieces with the comma the raw line shows, strips the closing quote and moves the other cells back into their columns. It adds no character that the raw file does not show. The three cut-off columns are left blank and are marked as lost in the verification log. The repaired note reads <code>Applied ABAG methodology from Technical Memo \Using ADUs to Satisfy RHNA\\&quot; of 30% VL,30% Low,30% Mod,10% AM.</code></p><p>Realigning the cells also puts 22 demolition counts back in the demolition column; each is 1, on an ADU.</p><figure class="code"><figcaption>Sonoma memo realignment <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2893-L2902">Source L2893–2902 ↗</a></figcaption><pre><code data-source-start="1147" data-source-end="1156">        before = list(f)
-        old = {c: f[ix[c]] for c in _SONOMA_MEMO_SOURCE_COLS}
-        f[ix[&quot;NO_FA_DR&quot;]] = &quot;,&quot;.join([f[ix[&quot;NO_FA_DR&quot;]], f[ix[&quot;TERM_AFF_DR&quot;]], f[ix[&quot;DEM_DES_UNITS&quot;]],
-                                      f[ix[&quot;DEM_OR_DES_UNITS&quot;]][:-1]])
-        for target, source in zip(SONOMA_MEMO_TARGET_COLS, _SONOMA_MEMO_SOURCE_COLS):
-            f[ix[target]] = old[source]
-        for c in SONOMA_MEMO_LOST_COLS:
-            f[ix[c]] = &quot;&quot;
-        stage.counts[&quot;sonoma_memo_rows_realigned&quot;] += 1
-        stage.note(rec, &quot;sonoma_memo&quot;, before, SONOMA_MEMO_LOST_COLS)</code></pre></figure><h3>Over-wide rows, split records and NOTES continuations</h3><p>Three more patterns come from line breaks and extra commas inside fields.</p><ul><li><strong>Over-wide rows.</strong> 118 rows (Redlands 88, Signal Hill 30) have more cells than the header. In every one the extra cells are all <code>NULL</code>, so the script keeps the first 52 cells and removes a triple quote left at the end of a cell. A wide row whose extra cells hold anything else is left out of the data and logged as <code>overwide_unrepaired</code> in the verification log; there is none in this snapshot.</li><li><strong>Split records.</strong> 32 records (Chula Vista 31, Murrieta 1) are split by a line break inside a field. The script joins the pieces only when their cells add up exactly to the header’s width. The 33 continuation lines are absorbed into their parents.</li><li><strong>NOTES continuations.</strong> 162 records (Yucaipa 117, Oakland 37, eight others) have a multi-line note whose later lines parse as short separate records. The script folds each such line into the NOTES of the record directly above it, one line break per fold, and strips the closing quote of the last piece. 189 continuation lines are folded this way. Two continuation lines cannot be attached because a cut-off record sits between them and their parent; they are the Oakland lines described in section 7.</li></ul><h3>Other shifted rows</h3><p>The Sonoma mechanism appears elsewhere, in two forms.</p><p><strong>Cells moved over.</strong> A comma in unquoted text moves the following cells. 114 rows in 16 jurisdictions are realigned (Walnut Creek 22, Paradise 17, Oceanside 16, Santa Clara County 16, Santa Clara 13, and 30 others). For each row the script lists every way of merging, splitting or re-merging neighboring cells and accepts a layout only if it is the one layout that passes three checks: housing type and tenure are in their allowed lists, the three date columns hold dates, and the count columns hold whole numbers. Zero rows had more than one passing layout or none. 94 rows needed cells merged, 16 needed a merge with the next cell, and 4 needed one cell split. 110 of them lose their last columns to the shift.</p><p><strong>A note split at a comma.</strong> 114 more rows (Napa County 89, Danville 19, Marin County 4, Ukiah 2) pass the layout checks, because the affordability-term column accepts text, yet that column holds the second half of a note. In sibling rows of the same jurisdiction and year the term column is blank, a number or N/A, and the demolition count a whole number, never a fragment of text. The script realigns such a row only when joining the two cells with a bare comma (and dropping the stray closing quote) leaves a plausible term and demolition count. The row’s last column, NOTES, is lost. No row was left unresolved.</p><p>That makes 228 realigned rows in 20 jurisdictions, 224 of which lose their last column or columns; those columns are blank and listed as lost. Before these repairs, 221 rows of the public CSV carried a date in a count column and 264 a non-integer count. The previous version of the script left 34 rows with a date in a count column and 109 with a non-integer count.</p><figure class="code"><figcaption>Shifted-row realignment <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2971-L2992">Source L2971–2992 ↗</a></figcaption><pre><code data-source-start="1225" data-source-end="1246">def _shifted_row_step(records, stage):
-    &quot;&quot;&quot;A start row whose layout is invalid is realigned only when exactly one candidate is valid.&quot;&quot;&quot;
-    if not stage.has_layout:
-        return
-    for rec in records:
-        fields = rec[&quot;fields&quot;]
-        if not stage.is_start(fields) or _trailing_null_run(fields) &gt;= SPLIT_PARENT_MAX_TRAILING_NULL:
-            continue
-        if stage.layout_valid(fields):
-            _text_split_step(rec, stage)
-            continue
-        valid = {}
-        for kind, new, lost in _shift_candidates(fields, stage):
-            if len(new) == stage.width and stage.layout_valid(new):
-                valid.setdefault(tuple(new), (kind, lost))
-        if len(valid) != 1:
-            stage.counts[&quot;shifted_rows_unresolved&quot;] += 1
-            continue
-        ((new, (kind, lost)),) = valid.items()
-        rec[&quot;fields&quot;] = list(new)
-        stage.counts[f&quot;shifted_rows_realigned_{kind}&quot;] += 1
-        stage.note(rec, f&quot;shifted_{kind}&quot;, fields, lost)</code></pre></figure><figure class="code"><figcaption>Note split at a comma <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2947-L2968">Source L2947–2968 ↗</a></figcaption><pre><code data-source-start="1201" data-source-end="1222">def _text_split_step(rec, stage):
-    &quot;&quot;&quot;A note split at a comma: `NO_FA_DR` and `TERM_AFF_DR` hold two pieces of one text.
+</style></head><body><div class="wrap"><header class="top"><div class="brand"><div class="author">Diego Aguilar-Canabal <a class="github-link" href="https://github.com/daguilarc" aria-label="Diego Aguilar-Canabal on GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.373 0 12c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.52 11.52 0 0 1 12 6.202c1.02.005 2.045.138 3.003.404 2.291-1.552 3.297-1.23 3.297-1.23.654 1.653.242 2.873.12 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 21.796 24 17.3 24 12c0-6.627-5.373-12-12-12Z"/></svg></a></div><div class="project-name">California Housing Data Analysis, 2018-2025</div></div><a href="index.html">← Back to the map</a></header><nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#dates">Date checks</a><a href="#deduplication">Duplicate removal</a><a href="#rules">Rules</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a><a href="#history">Where the errors came from</a><a href="#recommendations">Recommendations</a></nav><main><div class="hero">
+<h1>
+How to (mostly) clean California’s housing data
+</h1>
+<h2 id="background">
+Background
+</h2>
+<p>In 2017, Governor Jerry Brown signed <a href="https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=201720180SB35">SB 35</a> and <a href="https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=201720180AB879">AB 879</a>, requiring local governments to collect and submit data on housing development approvals in Annual Progress Reports to the state’s Department of Housing and Community Development. This data is remarkably granular, reporting a variety of features on a per-project basis. Prior to HCD’s publication of the APR data, there was no publicly available repository of such data for the whole state. One would have had to slog through inconsistent databases maintained by local governments to get even half of this data.</p>
+<p>The APR tables are a landmark achievement for a state regulatory agency, but as I began to work with it, I began to hear anecdotally from other researchers that the data was unreliable, with some opting to use private data brokers instead. I soon learned why.</p>
+<p>Another researcher suggested that I calculate construction rates for each jurisdiction, net of demolitions, because new housing developments may include demolitions of existing residences, especially for single-family homes. This seemed simple enough, but once I tried, I found some jurisdictions inexplicably reporting large negative numbers. Upon closer inspection, some demolition counts on specific rows included numbers like “2018” or “2024,” which is to say, years obviously being sliced and diced into the wrong column. This finding sent me down the deep rabbit hole from which this project emerged.</p>
+<p>To make a long story short, the reason for these data quality issues boiled down to specific ways that Microsoft Excel spreadsheets were converted to comma-separated values (the CSV format). The public Table A2 CSV contained quote and escape-character errors that disrupted parsing or put values in the wrong columns. HCD fixed them in its 2025 data round; <a href="#history">section 7</a> tells that part of the story.</p>
+<p>While what follows is a fairly dry technical memo, we should always keep the human stakes for this work in mind. As of my writing this, California has the highest share of its homeless population living unsheltered of any state in the nation (<a href="https://www.kff.org/other-health/state-indicator/estimates-of-people-experiencing-homelessness-by-sheltered-status/">63.5% in January 2025</a>, from <a href="https://www.huduser.gov/portal/datasets/ahar/2025-ahar-part-1-pit-estimates-of-homelessness-in-the-us.html">HUD’s 2025 Annual Homelessness Assessment Report</a>). An estimated 181,934 Californians were homeless in January 2025 (<a href="https://endhomelessness.org/wp-content/uploads/2026/06/CA-2025-PIT-Data-Fact-Sheet.pdf">state fact sheet on HUD’s 2025 count</a>), about 46 of every 10,000 residents of a state of 39,529,000 (<a href="https://dof.ca.gov/Forecasting/Demographics/estimates-e1/">Department of Finance, January 1, 2025</a>). The state’s housing shortage has been a source of national embarrassment and international mockery for many years. For decades, its construction has been outpaced by its population growth. The Legislative Analyst’s Office estimated that the state should have built 70,000 to 110,000 more homes than it did in each year from 1980 to 2010, and in the 2010s California added 3.2 times as many people as housing units (<a href="https://www.ppic.org/blog/new-housing-fails-to-make-up-for-decades-of-undersupply/">PPIC</a>). In the six years to January 2025 it built 677,000 homes while gaining only 39,000 residents, yet vacancy rates did not rise (<a href="https://www.ppic.org/blog/has-adding-more-homes-than-people-eased-californias-housing-crisis/">PPIC</a>). The lag is a direct hindrance on new household formation, by definition. (A household is defined by living in a house.) New housing construction, particularly in urban cores that reduce transportation costs and greenhouse gas emissions, will make the difference for many households between living with or without a roof over their head, in or outside of California.</p>
+<p>The state’s regulatory agencies are going to great lengths to enforce new policies and analyze their effects, so it is critically important that they are not flying blind with unreliable data. I believe we can fix this, and that doing so will matter.</p>
+<p>APR rows typically report homes at three stages: entitlement approval, building-permit issuance and completion. One row can report homes at more than one stage, so adding stage counts does not give a count of distinct homes.</p>
+<p class="source">
+<a href="https://www.hcd.ca.gov/apr">Annual Progress Reports</a><br><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py">Full Python cleaning script</a>
+</p>
+</div>
+<div class="snapshot">
+<div class="stat">
+<strong>921,798</strong><span>rows in the cleaned file</span>
+</div>
+</div>
+<p class="snapshot-note">
+Data: HCD’s Table A2 export of November 19, 2026 (927,020 rows). Last run: December 6, 2026 · This is a work in progress; I cannot guarantee accuracy of any output.
+</p>
+<section id="pipeline" class="level2">
+<h2>1. Cleaning steps</h2>
+<p>First, run <code>python3 data-cleanup/tablea2_parsefilter_repair.py</code> from the GitHub repo. The script reads <code>tablea2.csv</code> and the reviewed decisions in <code>data-cleanup/reference/</code>, and writes the cleaned CSV, a list of possible typos, a cleaning summary and the edge decision matrix to the repository root.</p>
+<p>The script checks the file’s structure, checks the export against HCD’s data dictionary, counts each stage in the year of its date, removes duplicate rows, and checks the cleaned rows against the dictionary again. With <code>--verify-log</code>, every change it makes is listed in a verification log, with the row’s position in the export.</p>
+<div class="diagram" role="group" aria-label="Main cleaning pipeline">
+<div class="flow">
+<div class="flow-row">
+<div class="flow-node">
+Load the export and check its structure<small>927,020 records, every one 69 fields; a malformed record stops the script, naming its line.</small>
+</div>
+<div>
 
-    Evidence (siblings of the same jurisdiction-year, e.g. NAPA COUNTY, DANVILLE): `TERM_AFF_DR` is
-    blank, a number or N/A, and `DEM_DES_UNITS` a whole number, never a text fragment. A row whose
-    `TERM_AFF_DR` holds text is realigned only when joining the two cells with a bare comma (the
-    second ends in the stray closing quote, which is dropped) leaves a plausible `TERM_AFF_DR` and
-    `DEM_DES_UNITS`; the last column is then lost. Any other row is left and counted.
-    &quot;&quot;&quot;
-    f, ix = rec[&quot;fields&quot;], stage.ix
-    text, term = ix[&quot;NO_FA_DR&quot;], ix[&quot;TERM_AFF_DR&quot;]
-    if _blank_or_token(f[term], _TERM_NUMBER):
-        return
-    new = f[:text] + [f[text] + &quot;,&quot; + f[term][:-1]] + f[term + 1:] + [&quot;&quot;]
-    if (f[term].endswith(&#x27;&quot;&#x27;) and f[text]
-            and _blank_or_token(new[term], _TERM_NUMBER)
-            and _blank_or_token(new[ix[&quot;DEM_DES_UNITS&quot;]], _WHOLE_NUMBER)):
-        rec[&quot;fields&quot;] = new
-        stage.counts[&quot;shifted_rows_realigned_merge_text&quot;] += 1
-        stage.note(rec, &quot;shifted_merge_text&quot;, f, stage.header[-1:])
-    else:
-        stage.counts[&quot;text_split_rows_unresolved&quot;] += 1</code></pre></figure><h3>Text first, whole numbers second</h3><p>Earlier versions let pandas guess every column’s type. Pandas read <code>N/A</code> as a missing value and wrote counts as decimals. The previous cleaned file therefore held 5,190,675 cells like <code>2.0</code> across seven count columns, and only 14 cells that read <code>N/A</code> in any case. The current script reads every column as text. Only a blank cell and the export’s <code>NULL</code> marker are missing. A literal <code>N/A</code>, <code>NA</code>, <code>None</code> or <code>null</code> stays as written.</p><p>The reporting year and each count column whose values are all whole numbers, with the same text before and after conversion, are then converted to integers (28 columns, none degraded by the workbook step). A column that holds a literal token such as <code>N/A</code> stays text as a whole; the token is never turned into 0. A row whose reporting year is not a whole number is removed as an invalid reporting year. The cleaned file has no cell like <code>2.0</code>. <code>DENSITY_BONUS_TOTAL</code> stays text because some of its values are decimals.</p><figure class="code"><figcaption>CSV import <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3233-L3235">Source L3233–3235 ↗</a></figcaption><pre><code data-source-start="3233" data-source-end="3235">    for col in df.columns:
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Check the export against HCD’s data dictionary<small>3,184 cells break it; listed in the cleaning summary and left as entered.</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node decision">
+Reporting year outside 2018–2025 or invalid? (Rule 1)
+</div>
+<div class="flow-arrow">
+→
+</div>
+<div class="flow-node flow-side">
+0 rows dropped
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span>Otherwise</span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Read the edge cases (Rule 4)<small>1,754 cases settled by hand; a record they count is kept out of duplicate removal.</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node decision">
+A repeat of another row? (Rules 5 to 7)<small>Identical apart from the geocoder columns, a copy with one value missing, or one stage date apart in one filing.</small>
+</div>
+<div class="flow-arrow">
+→
+</div>
+<div class="flow-node flow-side">
+3,472 rows removed: 2,916 identical, 53 copies, 503 one date apart; 2,794 identical rows with no permit and no house number are kept and flagged
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span>Otherwise</span>
+</div>
+<div class="flow-row">
+<div class="flow-node decision">
+Which year does each stage count in? (Rules 8 and 9)
+</div>
+<div class="flow-arrow">
+→
+</div>
+<div class="flow-node flow-side">
+Counted in the year of its date (36,391 stages moved), once per home, or not at all
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Apply the edge cases’ counts (Rule 4)<small>7,565 records’ stages, after Rule 9 and again after Rule 10.</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node decision">
+A project row and its unit rows? (Rule 10)
+</div>
+<div class="flow-arrow">
+→
+</div>
+<div class="flow-node flow-side">
+The filing with the largest total counts; 1,237 cells of the others are not counted
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Remove rows with no counted stage (Rule 11)<small>38,141 rows</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Publish running totals (Rule 12)<small>90 stages publish their difference; the filed count is kept in its own column.</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Check the cleaned rows against the dictionary<small>3,543 cells; see section 6.</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Write the cleaned CSV, possible typos, cleaning summary and edge decision matrix (Rule 13)<small>921,798 rows in the cleaned CSV.</small>
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+</div>
+</div>
+<div class="legend">
+<span>Step</span><span>Decision</span><span>Outcome</span>
+</div>
+<p class="source">
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3856-L3886">Pipeline steps in main() ↗</a>
+</p>
+<section class="level3">
+<h3>Reading the file</h3>
+<p>Before it reads anything, the script checks the file’s structure: every record must have the header’s 69 fields, and the text must be UTF-8 with no NUL byte and no carriage return inside a field. If any record fails, the script stops and names its line rather than clean a damaged file. All 927,020 records of this export pass.</p>
+<p>The script then reads every column as text. Only a blank cell and the export’s <code>NULL</code> marker are missing; a literal <code>N/A</code>, <code>NA</code>, <code>None</code> or <code>null</code> stays as written. The reporting year and each count column whose values are all whole numbers, with the same text before and after conversion, are converted to integers (40 columns in this export). A column that holds a literal token such as <code>N/A</code> stays text as a whole; the token is never turned into 0. A row whose reporting year is not a whole number is removed as an invalid reporting year. <code>DENSITY_BONUS_TOTAL</code> stays text because some of its values are decimals.</p>
+<figure class="code">
+<figcaption>
+Loading the export <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2031-L2041">Source L2031–2041 ↗</a>
+</figcaption>
+<pre><code data-source-start="2031" data-source-end="2041">def load_records(path):
+    &quot;&quot;&quot;The export at `path` as an all-text frame: `_check_structure`, then `_read_text_frame`; a blank cell and the
+    export&#x27;s `NULL` marker become missing, and the whole-number columns become Int64.&quot;&quot;&quot;
+    header = _check_structure(path)
+    df = _read_text_frame(path)
+    # Only a blank cell and the export&#x27;s NULL marker are missing. Default NA parsing would blank
+    # a literal &quot;N/A&quot;, &quot;n/a&quot;, &quot;NA&quot;, &quot;None&quot; or &quot;null&quot; that the source file actually holds.
+    for col in df.columns:
         df[col] = df[col].mask(df[col].isin([&quot;&quot;, NULL_TOKEN]))
-    _to_int64_columns(df, header)</code></pre></figure><p>An APN or tracking ID that reads N/A, NA, None or NULL (compared in any case and ignoring punctuation, so N/A, N-A and n.a. are the same token) is missing information, not an identifier. The text stays in the cleaned file, but every comparison of records treats it as blank: workbook lookup and duplicate removal.</p><figure class="code"><figcaption>Missing-ID tokens <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L407-L419">Source L407–419 ↗</a></figcaption><pre><code data-source-start="753" data-source-end="765">_MISSING_ID_TOKENS = frozenset({&quot;NA&quot;, &quot;NONE&quot;, &quot;NULL&quot;})
-_WEAK_ID_COLS = (&quot;APN&quot;, &quot;JURS_TRACKING_ID&quot;)
+    _to_int64_columns(df, header)
+    return df</code></pre>
+</figure>
+</section>
+</section>
+<section id="dates" class="level2">
+<h2>2. Date and reporting-year checks</h2>
+<p>I started out with a method advised by HCD’s APR team: match each row’s stage dates to its reporting year, so that housing activity is counted in the year it occurred, and drop the rows where they disagree. Relying on this method alone leaves out a considerable portion of valid data. It drops a whole row when its first parseable date (permit, then entitlement, then completion) falls in another year, even when that stage happened and is reported nowhere else, and it cannot tell a stage reported again in a later year from a new one. <a href="#diagnostics">Section 6</a> compares the two.</p>
+<p>For each stage that reports homes, the script compares its date with the row’s reporting year.</p>
+<p>A stage dated outside the row’s reporting year is not counted on that row if the same home’s stage is counted from another row; otherwise it is counted on its own in the year of its date if that year is 2018–2025, and not counted if it is not. A row with no counted stage is removed. A stage dated in the reporting year is counted there; when two reports each date the same home’s stage in their own year with the same count, it is counted once. A stage with a missing date, or a date from which the script cannot extract a year, is counted in the reporting year unless another year’s report dates the same home’s stage with the same count.</p>
+<p>To be clear, I think HCD’s initial recommendation to filter by matching stage dates to the reporting year is sound. Cities and counties are not giving us useful information about permitting and construction of new housing if they count a project stuck for several years between entitlement and permitting as a new entitlement during each of those years.</p>
+<p>Many jurisdictions’ reports list permits and completions from earlier years again. The pattern is general rather than a feature of any one city.</p>
+<p>Counting each home in the year its stage happened keeps the same permit from being counted again in a later year’s report.</p>
+<p>We do not know why the years may not match in a given project submission. I do not count a stage in a reporting year that its date does not support. Reviewing individual submissions would help establish whether the dates or the reporting year need correction.</p>
+<p>It is a good idea to omit inaccurate information; it is better to prevent inaccuracies in the first place if the data is worth collecting. Server-side validation could flag discrepancies between stage dates and the reporting year for follow-up and correction before the data are published.</p>
+<div class="diagram" role="group" aria-label="Date and reporting-year checks">
+<div class="flow">
+<div class="flow-row">
+<div class="flow-node">
+Rows after duplicate removal
+</div>
+<div>
 
+</div>
+<div>
 
-def _is_missing_token(text):
-    &quot;&quot;&quot;True when `text` is a missing-information token (N/A, NA, None, NULL, any case or punctuation).&quot;&quot;&quot;
-    return re.sub(r&quot;[^A-Z0-9]&quot;, &quot;&quot;, str(text).upper()) in _MISSING_ID_TOKENS
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Check the date of each stage reporting homes
+</div>
+<div>
 
+</div>
+<div>
 
-def _norm_id(val):
-    &quot;&quot;&quot;`_norm_str` of an APN / tracking id, with a missing-information token as empty.&quot;&quot;&quot;
-    text = _norm_str(val)
-    return &quot;&quot; if _is_missing_token(text) else text</code></pre></figure><h3>Cell-level repairs</h3><p>The 135 opener quotes are kept only in <code>NO_FA_DR</code> (15 cells), because the original workbooks show a quote mark there (Colfax 9 of 9, Ceres 6 of 6). In every other column the opener quote is emptied (120 cells, in Redlands, Signal Hill and Livingston rows), because I have no workbook for those jurisdictions that would show a quote mark there.</p><p class="source"><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2775-L3275">Record repairs ↗</a></p></section><section id="workbooks"><h2>4. Recovery from original submissions</h2><p>After closer repair, 89 physical lines still hold fewer cells than the header: 80 hold ten cells (jurisdiction through tenure) and 9 hold only a jurisdiction name. They form 85 groups after combining lines with the same jurisdiction, county, reporting year, parcel number, street address, local tracking ID, housing type and tenure. The script checks each group against the original APR workbook.</p><p>For each group of incomplete CSV records, the script finds the jurisdiction’s original APR submission for that reporting year among the <code>.xlsm</code> workbooks provided by HCD’s APR team. It reads the workbook’s <strong>Table A2</strong> sheet. Workbook filenames use the jurisdiction name stripped to letters and numbers, followed by the reporting year and <code>.xlsm</code>. The header must contain <code>A2_1_ID</code> and <code>A2_18_Affordable</code> within the first 80 worksheet rows.</p><p>The corresponding CSV fields are <code>JURIS_NAME, CNTY_NAME, YEAR, APN, STREET_ADDRESS, JURS_TRACKING_ID</code>, plus housing type and tenure. Values are stripped and uppercased; missing values normalize to empty strings, and a parcel or tracking ID that reads N/A, NA, None or NULL counts as missing. The script first looks for a matching local tracking ID, unless it is missing. If it finds none, it tries the parcel number and address together, then the parcel number alone. It uses the first of these searches that returns workbook rows. For tracking-ID lookups, the script checks the returned ID against the requested ID and records mismatches without updating the CSV.</p><div class="diagram" role="group" aria-label="Workbook recovery decisions"><div class="flow"><div class="flow-row"><div class="flow-node ">For each project/year group, find its jurisdiction’s workbook</div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node decision">Workbook found?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side"><strong>No write</strong>5 groups: only a jurisdiction name, no year</div></div><div class="flow-down" aria-hidden="true"><span>Yes</span></div><div class="flow-row"><div class="flow-node ">Load Table A2; search workbook rows<small>First match by tracking ID, then parcel + address, then parcel alone.</small></div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node decision">Any candidate rows found?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side"><strong>No write</strong>Record not found<br><small>counted with the unresolved groups</small></div></div><div class="flow-down" aria-hidden="true"><span>Yes</span></div><div class="flow-row"><div class="flow-node decision">Tracking-ID result has a different ID?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side"><strong>No write</strong>Record the ID mismatch<br><small>0 integrity errors</small></div></div><div class="flow-down" aria-hidden="true"><span>No, or another lookup method</span></div><div class="flow-row"><div class="flow-node decision">More than one workbook row?<small>Keep rows that agree on parcel, address, housing type and tenure.</small></div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">One left, or identical values:<br>map the fields</div></div><div class="flow-down" aria-hidden="true"><span>Still several</span></div><div class="flow-row"><div class="flow-node decision">Phase-count pairing succeeds?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side"><strong>No write</strong>Ambiguity<br><small>0 ambiguous groups</small></div></div><div class="flow-down" aria-hidden="true"><span>Yes: 1 group (2 records)</span></div><div class="flow-row"><div class="flow-node decision">How many CSV rows match this group?</div><div class="flow-arrow" aria-hidden="true">→</div><div class="flow-node flow-side">More than one:<br>try phase-count pairing</div></div><div class="flow-down" aria-hidden="true"><span>Exactly one</span></div><div class="flow-row"><div class="flow-node ">Map workbook fields and phase dates to CSV columns; update 79 records<small>Zero matching CSV rows would propose an addition; no group reached that step.</small></div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node ">81 CSV records repaired in total<small>79 single-row updates + 2 paired updates + 0 appends</small></div><div></div><div></div></div></div></div><h3>Telling several workbook matches apart</h3><p>When a group matches more than one workbook row, the script keeps only the rows that agree with the incomplete CSV line on parcel, address, housing type and tenure, using each of those the line actually holds. If that leaves nothing, all candidates stay. A group that still has several candidates goes to phase-count pairing.</p><figure class="code"><figcaption>Narrowing by line fields <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3487-L3494">Source L3487–3494 ↗</a></figcaption><pre><code data-source-start="1523" data-source-end="1530">    checks = ((&quot;APN&quot;, lambda c: c.get(&quot;A2_1_Current&quot;, &quot;&quot;)),
-              (&quot;STREET_ADDRESS&quot;, lambda c: c.get(&quot;A2_1_Address&quot;, &quot;&quot;)),
-              (&quot;UNIT_CAT&quot;, lambda c: c.get(&quot;A2_2_Unit&quot;, &quot;&quot;)),
-              (&quot;TENURE&quot;, lambda c: FORM_TO_CSV_TENURE.get(c.get(&quot;A2_3_Tenure&quot;, &quot;&quot;), c.get(&quot;A2_3_Tenure&quot;, &quot;&quot;))))
-    wanted = [(_norm_key(col, identity.get(col, &quot;&quot;)), field) for col, field in checks]
-    narrowed = [c for c in candidates
-                if all(not want or _norm_key(col, field(c)) == want for (want, field), (col, _) in zip(wanted, checks))]
-    return narrowed or candidates</code></pre></figure><h3>Matching rows by phase counts</h3><p>The script tries phase-count pairing when several workbook rows have different mapped values or several CSV rows match the same project/year group. Pairing requires the same number of workbook candidates and matching APR rows. Rows with any nonzero phase count take the first unused candidate with exactly matching entitlement, permit and completion counts. Remaining candidates are assigned in order to CSV rows whose three phase counts are all zero. Candidate order can determine the pairing when several rows have the same phase counts. In this snapshot pairing resolves one group and updates two records, and no group is left ambiguous.</p><figure class="code"><figcaption>Phase-count pairing <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3608-L3615">Source L3608–3615 ↗</a></figcaption><pre><code data-source-start="1639" data-source-end="1646">    if len(xlsm_rows) != len(df_idxs):
-        return None
-    phase_cols = [col for _, col in _XLSM_TO_APR_PHASE]
-    populated, skeletons = [], []
-    for idx in df_idxs:
-        (skeletons if all((safe_int(df.at[idx, c]) or 0) == 0 for c in phase_cols)
-         else populated).append(idx)
-    used_xlsm, pairs = set(), []</code></pre></figure><p>If the matching workbook rows would supply identical values, the script uses the earliest worksheet row. When several CSV rows match, it still tries to pair them with the original set of workbook candidates.</p><p>Workbook recovery replaces the fields listed in the mapping, including housing and affordability counts, and fills the three phase dates from the workbook. Of the 243 date cells in the 81 recovered rows, 242 were blank; 106 dates were filled and none replaced a different date already in the CSV. Because the recovered rows now carry their dates, the date rule of the next section applies to them. It never rewrites the identity fields (jurisdiction, county, year, parcel, address, tracking ID) of an existing row.</p><figure class="code"><figcaption>Affordability-field mapping <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2603-L2616">Source L2603–2616 ↗</a></figcaption><pre><code data-source-start="2603" data-source-end="2616">    for a2_stage, prefix in zip((&quot;A2_4&quot;, &quot;A2_7&quot;, &quot;A2_10&quot;), STAGE_PREFIXES):
-        for a2_tier, tier in A2_TIER_CODES:
-            for suffix, part in ((&quot;Deed&quot;, &quot;DR&quot;), (&quot;None&quot;, &quot;NDR&quot;)):
-                key = f&quot;{a2_stage}_{a2_tier}{suffix}&quot;
-                if a2_tier in _TIERS_NEW_IN_2025 and key not in a2_row:
-                    continue
-                mapped[f&quot;{prefix}{tier}_INCOME_{part}&quot;] = a2_row.get(key, &quot;&quot;)
-        mapped[f&quot;{prefix}ABOVE_MOD_INCOME&quot;] = a2_row.get(f&quot;{a2_stage}_Above&quot;, &quot;&quot;)
-    if &quot;A2_26_Hist&quot; in a2_row:
-        mapped[&quot;HISTORIC_SITES&quot;] = a2_row[&quot;A2_26_Hist&quot;]
-    mapped[&quot;JURIS_NAME&quot;] = identity_row.get(&quot;JURIS_NAME&quot;, &quot;&quot;)
-    mapped[&quot;CNTY_NAME&quot;] = identity_row.get(&quot;CNTY_NAME&quot;, &quot;&quot;)
-    mapped[&quot;YEAR&quot;] = identity_row.get(&quot;YEAR&quot;, &quot;&quot;)
-    return mapped</code></pre></figure><p><strong>Snapshot outcomes:</strong> Of the 85 project/year groups, 79 updated one existing CSV record each and 1 updated two records through phase-count matching, so 81 records were repaired. Five groups were unresolved: each is a line that holds only a jurisdiction name (9 lines), so there is no year or project to look up. There were 0 ambiguous groups, 0 additions, 0 proposed additions held for review, 0 integrity errors and 0 equivalent workbook duplicates collapsed.</p><p>The previous version of the script, run on the same file, had no CSV row to update for 35 groups and added them from the workbook, held 12 more additions for review, and left 5 matching or pairing ambiguities and 5 unresolved groups: 22 groups unresolved or ambiguous, and 62 records repaired. Now every group that a workbook matches finds its CSV row.</p><p>If a group had no matching CSV row, the script would compare parcel, address and tracking ID from both the incomplete CSV record and the workbook record with CSV rows before and after updates and with all other proposed additions, ignoring case and punctuation, before adding anything. It would hold possible links and records with insufficient identifiers for review rather than add them. No group reached this step in this snapshot.</p><p>The verification log records the reasons, source physical lines and workbook provenance of any group the script holds back. None is held back as ambiguous in this snapshot. Loaded-record positions identify parsed data records and are distinct from physical source-file lines.</p><p class="source"><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3432-L3636">Workbook matching code ↗</a></p></section><section id="dates"><h2>5. Date and reporting-year checks</h2><p>For each stage that reports homes, the script compares its date with the row’s reporting year.</p><p>A stage dated outside the row’s reporting year is not counted on that row if the same home’s stage is counted from another row; otherwise it is counted on its own in the year of its date if that year is 2018–2025, and not counted if it is not. A row with no counted stage is removed. A stage dated in the reporting year is counted there; when two reports each date the same home’s stage in their own year with the same count, it is counted once. A stage with a missing date, or a date from which the script cannot extract a year, is counted in the reporting year unless another year’s report dates the same home’s stage with the same count.</p><p>To be clear, I think HCD’s initial recommendation to filter by matching phase dates to the reporting year is sound. Cities and counties are not giving us useful information about permitting and construction of new housing if they count a project stuck for several years between entitlement and permitting as a new entitlement during each of those years.</p><p>Many jurisdictions’ reports list permits and completions from earlier years again. The pattern is general rather than a feature of any one city.</p><p>Counting each home in the year its stage happened keeps the same permit from being counted again in a later year’s report.</p><p>We do not know why the years may not match in a given project submission. I do not count a stage in a reporting year that its date does not support. Reviewing individual submissions would help establish whether the dates or the reporting year need correction.</p><p>It is a good idea to omit inaccurate information; it is better to prevent inaccuracies in the first place if the data is worth collecting. Server-side validation could flag discrepancies between phase dates and the reporting year for follow-up and correction before the data are published.</p><div class="diagram" role="group" aria-label="Date and reporting-year checks"><div class="flow"><div class="flow-row"><div class="flow-node ">Rows after workbook recovery and quote cleanup</div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node ">Check the date of each stage reporting homes</div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-row"><div class="flow-node decision">Dated in the report year,<br>or undated?</div><div class="flow-arrow"><span style="display:block;font-size:13px">Yes</span><span aria-hidden="true">→</span></div><div class="flow-node flow-side good">Count in the report year, unless another report gives the same home’s stage the same count: then counted once</div></div><div class="flow-down" aria-hidden="true"><span>No</span></div><div class="flow-row"><div class="flow-node decision">Same home’s stage counted<br>from another row?</div><div class="flow-arrow"><span style="display:block;font-size:13px">Yes</span><span aria-hidden="true">→</span></div><div class="flow-node flow-side">Not counted on this row</div></div><div class="flow-down" aria-hidden="true"><span>No</span></div><div class="flow-row"><div class="flow-node ">Count in the year of its date if 2018–2025;<br>otherwise do not count</div><div></div><div></div></div><div class="flow-down" aria-hidden="true"><span></span></div><div class="flow-node flow-full">Remove rows with no counted stage<small>With <code>--verify-log</code>, each change is listed in the verification log.</small></div></div></div><p class="flow-caption">Rows face a separate 2018–2025 reporting-year check, which excludes 11 rows: the nine one-field lines described in section 7 and the two Oakland continuation lines.</p><figure class="code"><figcaption>Phase date checks <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4057-L4063">Source L4057–4063 ↗</a></figcaption><pre><code data-source-start="4057" data-source-end="4063">        parts.append(pd.DataFrame({
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-row">
+<div class="flow-node decision">
+Dated in the report year,<br>or undated?
+</div>
+<div class="flow-arrow">
+<span style="display:block;font-size:13px">Yes</span><span aria-hidden="true">→</span>
+</div>
+<div class="flow-node flow-side good">
+Count in the report year. If another report holds the same home’s stage in its own year with the same count and a date in another year, the home counts once (permit and entitlement in the earlier year, completion in the later); with different counts, both count. An undated stage with a dated copy of the same count is not counted (Rule 8).
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span>No</span>
+</div>
+<div class="flow-row">
+<div class="flow-node decision">
+Same home’s stage counted<br>from another row?
+</div>
+<div class="flow-arrow">
+<span style="display:block;font-size:13px">Yes</span><span aria-hidden="true">→</span>
+</div>
+<div class="flow-node flow-side">
+Not counted on this row
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span>No</span>
+</div>
+<div class="flow-row">
+<div class="flow-node">
+Count in the year of its date if 2018–2025;<br>otherwise do not count
+</div>
+<div>
+
+</div>
+<div>
+
+</div>
+</div>
+<div class="flow-down" aria-hidden="true">
+<span></span>
+</div>
+<div class="flow-node flow-full">
+Remove rows with no counted stage<small>With <code>–verify-log</code>, each change is listed in the verification log.</small>
+</div>
+</div>
+</div>
+<p class="flow-caption">
+Rows also face a separate 2018–2025 reporting-year check; every row of this export passes it.
+</p>
+<p>In this export the script moves 36,391 stages (86,917 homes) into rows of the year of their date. It leaves 135,680 stage cells (340,189 homes) uncounted on their own row: 93,781 because the same home’s stage counts on another row, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date falls outside 2018–2025, and 18,689 under narrower rules that <code>cleaning_summary.csv</code> counts one by one.</p>
+<figure class="code">
+<figcaption>
+Stage date checks <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2170-L2176">Source L2170–2176 ↗</a>
+</figcaption>
+<pre><code data-source-start="2170" data-source-end="2176">        parts.append(pd.DataFrame({
             &quot;src&quot;: keep + 1, &quot;stage&quot;: stage, &quot;date&quot;: [_text_raw(v) for v in df[date_col].to_numpy()[keep]],
             &quot;compared&quot;: compared[keep],
             &quot;count&quot;: count[keep], &quot;date_year&quot;: date_year_kept, &quot;filing_year&quot;: year[keep],
             &quot;in_year&quot;: active[keep] &amp; (date_year[keep] == year[keep]),
             &quot;in_window&quot;: active[keep] &amp; np.isin(date_year[keep], list(valid_years)),
-            &quot;undated&quot;: undated[keep], &quot;tiers&quot;: tier_values}))</code></pre></figure><figure class="code"><figcaption>Off-year stage rule <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4893-L4916">Source L4893–4916 ↗</a></figcaption><pre><code data-source-start="4893" data-source-end="4916">            same_owners = [o for o in x.owners if _cell_value(o) == _cell_value(cell)]
+            &quot;undated&quot;: undated[keep], &quot;tiers&quot;: tier_values}))</code></pre>
+</figure>
+<figure class="code">
+<figcaption>
+Off-year stage rule <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2956-L2979">Source L2956–2979 ↗</a>
+</figcaption>
+<pre><code data-source-start="2956" data-source-end="2979">            same_owners = [o for o in x.owners if _cell_value(o) == _cell_value(cell)]
             if same_owners:
                 return CellDisposition(&quot;blank&quot;, &quot;owned_elsewhere&quot;, related_src=same_owners[0].src)
             if x.owners:
@@ -141,7 +362,7 @@ def _norm_id(val):
                 return CellDisposition(&quot;blank&quot;, &quot;out_of_window&quot;)
             same = [o for o in offyear_group(src) if _cell_value(o) == _cell_value(cell) and o.src not in preserved
                     and (o is cell or o.filing_year != cell.filing_year or _same_filing_copies_qualify(evidence, cell.src, o.src))]
-            if cell in same and len(same) &gt;= 2:  # P6 rule 7, also within one filing (C6-21)
+            if cell in same and len(same) &gt;= 2:  # P6 rule 7, also within one filing (rule 9)
                 survivor = min(same + near_copies(src), key=lambda o: (o.filing_year, o.src))
                 if cell is survivor:
                     return CellDisposition(&quot;relocate&quot;, &quot;stale_carrier&quot;, cell.date_year)
@@ -152,7 +373,134 @@ def _norm_id(val):
                 if cell is survivor:
                     return CellDisposition(&quot;relocate&quot;, &quot;near_unit_copy&quot;, cell.date_year)
                 return CellDisposition(&quot;blank&quot;, &quot;near_unit_copy&quot;, related_src=survivor.src)
-            return CellDisposition(&quot;relocate&quot;, &quot;only_record&quot;, cell.date_year)</code></pre></figure><div class="table-scroll"><table><caption style="text-align:left;color:#adb8b0;margin-bottom:12px">Stage date truth table · a separate valid-YEAR check applies</caption><thead><tr><th>Dated in the reporting year?</th><th>Same home’s stage on another row?</th><th>Result</th></tr></thead><tbody><tr><td>Yes</td><td>No</td><td>Count in the reporting year</td></tr><tr><td>Yes</td><td>Yes, same count in its own year</td><td>Counted once</td></tr><tr><td>No</td><td>Yes, counted there</td><td>Not counted on this row</td></tr><tr><td>No</td><td>No</td><td>Count in the date’s year if 2018–2025</td></tr></tbody></table></div><p>The date parser extracts a year from a leading YYYY-style hyphenated string or a three-part slash string ending in a four-digit year. It does <strong>not</strong> validate the full calendar date. Numeric reporting <code>YEAR</code> must be one of 2018–2025.</p></section><section id="deduplication"><h2>6. Removing duplicate rows</h2><p>APR deduplication compares whole rows, unlike workbook recovery: a row is removed when it equals another in every column except latitude, longitude, standardized address and score, or in every one of those columns but one that is blank in it. Rows describing the same home in the same reporting year that differ only in one stage date are merged. Identical rows with no permit number and no street address with a house number are kept and flagged. A home’s stage copied onto several rows with the same count is counted once.</p><p>Tracking ID, housing type and tenure are compared because the data shows they separate permits. On the previous key, two accessory dwelling unit permits on one San Diego lot, PMT-3201619 and PMT-3201620, both for 2 homes issued 2023-11-20, were merged into one row. The raw file has ten rows for 4678 Firestone St (five permits, two reporting years); the previous key kept 2 of them.</p><p>A blank tracking ID, or one that reads N/A, NA, None or NULL, is missing information, not a different permit. A row with a missing ID is removed only when every other compared column equals an identified row’s.</p><p>A project that is genuinely entitled, permitted, and completed in the same year (a miracle, perhaps, but one can hope!) would be counted as such.</p><p>Rows removed as copies can differ from the row kept in the ignored columns, a blank column or a stage date, and the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p><figure class="code"><figcaption>Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4070-L4070">Source L4070–4070 ↗</a></figcaption><pre><code data-source-start="4070" data-source-end="4070">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre></figure><figure class="code"><figcaption>Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4308-L4319">Source L4308–4319 ↗</a></figcaption><pre><code data-source-start="4308" data-source-end="4319">    for group in _exact_groups(frame, core_columns):
+            return CellDisposition(&quot;relocate&quot;, &quot;only_record&quot;, cell.date_year)</code></pre>
+</figure>
+<div class="table-scroll">
+<table>
+<caption style="text-align:left;color:#adb8b0;margin-bottom:12px">
+Stage date table, simplified · Rule 9 in section 4 states every case; a separate valid-YEAR check applies
+</caption>
+<thead>
+<tr>
+<th>
+Dated in the reporting year?
+</th>
+<th>
+Same home’s stage on another row?
+</th>
+<th>
+Result
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+Yes
+</td>
+<td>
+No, or only off-year copies
+</td>
+<td>
+Count in the reporting year (off-year copies are not counted)
+</td>
+</tr>
+<tr>
+<td>
+Yes
+</td>
+<td>
+Yes, in its own year, same count, date in another year
+</td>
+<td>
+Counted once: permit and entitlement in the earlier year, completion in the later
+</td>
+</tr>
+<tr>
+<td>
+Yes
+</td>
+<td>
+Yes, in its own year, different count
+</td>
+<td>
+Both count, flagged
+</td>
+</tr>
+<tr>
+<td>
+No
+</td>
+<td>
+Yes, counted there
+</td>
+<td>
+Not counted on this row
+</td>
+</tr>
+<tr>
+<td>
+No
+</td>
+<td>
+No
+</td>
+<td>
+Count in the date’s year if 2018–2025; otherwise not counted
+</td>
+</tr>
+<tr>
+<td>
+No date
+</td>
+<td>
+A dated copy with the same count
+</td>
+<td>
+Not counted (Rule 8); otherwise counted in the reporting year
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The date parser extracts a year from a leading <code>YYYY-MM-DD</code> date (at least ten characters, so <code>2020-03</code> gives no year) or a three-part slash string ending in a four-digit year. It does <strong>not</strong> validate the full calendar date. Numeric reporting <code>YEAR</code> must be one of 2018–2025.</p>
+</section>
+<section id="deduplication" class="level2">
+<h2>3. Removing duplicate rows</h2>
+<p>The script compares whole rows. It removes a row that equals another in every column except latitude, longitude, standardized address and score (2,916 rows), or in every one of those columns but one that is missing in it, blank or a token such as <code>N/A</code> (52 rows: 47 with a missing field and 5 with a missing tracking ID). It merges two rows describing the same home in the same reporting year that differ only in one stage date (401 rows, plus 102 where the two dates differ by one character, a likely typo). It also removes 1 reviewed Hemet row whose APN is malformed, a copy of a row with the intact APN. It keeps identical rows that have no permit number and no street address with a house number, because nothing shows they are one home, and flags them (2,794 rows). When several rows carry the same home’s stage with the same count, the script counts it once.</p>
+<p>Rows that differ in any compared column stay apart. Two accessory dwelling unit permits on one San Diego lot, PMT-3201619 and PMT-3201620, each for 2 homes issued 2023-11-20, stay two rows because their tracking IDs differ.</p>
+<p>The script treats an Assessor’s Parcel Number (APN) or tracking ID that reads N/A, NA, None or NULL, in any case or punctuation, as missing information rather than an identifier. The text stays in the cleaned file. A row with a missing ID is removed only when every other compared column equals an identified row’s.</p>
+<p>A project that is genuinely entitled, permitted, and completed in the same year (a miracle, perhaps, but one can hope!) would be counted as such.</p>
+<p>A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p>
+<figure class="code">
+<figcaption>
+Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2183-L2183">Source L2183–2183 ↗</a>
+</figcaption>
+<pre><code data-source-start="2183" data-source-end="2183">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
+</figure>
+<figure class="code">
+<figcaption>
+Missing-ID tokens <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L244-L256">Source L244–256 ↗</a>
+</figcaption>
+<pre><code data-source-start="244" data-source-end="256">_MISSING_ID_TOKENS = frozenset({&quot;NA&quot;, &quot;NONE&quot;, &quot;NULL&quot;})
+_WEAK_ID_COLS = (&quot;APN&quot;, &quot;JURS_TRACKING_ID&quot;)
+
+
+def _is_missing_token(text):
+    &quot;&quot;&quot;True when `text` is a missing-information token (N/A, NA, None, NULL, any case or punctuation).&quot;&quot;&quot;
+    return re.sub(r&quot;[^A-Z0-9]&quot;, &quot;&quot;, str(text).upper()) in _MISSING_ID_TOKENS
+
+
+def _norm_id(val):
+    &quot;&quot;&quot;`_norm_str` of an APN / tracking id, with a missing-information token as empty.&quot;&quot;&quot;
+    text = _norm_str(val)
+    return &quot;&quot; if _is_missing_token(text) else text</code></pre>
+</figure>
+<figure class="code">
+<figcaption>
+Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2419-L2430">Source L2419–2430 ↗</a>
+</figcaption>
+<pre><code data-source-start="2419" data-source-end="2430">    for group in _exact_groups(frame, core_columns):
         sources = [positions[offset] for offset in group if positions[offset] not in removed and positions[offset] not in each_row]
         if len(sources) &lt; 2:
             continue
@@ -163,45 +511,481 @@ def _norm_id(val):
         survivor = next((src for src in sources if coordinates_repeat(src)), sources[0])
         for src in sources:
             if src != survivor:
-                removed[src] = RowDisposition(&quot;row_deduplicated&quot;, &quot;identical_row&quot;, survivor)</code></pre></figure><p>Some cases cannot be settled by these rules alone. Those decided with high likelihood from the rows’ other values or from online research, and those counted as reported, are listed one per row in <a href="data/edge_decision_matrix.csv">edge_decision_matrix.csv</a>. Each row gives the case’s category, identifying details, decision and evidence, and the source URL for cases settled by research.</p></section><section id="outputs"><h2>7. Output files</h2><p>Files written:</p><ul><li><code>tablea2_cleaned_parsefilter_repair.csv</code></li><li><code>possible_typos.csv</code></li><li><code>cleaning_summary.csv</code></li></ul><p>With <code>--verify-log</code>, the script also writes the per-change verification log.</p><h3>What is reconstructed, and what is lost</h3><p>The repairs write only what the file shows: none adds a character the raw export does not contain. Some data is nonetheless gone, and the cleaned file cannot say so by itself. These are the cases I know.</p><ul><li><strong>Reconstructed from the raw file.</strong> 1,101 rows were rebuilt (Sonoma memo 441, NOTES folds 162, opener quotes emptied 120, over-wide rows 118, cells moved over 114, notes split at a comma 114, split records 32).</li><li><strong>Lost columns.</strong> 665 rows have blank columns that the export cut off: 441 Sonoma rows lose density-bonus incentives, the density-bonus reduction and notes; 110 shifted rows lose one to six of their last columns; and 114 comma-split rows lose NOTES. A blank in those columns on these rows means lost, not reported empty. The rows are listed with <code>columns_lost</code> in the verification log. The 22 Sonoma demolition counts are not lost: they were moved back into their column.</li><li><strong>Cut-off records.</strong> Nine lines hold only a jurisdiction name: Oakland 2, Alameda 2, Campbell 3, Humboldt County 1, Sonoma County 1. Nothing ties them to a project, so no workbook can be searched and they are dropped as invalid years. One of them, raw line 11864 (Oakland), is followed by two lines of text (raw lines 11865 and 11866: “2. Convert existing garage into ADU…” and “3. Demo existing 149 SF deck…”) that appear to be its notes, and the neighboring records are Oakland 2023. Any homes these records reported are missing from the public CSV and from the cleaned file. I cannot tell from the CSV whether each of the other eight lines stands for a project of its own.</li><li><strong>Workbook rows missing from the public CSV.</strong> I compared each workbook’s Table A2 rows with the public CSV. A workbook row is judged if it has a tracking ID, parcel or address (N/A and similar tokens count as absent), reports a positive number of homes at some stage, and has no stage reporting homes dated outside the reporting year in the workbook’s file name unless another is dated within it. A judged row is present if a record of the public file, after the structural quote repair of section 3, has the same jurisdiction and year and the same tracking ID, housing type, tenure and address (the same parcel and address when the row has no tracking ID), ignoring case and spaces; each public record accounts for at most one workbook row. 58 judged rows have no such record: Campbell 2024: 44, Colfax 2021: 5, Ceres 2020: 4, Bell 2023: 3, Bell 2019: 1, Hesperia 2022: 1. Running <code>python3 data-cleanup/workbook_rows_missing.py</code> writes the list to <code>workbook_rows_missing_from_public_csv.csv</code> in the repository root, copying each row from its workbook as it is. In Campbell’s workbook the missing rows are interleaved within runs of consecutive permit numbers: BLD-2022-1921, 1926, 1928 and 1930 are missing, while 1922–1925, 1927, 1929 and 1931 are present. The comparison below uses the 175 judged rows of the Campbell 2024 workbook, 44 missing and 131 present: 38 of the 44 missing rows have a cell that ends in a double quotation mark, in the row itself or in the worksheet row directly above it; 47 of the 131 present rows do. I have not added these rows back to the cleaned data, and I have sent them to HCD for further review.</li><li><strong>Left as exported.</strong> Some text cells still hold the two-backslash, two-quote sequence, and the decimal values in <code>DENSITY_BONUS_TOTAL</code> stay text.</li></ul></section><section id="kept"><h2>8. Before and after cleaning</h2><p>The original date filter method checked the first parseable date in permit, entitlement and completion order against the reporting year, excluding rows with no parseable date. It excluded 10.2045% of parsed rows.</p><figure class="date-filter-chart" aria-label="Original CSV with original date filter method"><div class="date-filter-row"><div class="date-filter-label"><strong>Original CSV · original date filter method</strong><span>786,023 parsed rows</span></div><div class="date-filter-track" role="img" aria-label="Original CSV · original date filter method: 705,813 rows passing date check (89.7955%); 80,210 date excluded (10.2045%); total 786,023 parsed rows"><span class="date-filter-segment date-filter-mint" style="width:89.7954640004173%"></span><span class="date-filter-segment date-filter-orange" style="width:10.20453599958271%"></span></div><div class="date-filter-axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><p class="date-filter-summary"><span class="mint-count">705,813 rows passing date check (89.7955%)</span> · <span class="orange-count">80,210 date excluded (10.2045%)</span></p></div><div class="date-filter-key"><span style="--swatch:var(--mint)">Rows passing date check</span><span style="--swatch:#d39152">Date excluded</span></div></figure><p>I compared the previous version of the script and the current one on the same <code>tablea2.csv</code>. These are the counts at each step:</p><div class="table-scroll"><table><thead><tr><th>Step</th><th>Previous script</th><th>Current script</th></tr></thead><tbody><tr><td>Rows entering validation</td><td>785,484</td><td>785,890</td></tr><tr><td>Records repaired from workbooks</td><td>62 (25 updated, 2 paired, 35 added)</td><td>81 (79 updated, 2 paired, 0 added)</td></tr><tr><td>Workbook groups unresolved or ambiguous</td><td>22 (of 83)</td><td>5 (of 85)</td></tr></tbody></table></div><p>The same run measures the damage the original date filter method let through. Each row below is a count of rows or cells:</p><div class="table-scroll"><table><thead><tr><th>Defect</th><th>Public CSV</th><th>Previous cleaned file</th></tr></thead><tbody><tr><td>A date in a count column</td><td>221</td><td>34</td></tr><tr><td>A non-integer in a count column</td><td>264</td><td>109</td></tr><tr><td>Housing type or tenure outside the allowed lists</td><td>488</td><td>141</td></tr><tr><td>A reporting year (2018–2025) in the demolition-count field</td><td>80</td><td>0</td></tr><tr><td>Cells like <code>2.0</code></td><td>0</td><td>5,190,675</td></tr><tr><td>Cells that read exactly <code>N/A</code></td><td>37,083</td><td>0</td></tr><tr><td>Cells that read N/A in any case</td><td>42,843</td><td>14</td></tr></tbody></table></div><p>Definitions for the table: the count columns are the 24 columns from <code>VLOW_INCOME_DR</code> through <code>NO_OTHER_FORMS_OF_READINESS</code> except the three date columns; a date in a count column is a cell of the form YYYY-MM-DD; a non-integer is a cell that is not blank, not <code>NULL</code> and not a whole number (with or without <code>.0</code>); the allowed housing types and tenures are the script’s own lists (<code>UNIT_CAT_VALUES</code>, <code>TENURE_VALUES</code>); the reporting-year row counts a demolition-count cell equal to 2018 through 2025; the previous cleaned file is the output of the previous script on the same <code>tablea2.csv</code>.</p><p>The original date filter method also retained rows with incorrect values in their fields. In the public CSV, 80 rows carry a reporting year in the demolition-count field: Hesperia 33, Campbell 32, Colfax 9 and Ceres 6. For the nine Colfax records, the original APR workbook leaves the field blank, and the completion dates fall in the reporting year.</p></section><section id="verification"><h2>9. Formal verification: checking against HCD's own rules</h2>
-<p>This section describes automated checking against HCD's own written-down form rules. It is not mathematical proof.</p>
-<p>HCD's Excel forms carry built-in data-validation rules: allowed lists (for example, unit category), number ranges, date ranges, and one formula rule for extremely-low-income units. Together these rules describe much of what a valid row looks like, though some are not machine-checkable or not carried into the public CSV. A new script, <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/template_validator.py"><code>data-cleanup/template_validator.py</code></a>, extracts them from the nine original submissions in <code>data-cleanup/</code> (2019–2024 forms); <code>data-cleanup/form_schema.py</code> checks rows against them.</p>
-<h3>What I mean by “formal verification”</h3>
-<p>By formal verification I mean writing rules precisely enough that a computer can check every record against them. The checking is automatic, but a few judgment calls remain and are documented in the code (for example, which of two conflicting rules applies). This project does not do mathematical proofs. What proofs would add is a guarantee that a rule holds for every possible input, not just the rows checked.</p>
-<h3>A check that should pass, and does</h3>
-<p>Across the nine forms, 3,469 entered rows carry values in the checked columns (from 13 in one form to 1,727 in another; a row counts if at least one of its cells is non-blank in a column that has an enforced rule), and all of them pass their form's own rules. This is the positive control for the validator.</p>
-<h3>Two details the forms hide</h3>
-<p>First, rows past the data area carry different “overflow” rules that must not be applied to real data. Second, some columns accept several picks at once through a small macro in the form that joins them as “DB, INC”. The list grows over time: the 2020 form allows it for the deed restriction type and the financial assistance source; the 2021 and 2022 forms add the density bonus incentives; the forms from 2023 add the streamlining provision. The 2019 form's macro is switched off. A plain list check would wrongly reject these.</p>
-<h3>A duplicate rule in HCD's form</h3>
-<p>In the forms from 2021 onward (seven of the nine), the number of other density-bonus incentives column carries two limits on the same cells: 0 to 20, and then 0 to 100. Excel applies the first one, 0 to 20. I confirmed this by asking Excel itself which rule is active on those cells in Campbell's 2024 form. This is harmless for people typing into the form, but a program that reads both rules can pick the wrong one. The first version of my validator did, applying 0 to 100. It now applies the first rule, as Excel does. In the public CSV (<code>tablea2.csv</code>), one row has a value of 21, which Excel's rule would reject. That row is Larkspur, 2024.</p>
-<h3>What the check finds in the public CSV</h3>
-<p>I matched 2,733 rows in the original submissions one-to-one with the same projects in the public CSV. The match key is the jurisdiction and reporting year (both taken from the workbook’s file name), the parcel number, the tracking ID and the address. Each key must appear exactly once among the workbook rows and exactly once among the public CSV’s rows for that jurisdiction and year; a blank part of the key is allowed (2,716 of the 2,733 have every part). Whole-number cells in the workbook are written without “.0”, and case and surrounding spaces are ignored. The public CSV is read as plain text with no repair. That shows how HCD's export rewrites the form's values. Tenure R and O become “Renter” and “Owner” in every matched row (390 and 2,343). Dates match exactly, written as YYYY-MM-DD, in 3,367 of 3,369 matched dates; the other two are Ceres rows where the CSV has no entitlement date. Infill Y and N are copied as is (1,088 and 1,628), and a blank becomes “0” (17 of 17). The form's demolition columns (whether units were demolished or destroyed, and whether they were owner- or renter-occupied) are not carried: in all 47 matched rows where the form has an entry, the CSV shows “0”, so the check accepts either “0” or the form's own answers in those columns.</p>
-<p>Rows I rebuilt from the original submissions (see <a href="#workbooks">Recovery from original submissions</a>) keep the form's actual answers in these two columns. This mirrors what the data actually contains: the public export shows “0”, and the original submissions show the answers. The validator accepts both: “0” as the export's value and the form's own answers. These two columns describe the demolished units; the count of demolished units is a separate column and is not affected.</p>
-<p>The previous cleaned file also had nine Campbell rows from 2024 where a word from the housing-type or tenure lists sat in these columns, a column shift that its repair did not undo. The public CSV has none, so the previous cleaning produced those nine rows, not the export.</p>
-<p>I derived this translation by matching rows, not from documentation. HCD publishes a Table A2 data dictionary on data.ca.gov. <code>data-cleanup/dictionary_check.py</code> reports where an export and the validator disagree with it.</p>
-<p>Each row is checked against the rules of the form for its own reporting year. The repository has forms for 2019 through 2025, so the 84,099 rows from 2018 are not checked. The public CSV also has 224 rows with a blank or unreadable year, and the check (<code>data-cleanup/run_form_schema_p2.py</code>) refuses a file with such rows before it checks any value; on the public CSV it stops and names the first five (CSV rows 10332, 10333, 10820, 11607 and 11608).</p>
-<p>Two dates in the public CSV are implausible: a building permit issued in 2109 and an entitlement in 2819.</p>
+                removed[src] = RowDisposition(&quot;row_deduplicated&quot;, &quot;identical_row&quot;, survivor)</code></pre>
+</figure>
+<p>Some cases cannot be settled by these rules alone. For those, I had to review manually and compare with similar rows, as well as online research on permit records and real estate listings, to develop heuristics to disambiguate with a “high likelihood” (or really, just acceptable likelihood) of being correct. Each such case is an edge case: 1,754 of them, settled by the principles at the end of <a href="#rules">section 4</a> and applied by Rule 4. The script reads them from <code>data-cleanup/reference/edge_cases.json</code> and writes them out as <a href="data/edge_decision_matrix.csv">edge_decision_matrix.csv</a>, one row per record an edge case counts or leaves out, the edge case’s number repeating; each row gives the case’s category, the record, the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. While I decided to keep this as a CSV file, to stick to one format here and keep it readable in a spreadsheet, it’s easier to have the script run it using JSON, which can hold all of a case’s instances in one entry, while a CSV represents each instance as a separate row. Cases that Rule 9’s one-home-two-years branch settles on its own (7,849 stages, holding 20,413 homes, counted once in this export) are rule outcomes, not edge cases, and are not listed.</p>
 </section>
-<section id="recommendations"><h2>10. Recommendations</h2>
+<section id="rules" class="level2">
+<h2>4. Rules</h2>
+<p>This section states what the script does, in the order it does it. Each rule starts with its condition. What is nested beneath it is checked in the order the code checks it. Numbers in a rule’s list follow the code’s order, except in Rule 3, where 3.2, 3.1, 3.3 and 3.8 are worked out (in that order) before any pair is compared. Code comments cite a rule by its number; other labels in them (such as P2 to P8 for the pipeline’s stages) are internal. The script reads no online source; its only reviewed inputs are the files in <code>data-cleanup/reference/</code>. Edge cases are numbered in hexadecimal and rules in decimal.</p>
+<p>The rules run in this order. Rules 1 and 2 prepare the rows and dates, Rule 3 decides which records are one unit, Rule 4 reads the edge cases, Rules 5 to 7 remove copies and repeats, Rule 8 handles stages with no date, Rule 9 decides which year each stage counts in, Rule 10 keeps a project row and its unit rows from counting one event twice, and Rules 11 to 13 remove empty rows and write the files.</p>
+<section class="level3">
+<h3>Rule 1. Reporting year</h3>
+<!-- was R5; nested: none. The same row's stage-date window (2018–2025) is applied inside Rule 9 -->
+<p>A row whose reporting year is not a whole number from 2018 to 2025 is removed, and each of its stages that reports homes is logged as removed.</p>
+<ul>
+<li>The check reads only the row’s <code>YEAR</code>.</li>
+<li>A removed row takes no part in any later rule.</li>
+<li>On this export the check removed no rows: all 927,020 rows have a reporting year from 2018 to 2025. The only 2018–2025 limit that removes anything on this export is the one on a stage’s own date, in Rule 9.</li>
+</ul>
+<p>Evidence: the export’s reporting years run 2018 through 2025 and no others.</p>
+<p class="source">
+Code: <code>apply_stage_rules</code>, <code>materialize</code>, <code>VALID_YEARS</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 2. Impossible stage dates</h3>
+<!-- was Dates; nested: C6-24 -->
+<p>A stage date that the reviewed date file lists is read as the date the file gives for that cell, for the purpose of the year the stage counts in. The cell keeps the date as entered.</p>
+<ul>
+<li>The file names each cell by its jurisdiction, year, stage, entered date and identifying columns. On the repository’s export, an entry that matches no cell, or more than one, stops the script.</li>
+<li>The reviewed reading applies only to a cell with a positive count and a readable date.</li>
+<li>Wherever Rules 3 and 9 ask whether two rows’ stages have the same date, they compare the reviewed reading. Rules 7 and 10 use the date as entered.</li>
+<li>Each use is logged in <code>possible_typos.csv</code>, with the date as entered and the reading.</li>
+</ul>
+<p>Evidence: the file holds 22 readings, one for each stage date later than the export itself. 19 are read as the filing year; 3 are not. No rule rewrites a date.</p>
+<p class="source">
+Code: <code>load_date_corrections</code>, <code>match_corrections</code>, <code>interpret_dates</code>, <code>apply_stage_rules</code>, <code>build_cells</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 3. One unit or two</h3>
+<!-- was R2; nested: Addresses, C6-12, C6-19, APN, C6-10, R2a, C6-8, J3, S1-3, C6-2, C6-14, C6-13, C6-25, C6-26, C6-11, C6-16 -->
+<p>Two records of one jurisdiction and county are compared when they share a permit number, a project-name id or an address block. The comparison gives one of four results. The pair is one unit when the records are linked and nothing differs. It is near-unit when they are linked and differ only in housing category, tenure, permit number, parcel or unit suffix. A near-unit pair is two units when there is evidence of two. A pair that is not linked is unrelated. Rule 7 uses one-unit pairs, and Rule 9 uses one-unit pairs and near-unit pairs with no evidence of two.</p>
+<p>3.1. Before any pair is compared, the script finds the project numbers. A permit id that appears on two or more different street addresses in one filing of a jurisdiction is a project number in every filing of that jurisdiction. Two addresses that differ only in their street suffix and share a parcel count as one address. Ids that are equal in either form are one id, and only ids with the same letters-only prefix join. Ids read from <code>PROJECT_NAME</code> (3.8) are counted in the same census. A project number is not a permit number and is left out of every permit comparison.</p>
+<p>3.2. Before any pair is compared, the script finds the jurisdictions in which a letters-only code inside a hyphenated id is a record-type label. A letters-only word between two numbers (as in <code>PDS2020-RESPRI-000289</code>) is part of the permit number. It is dropped only where ids that differ in that code alone share a street address in the jurisdiction.</p>
+<p>3.3. A permit number is read from the tracking id. The field is split on <code>;</code>, <code>/</code>, <code>&amp;</code>, <code>:</code>, <code>|</code>, line breaks, <code>AND</code> and commas that are not thousands separators, and on spaces between two id-like words. In each part, letters-only words and a letters-only prefix are dropped, zeros that lead each run of digits are dropped, and a leading year of 2018–2025 (two or four digits) is written as four digits. A part is not a permit number if it is a missing token, a placeholder (<code>SFR</code>, <code>ADU</code>, <code>99999</code>, <code>0</code>), a unit designator with up to three digits (<code>Bldg 4</code>), a date, exponent text, or has no digit. A tracking id that is a date is missing.</p>
+<p>3.4. The two addresses are compared. Different street addresses are different units, whatever the permit numbers and parcels say. Addresses agree when the house number and street agree. A missing suffix or locality on one side still agrees, a unit designator on one side only agrees, and different designators agree on the street but not on the unit. - A notes cell that holds only a unit or building designator is read as that record’s designator when its address has none and the other record has one. - Records at different unit designators are two projects, and they join no cells. A range (<code>#101–312</code>), or a designator that is the other with the house number in front (<code>#A</code> and <code>#206A</code>), reads as if neither record had a designator.</p>
+<p>3.5. The parcels are compared. The <code>APN</code> and the <code>PRIOR_APN</code> of each record are its parcel values, read as digits with leading zeros ignored and a trailing <code>000</code> or <code>0000</code> tolerated. A blank, all-zero, placeholder or token value is missing. Parcels are equal when any value of one matches any of the other. Parcel agreement alone never links two records; it only counts as a difference or an agreement once they are linked by address or permit.</p>
+<p>3.6. The permit numbers are compared. They are equal when one number of one record equals a number of the other, different when none does, and missing when either record has none. - A letters-only prefix difference on the same number counts as formatting only when the two records have the same street address with a house number (or differ in a missing suffix or locality with the same direction) and the same valid parcel. Everywhere else a different prefix is a different series. - Two id sets that share a number, where each side also holds a number the other lacks, are different. This holds within one filing. Across filings it holds only when both records report one stage with different dates, or when some filing holds the differing numbers as separate records. - If the numbers are different, the records are in different filings, their addresses agree, they have the same housing category, they share a stage, every stage both report has the same date and count, and one number is one inserted, deleted or substituted character from the other, the numbers are read as equal. This does not apply if any filing holds both numbers, or holds at that address a third number one character from either. The difference is logged in <code>possible_typos.csv</code>. - If either record has no permit number, an id read from <code>PROJECT_NAME</code> (3.8) can make the numbers equal and never different.</p>
+<p>3.7. If the addresses differ only in the street suffix, the permit numbers are equal and the parcels are equal, the script reads one address with a suffix entry error and logs it. The misspelling <code>CICLE</code> is read as <code>CIRCLE</code> and logged.</p>
+<p>3.8. A word of a <code>PROJECT_NAME</code> with a letter and at least three digits is a permit id, unless it is digits followed by <code>SF</code>, <code>SQFT</code> or <code>SQ FT</code>, or the start of the record’s own street address. Words such as <code>R-2</code> and <code>MU-2</code>, and a project name that is blank or a missing token, are not ids and never link records.</p>
+<p>3.9. Two records are one house entered twice, and their permit numbers are not a difference, when all of these hold: the addresses agree with a house number and no differing unit designators; the housing category is the same; they share a stage event (the same stage with the same date and a count of 1 on both); and each has a permit number, leaving out project numbers, ids that are the record’s own street address and ids shaped like a parcel number. Then one of these holds. - One record’s numbers are all planning or zoning case formats of the jurisdiction (listed in <code>data-cleanup/reference/planning_prefixes.json</code>) and the other’s all building permit formats. The pair may not hold a stage that both report with different dates or counts, unless the two records share a completion event (the same completion date, count 1 on both). - The two records are in one filing, hold equal sets of permit numbers (every number of each is in the other), and do not hold a stage that both report with different dates or counts (again unless they share a completion event). Their notes and project names must not name different scopes (a JADU against an ADU, different square footage, an addition against new construction), their notes must not both be non-blank and different, and attached housing (<code>SFA</code>, <code>2 TO 4</code>, <code>5+</code>) must not be on different valid parcels. When one holds, every column of the two records that differs, present on both, is logged in <code>possible_typos.csv</code> as entered, in <code>YEAR</code>, <code>APN</code>, <code>PRIOR_APN</code>, <code>STREET_ADDRESS</code>, <code>JURS_TRACKING_ID</code>, <code>PROJECT_NAME</code>, <code>TENURE</code>, <code>NOTES</code> and the three stage dates.</p>
+<p>3.10. Evidence of two units, added in this order: the permit numbers are different; the two addresses are both intersections without a house number and their valid parcels differ; the records are in one filing (unless 3.9 applied).</p>
+<p>Evidence: reviewed examples. Chino 4841 Gettysburg Ave and 12683 Russell Ave share a parcel and the permit <code>B22-0591</code> but have different addresses, so they are two units. Pacifica <code>BP 49113-18</code> and <code>49113-18</code> at one address are one permit. Albany 1109 Evelyn (<code>20-056</code> and <code>20210215 A</code>) is one house with a planning case and a building permit. Oxnard 523 Devonshire Dr carries planning cases <code>23-131-44</code> and <code>23-131-45</code> on one permit and is two units. Indian Wells 46235 Amethyst Dr (<code>-604</code>, <code>-605</code>, <code>-606</code>) is three buildings, and its permit numbers stay different.</p>
+<p class="source">
+Code: <code>build_row_identity</code>, <code>relate</code>, <code>build_context</code>, <code>_record_type_codes</code>, <code>permit_key</code>, <code>_token_forms</code>, <code>permit_relation</code>, <code>_compare_addresses</code>, <code>_effective_addresses</code>, <code>parcel_relation</code>, <code>_permit_one_char_apart</code>, <code>_project_name_key</code>, <code>_entry_rule</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 4. Edge cases</h3>
+<!-- was S1-10; nested: S1-11, J2. Also stands in for the former pair verdicts, count-from and each-row entries, which no longer exist -->
+<p>A case in <code>edge_cases.json</code> that the rules above do not decide is settled by hand and decides its records’ stage cells. Each edge case has an id, a category (high-likelihood, research or as-reported), a decision, evidence, any source URLs and its records. A record names a row of the export by position, a stage, the count it publishes (0 means the stage is not counted) and the year it counts in. A running total also gives the count as filed and the income tiers it publishes (Rule 12).</p>
+<p>4.1. The file is checked when it is loaded. Every record must name a stage, a whole count of 0 or more, and, when counted, its year. A record with a filed count must publish a count above 0 and below the filed count, with its tiers. No record’s stage may appear in two edge cases. A failed check stops the script.</p>
+<p>4.2. The cases are applied to the records of each jurisdiction. A record whose row holds no cell at its stage stops the script, and so does a counted record whose entered count is not the count the case gives (the filed count for a running total).</p>
+<p>4.3. A record with a count above 0 is counted. - It is never removed as a repeat of an identical row (Rule 5), for any of its stages. - It is not merged by the one-date rule (Rule 7) with another such record. If only one of a pair is such a record, it survives the merge. - Its cell counts in its filing year if the cell is in-year and the case’s year is the filing year, and otherwise in the case’s year. This replaces what Rule 9 decided for the cell, and it is applied again after Rule 10. The case’s year is not checked against 2018–2025.</p>
+<p>4.4. A record with a count of 0 is not counted at that stage. If the case counts another record at that stage, the uncounted cell names it. If the two counts differ, the uncounted count is logged in <code>possible_typos.csv</code> as entered; if the two dates differ, the uncounted date is logged the same way.</p>
+<p>4.5. The script writes <code>edge_decision_matrix.csv</code> from the file (Rule 13).</p>
+<p>Evidence: each case’s records are rows of <code>edge_decision_matrix.csv</code> (one row per record, the case’s number repeating), with the case’s decision, its evidence and its source URL, and its principles are listed at the end of this section.</p>
+<p class="source">
+Code: <code>load_edge_cases</code>, <code>edge_case_counts</code>, <code>apply_stage_rules</code>, <code>apply_cell_decisions</code>, <code>resolve_rows</code>, <code>_one_date_merges</code>, <code>materialize</code>, <code>edge_matrix_rows</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 5. Identical rows</h3>
+<!-- was R3; nested: C6-3. R3's sentence on one-character date typos (D1t) is applied in Rule 7 -->
+<p>A row that equals another in every column except <code>LATITUDE</code>, <code>LONGITUDE</code>, <code>STD_ADDRESS</code> and <code>SCORE</code> is removed, and the first row in file order stays.</p>
+<ul>
+<li>A record that an edge case counts (Rule 4) is left out of the comparison.</li>
+<li>If the rows carry no permit number and no street address with a house number, none is removed, and each is flagged. The permit number here leaves out project numbers, and an id read from <code>PROJECT_NAME</code> counts as a permit number.</li>
+<li>The row that stays is the first in file order, unless a copy’s latitude and longitude, both present, repeat in a record of another filing that Rule 3 reads as the same unit; then that copy stays.</li>
+</ul>
+<p>Evidence: 2,916 rows removed and 2,794 flagged in this export.</p>
+<p class="source">
+Code: <code>resolve_rows</code>, <code>_exact_groups</code>, <code>IDENTITY_IGNORED_COLUMNS</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 6. A copy with one missing value</h3>
+<!-- was Copies; nested: C6-1 -->
+<p>A row that equals another in every column except the four geocoder columns, and one other column where it has no value, is removed. It merges into the first intact row in file order, and the missing field is logged in <code>possible_typos.csv</code>.</p>
+<ul>
+<li>A value is missing when it is blank or a missing token (<code>N/A</code>, <code>NA</code>, <code>NONE</code>, <code>NULL</code>, in any case or punctuation). A tracking id is also missing when it has no digit or is a placeholder (<code>SFR</code>, <code>ADU</code>, <code>99999</code>, <code>0</code>). An <code>APN</code> or <code>PRIOR_APN</code> is also missing when it has no digit other than 0 or is <code>9999999999</code>.</li>
+<li>A row with no permit number and no street address with a house number (Rule 5) is never removed as a copy.</li>
+<li>A row already removed, or one that is not intact, takes no part.</li>
+<li>One reviewed case is also a copy: the Hemet row for 5343 Amaryllis St. (project <code>B2404-095</code>) whose <code>APN</code> is <code>22197</code>, against the identical row with <code>460-410-004</code>. It is removed and logged. This test applies to the 69-column export and runs before Rule 5, on rows Rule 5 cannot reach because they differ in <code>APN</code>.</li>
+</ul>
+<p>Evidence: 53 rows removed: 47 with a missing field, 5 with a missing tracking id and 1 Hemet row.</p>
+<p class="source">
+Code: <code>resolve_rows</code>, <code>_hemet_copy_pairs</code>, <code>_missing_value</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 7. Rows of one filing that differ in a stage date</h3>
+<!-- was R4; nested: R-2, C6-9. R3's D1t sentence (one-character date typos) is applied here -->
+<p>Two rows of one filing that Rule 3 reads as one unit stay two entries, unless they differ in exactly one stage date and nothing else.</p>
+<ul>
+<li>The pair is a one-unit pair, with both rows still present, in the same reporting year, and not both counted by an edge case (Rule 4).</li>
+<li>Exactly one stage’s date differs, and every other column except the four geocoder columns is equal: counts, tracking id, notes and income tiers included. Both rows’ cells at that stage are dated.</li>
+<li>Neither row is flagged under Rule 5 or has no permit and no street address with a house number.</li>
+<li>No other filing holds the unit as two records, one per date.</li>
+<li>If all of these hold, one row is removed. The survivor is the copy with the date that another filing’s linked records agree with. Failing that it is the in-year date, then the first row in file order. A record an edge case counts survives if the other is not. The removal is logged as a one-date merge, or as a one-character typo when the two dates are the same length and differ in exactly one character.</li>
+<li>Rows that differ in a stage date and anything else, or in more than one stage date, stay as they are.</li>
+<li>Two rows of one filing with the same date at a stage and different counts there stay as they are: each is flagged, and at that stage Rule 9 does not treat them as one unit. A row an earlier merge removed is not flagged.</li>
+</ul>
+<p>Evidence: 401 rows merged, plus 102 where the two dates differ by one character.</p>
+<p class="source">
+Code: <code>resolve_rows</code>, <code>_one_date_merges</code>, <code>select_same_filing_survivor</code>, <code>_matched_later_filing_dates</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 8. A stage with no date</h3>
+<!-- was Undated; nested: none -->
+<p>A stage with a positive whole-number count and no readable date, on a row whose reporting year is a whole number, counts in the row’s reporting year, unless the same unit has a dated copy.</p>
+<ul>
+<li>If a record of the same unit in another filing has a dated cell at that stage with the same count, the undated cell is not counted. The copy it is deduplicated against is the in-year one if there is one, then the earliest filing, then the lowest row.</li>
+<li>Otherwise the cell counts in its filing year and is flagged.</li>
+<li>Either way, it is logged in <code>possible_typos.csv</code>. An undated cell takes no part in any other cell’s decision in Rule 9.</li>
+</ul>
+<p>Evidence: the cells in this export that fit are listed in the verification log.</p>
+<p class="source">
+Code: <code>build_cells</code>, <code>resolve_cells</code>, <code>materialize</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 9. The year a stage counts in</h3>
+<!-- was R1; nested: S1-7, S1-8, J1, S2-1, S1-9, C6-15, C6-22, C6-23, C6-6, C6-21, C6-18; also applies R5 (stage-date window), C6-11 (cell merge), C6-19 and C6-24 -->
+<p>A stage that reports homes counts in the year of its own date, not in the filing year when the two differ. It is decided per stage, never per row. The stage’s date column is its own: <code>ENT_APPROVE_DT1</code> for entitlement, <code>BP_ISSUE_DT1</code> for building permit and <code>CO_ISSUE_DT1</code> (the certificate of occupancy) for completion. Each cell is decided over its unit.</p>
+<p>9.1. The unit of a record at a stage. The unit is the records joined to it by one-unit verdicts (Rule 3), after 9.2 and 9.3, plus its direct near-unit neighbours that have no evidence of two. A record that holds no cell at that stage still joins the others through its links.</p>
+<p>9.2. A record linked as the same project to two groups of records that are two projects belongs to one of them. Two projects here are two-units, unrelated or different-designator pairs. The record, not each cell, belongs to exactly one, chosen by the first of these that names an owner: the partner sharing its permit number; the same unit designator; the most shared stage events (the same stage, date and count; a reviewed date reading from Rule 2 counts as the date); the same parcel; a one-unit link over a near-unit one; the same housing category; the earliest filing, then the lowest row. Its links to the other groups are dropped, and this repeats until nothing changes.</p>
+<p>9.3. No unit holds two projects. One-unit links are taken in the order permit number, unit designator, shared stage events, parcel, then the earliest filing, and a link that would join two groups holding a two-project pair is refused.</p>
+<p>9.4. A cell with a count above 1 and a cell with a count of 1 are not each other’s copies. Two rows of one filing kept apart by Rule 7 are not each other’s copies at that stage.</p>
+<p>9.5. A cell with no date is decided by Rule 8.</p>
+<p>9.6. A cell dated in its own filing year (an in-year cell) counts there. - If the unit holds the stage in-year in another filing with a different value, and that filing’s count is the same and its date falls in a different year, the home counts once. A permit or entitlement counts in the earlier date year and a completion in the later date year; the lower row breaks a tie. The other cell is not counted, and the kept cell is flagged; the other cell’s date is logged in <code>possible_typos.csv</code> if it differs. - If the counts differ, both in-year cells count, and each is flagged.</p>
+<p>9.7. A cell dated in another year, where the unit holds an in-year cell of another filing, is not counted. This holds whether the cell’s value equals the owner’s or differs from it. If the count differs from the owner’s, the cell’s count is logged in <code>possible_typos.csv</code> as entered.</p>
+<p>9.8. If no cell of the unit is in-year and the unit’s cells hold two or more different values, one copy counts. It is the earliest filing’s copy if its date year is in 2018–2025, else the latest filing’s copy. If neither year is in 2018–2025, nothing counts and the cells are blank. Within a filing the copy is the one that another filing’s value agrees with, else the first. The chosen cell counts in its date year, the others are not counted, and a differing count is logged.</p>
+<p>9.9. A cell whose date year is outside 2018–2025 is not counted, and the row keeps its other stages.</p>
+<p>9.10. If two or more off-year cells of the unit hold the same value, the earliest filing’s copy counts in its date year and the others are not counted. Two cells of one filing count as copies only if they share a non-blank <code>PROJECT_NAME</code> or both have a street address with a house number; a placeholder address (a house number made of 9s with five or more digits, or the street text <code>SEE DESCRIPTION</code>) never qualifies. Cells of rows flagged under Rule 5 or Rule 7 are not copies.</p>
+<p>9.11. If an off-year cell has an off-year near-unit copy of the same value in another filing, the earliest filing’s copy counts in its date year and the others are not counted.</p>
+<p>9.12. Any other cell counts in the year of its date.</p>
+<p>9.13. Where Rule 3.9 joined two records in one filing whose cells hold the same value, the later copy’s cell is not counted, but only while the earlier copy’s cell counts. A cell keeps every flag the earlier steps gave it.</p>
+<p>9.14. Edge cases (Rule 4) are applied after all this, and again after Rule 10.</p>
+<p>A stage counted in a year other than its filing year becomes its own row in the cleaned file (Rule 13).</p>
+<p>Evidence: in this export 36,391 stages are moved into rows of the year of their date, and 135,680 stage cells are not counted on their own row: 93,781 because another filing counts the same home’s stage, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date is outside 2018–2025, and 18,689 for the other reasons of 9.7 to 9.12 and Rules 4, 8 and 10. Reviewed example: Placentia 2234 California St (entitlement entered 2028-07-10, read as 2018-07-10) is one entitlement with the earlier filing’s copy.</p>
+<p class="source">
+Code: <code>resolve_cells</code> (<code>decide</code> inside it), <code>_triangle_dropped_links</code>, <code>_j1_choice</code>, <code>_same_filing_copies_qualify</code>, <code>apply_cell_decisions</code>, <code>build_cells</code>, <code>STAGES</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 10. Project rows and unit rows</h3>
+<!-- was R7; nested: C6-4, C6-5, C6-7, C6-20, and C6-14 (shared with Rule 3) -->
+<p>Where cells of two or more filings share a jurisdiction, county, stage and stage date as entered, and at least one of them has a count above 1 (a project row), the project row and the unit rows of the same project count once: the filing with the largest total counts and the others do not. Only cells that Rule 9 counted take part.</p>
+<ul>
+<li>Cells link when they share a project name (not blank or a missing token), a project number (with the same letters-only prefix, or one with none, or one containing the other, or differing by one letter), a permit id inside <code>PROJECT_NAME</code>, a parcel together with the same street name, or a house-number list or range on the same street.</li>
+<li>Only a group that spans at least two filings and holds a cell with a count above 1 is reconciled.</li>
+<li>A group holding two or more project rows is left alone. Then each unit row (count 1) of another filing that shares a permit number other than a project number, or the same unit designators, with exactly one of those project rows is reconciled with that project row. Project rows are never merged with each other.</li>
+<li>Each filing’s total is the sum of its cells’ counts. The filing with the largest total counts, and its cells are kept. Ties go to the filing with an in-year cell, then the earlier filing. Every cell of the other filings in the group is not counted.</li>
+<li>If a filing that is not kept has a project total smaller than the number of unit rows in the kept filing, the kept filing’s cells are flagged and both sets of income tiers are noted in the verification log.</li>
+</ul>
+<p>Evidence: reviewed examples. Yuba 2557 River Oaks Blvd repeats four building permits of a five-building, 48-residence project as single homes in 2025, and the project row counts. Chino <code>B22-0591</code> has two rows of count 1, which are two units and not a project and its units.</p>
+<p class="source">
+Code: <code>resolve_granularity</code>, <code>_granularity_components</code>, <code>_link_house_numbers</code>, <code>_prefix_compatible</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 11. A row with no counted stage</h3>
+<!-- was J4; nested: none -->
+<p>A row that has no counted stage after Rules 5 to 10 is removed, even when it carries a demolition count.</p>
+<ul>
+<li>A row with no stage count above 0 is removed.</li>
+<li>A row kept for one stage has its other uncounted stages blanked (Rule 13).</li>
+<li>The demolition columns of a removed row are not written anywhere.</li>
+</ul>
+<p>Evidence: 38,141 rows removed in this export.</p>
+<p class="source">
+Code: <code>materialize</code>, <code>_materialize_rows</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 12. Running totals</h3>
+<!-- was S4-1; nested: S1-5 -->
+<p>Where an edge-case record carries a filed count and tiers, the cleaned file holds the record’s published count and tiers in the ordinary count and tier columns. The count as filed goes in the stage’s <code>_FILED</code> column, and the edge case’s id in <code>CASE_ID</code>.</p>
+<ul>
+<li>The record’s entered count must equal its filed count, and its published count must be above 0 and below it (Rule 4).</li>
+<li>The record must be in the cleaned file at that stage, kept or moved by Rule 9, or the script stops.</li>
+<li>Each tier the record names is written as a whole number; a tier it does not name stays as filed.</li>
+<li>One case id is written as text; several are written as a JSON array, sorted.</li>
+<li>The script writes the numbers the edge case gives. It does not compute the difference between a later and an earlier report, and it does not check whether a tier would go negative. A record whose note begins “left as filed” is counted in a <code>running_total_left_as_filed</code> row of <code>cleaning_summary.csv</code>, one per year and stage.</li>
+</ul>
+<p>Evidence: the worked case is Roseville, Fiddyment Ranch Apartments, 2700 N Hayden Pkwy (edge case 51B). Buildings 2 and 3 are reported completed in 2024 (30 homes each) and again in a 2025 row of 330 homes, so the 2025 row publishes 270.</p>
+<p class="source">
+Code: <code>edge_case_counts</code>, <code>materialize</code>, <code>edge_case_summary</code>, <code>PROVENANCE_COLUMNS</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Rule 13. What is written</h3>
+<!-- was Output; nested: Entries, C6-17 -->
+<p>The script writes <code>tablea2_cleaned_parsefilter_repair.csv</code>, <code>possible_typos.csv</code>, <code>cleaning_summary.csv</code> and <code>edge_decision_matrix.csv</code>.</p>
+<ul>
+<li>The cleaned file has the export’s columns in the export’s order, then <code>NO_ENTITLEMENTS_FILED</code>, <code>NO_BUILDING_PERMITS_FILED</code>, <code>NO_OTHER_FORMS_OF_READINESS_FILED</code> and <code>CASE_ID</code>. It holds every kept row, and one more row for each stage that Rule 9 moved.</li>
+<li>A moved stage’s row copies the source row’s cells. Its <code>YEAR</code> is the year of the stage’s date, its demolition columns (<code>DEM_DES_UNITS</code>, <code>DEM_OR_DES_UNITS</code>, <code>DEM_DES_UNITS_OWN_RENT</code>) are 0, and its other stages are blanked.</li>
+<li>A stage that is not counted on a row has its date, count and income tiers blanked there. On a kept row, an income tier that holds a nonzero value on a stage whose count is missing or not above 0 is also blanked.</li>
+<li>The export’s <code>NULL</code> marker is written as an empty cell.</li>
+<li>No other value is changed, except the running totals of Rule 12.</li>
+<li><code>possible_typos.csv</code> logs, as entered, each date reading, each exponent-notation parcel, each street suffix entry error, each one-character permit difference, each missing field of a copy, each conflict between merged records, each differing count of a cell not counted because another copy of its home counts (Rule 9 and edge cases), each differing date of a copy counted once (9.6 and edge cases), and each undated count.</li>
+<li><code>cleaning_summary.csv</code> counts every change by action, rule, year and stage, the dictionary violations of the export and of the cleaned file, and the running totals left as filed (Rule 12).</li>
+<li><code>edge_decision_matrix.csv</code> has one row per record of <code>edge_cases.json</code>, with the edge case’s id repeating on each of its records, its old ids, category, the record’s identifying columns, stage, count, year, filed count, note, and the case’s decision, evidence and URL.</li>
+<li>A cell keeps every flag the rules give it. Flags appear in the verification log and in the summary’s counts.</li>
+<li>With <code>--verify-log</code> the script writes every change to the verification log, and with <code>--dump-prefilter</code> it writes the loaded export with each row’s position. With <code>--edge-cases</code> it reads another edge-case file.</li>
+</ul>
+<p>Evidence: 921,798 rows in the cleaned file and 17,594 logged values.</p>
+<p class="source">
+Code: <code>materialize</code>, <code>_materialize_rows</code>, <code>write_outputs</code>, <code>summarize_changes</code>, <code>check_dictionary</code>, <code>edge_matrix_rows</code>, <code>edge_case_summary</code>, <code>main</code>.
+</p>
+</section>
+<section class="level3">
+<h3>Principles for settling edge cases</h3>
+<!-- was S1-1, S1-2, S1-4, S1-6, S2-2, S2-3, S2-4, S2-5 -->
+<p>The rules above are what the script does. Where the rows do not decide a case, it was settled by hand, by high likelihood from the record’s other columns and from research, and the decision is an edge case in <code>edge_decision_matrix.csv</code>. Some decisions cite these principles by number.</p>
+<ol type="1">
+<li>Evidence only: a case is settled by its own column values or by online research; no numeric cutoff decides a case (a definition, such as how many digits a unit label has, is not a cutoff).</li>
+<li>Compare every column of the rows, not dates alone.</li>
+<li>A demolition and its replacement are not duplicates.</li>
+<li>Every case is settled; where the rows do not settle it, research comes before a reading of the rows.</li>
+<li>Different legitimate permit numbers are two homes; the same number, or no number at the same address and parcel, is one home.</li>
+<li>One address is one house, unless the permit numbers differ (a replacement, where both count); one completion per address, in the certificate-of-occupancy year where the rows show it, else the later year.</li>
+<li>One permit number is one permit with one issue date; different unit labels are different units.</li>
+<li>Every pair merged as one home is read once in every source column.</li>
+</ol>
+</section>
+</section>
+<section id="outputs" class="level2">
+<h2>5. Output files</h2>
+<p>After running all of this, the script produces four files in the repository root:</p>
+<ul>
+<li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 921,798 rows. Its columns are the export’s, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision’s case ID.</li>
+<li><code>possible_typos.csv</code>: 17,594 values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.</li>
+<li><code>cleaning_summary.csv</code>: the count of every change by action, rule, year and stage, and the data-dictionary violations of the export and of the cleaned file.</li>
+<li><code>edge_decision_matrix.csv</code>: the edge cases, one row per record (Rule 4); the copy in <code>docs/data/</code> is the published one.</li>
+</ul>
+<p>With <code>--verify-log</code>, the script also writes the per-change verification log.</p>
+<section class="level3">
+<h3>What this script can and cannot fix</h3>
+<p>I was reluctant to produce a script that inserted any information that was not already in the original Table A2 CSV, so some data is necessarily lost.</p>
+<ul>
+<li><strong>Entered values are not corrected.</strong> The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage’s cells there; where a reviewed decision replaces a count, the filed count stays in its own column. It logs 17,594 possible entry errors in <code>possible_typos.csv</code>. For 22 stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing’s copy counts, or the read year is outside 2018–2025).</li>
+<li><strong>Stages outside 2018–2025 are not counted.</strong> 14,443 stage cells carry a date outside the reporting window and no copy inside it.</li>
+<li><strong>Dictionary violations stay.</strong> The cleaned file keeps every value that breaks HCD’s data dictionary as entered; section 6 counts them.</li>
+<li><strong>Implausible dates.</strong> Five stage dates in the export are far in the future: building permits issued in 2109 and 2048, an entitlement in 2819, and two dates in 2035. The script reads each as an entry error and counts it under a reviewed reading: 2819 as 2019, 2109 as 2019, 2048 as 2018, and both 2035 dates as 2025.</li>
+</ul>
+</section>
+</section>
+<section id="diagnostics" class="level2">
+<h2>6. Diagnostic statistics</h2>
+<p>As far as I can tell, this extra layer of complexity marginally improved data quality over the originally recommended method. The original date filter method involved checking the first parseable date in permit, entitlement and completion order against the reporting year, excluding rows with no parseable date. On this export it excludes 99,398 of 927,020 rows (10.7223%). The script removes 41,613 rows (4.4889%): 38,141 with no stage left to count after the date rules and 3,472 duplicates. Where a stage is dated in another year, it counts the stage in the year of its date instead of dropping its row (36,391 stages moved into rows of their own year).</p>
+<figure class="date-filter-chart" aria-label="Rows kept and excluded, original method and this script">
+<div class="date-filter-row">
+<div class="date-filter-label">
+<strong>HCD’s original date filter method</strong><span>927,020 rows</span>
+</div>
+<div class="date-filter-track" role="img" aria-label="HCD’s original date filter method: 827,622 rows kept (89.2777%); 99,398 rows excluded (10.7223%)">
+<span class="date-filter-segment date-filter-mint" style="width:89.27768548682876%"></span><span class="date-filter-segment date-filter-orange" style="width:10.722314513171236%"></span>
+</div>
+<div class="date-filter-axis" aria-hidden="true">
+<span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+</div>
+<p class="date-filter-summary">
+<span class="mint-count">827,622 rows kept (89.2777%)</span> · <span class="orange-count">99,398 rows excluded (10.7223%)</span>
+</p>
+</div>
+<div class="date-filter-row">
+<div class="date-filter-label">
+<strong>This script</strong><span>927,020 rows</span>
+</div>
+<div class="date-filter-track" role="img" aria-label="This script: 885,407 rows kept (95.5111%); 41,613 rows removed (4.4889%)">
+<span class="date-filter-segment date-filter-mint" style="width:95.51110008414058%"></span><span class="date-filter-segment date-filter-orange" style="width:4.48889991585942%"></span>
+</div>
+<div class="date-filter-axis" aria-hidden="true">
+<span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+</div>
+<p class="date-filter-summary">
+<span class="mint-count">885,407 rows kept (95.5111%)</span> · <span class="orange-count">41,613 rows removed (4.4889%)</span>
+</p>
+</div>
+<div class="date-filter-key">
+<span style="--swatch:var(--mint)">Rows kept</span><span style="--swatch:#d39152">Rows excluded or removed</span>
+</div>
+</figure>
+<section id="verification" class="level3">
+<h3>Checking against HCD’s data dictionary</h3>
+<p>HCD publishes a <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">Table A2 data dictionary</a> that lists each field’s type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into one <a href="https://pandera.readthedocs.io/">Pandera</a> schema per reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score’s range, and the allowed values of eight categories. It checks the export as loaded and the cleaned rows, counts the violations by year, column and check in <code>cleaning_summary.csv</code>, and changes no value.</p>
+<p>The export has 3,184 cells that break the dictionary, and the cleaned file 3,543:</p>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>
+Column: check
+</th>
+<th>
+Export
+</th>
+<th>
+Cleaned file
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>DENSITY_BONUS_RECEIVE_REDUCTION: dictionary category</code>
+</td>
+<td>
+1,915
+</td>
+<td>
+1,992
+</td>
+</tr>
+<tr>
+<td>
+<code>DEM_OR_DES_UNITS: dictionary category</code>
+</td>
+<td>
+516
+</td>
+<td>
+516
+</td>
+</tr>
+<tr>
+<td>
+<code>TERM_AFF_DR: dictionary integer</code>
+</td>
+<td>
+435
+</td>
+<td>
+434
+</td>
+</tr>
+<tr>
+<td>
+<code>DENSITY_BONUS_INCENTIVES: dictionary category atoms</code>
+</td>
+<td>
+318
+</td>
+<td>
+320
+</td>
+</tr>
+<tr>
+<td>
+<code>HISTORIC_SITES: dictionary category</code>
+</td>
+<td>
+0
+</td>
+<td>
+281
+</td>
+</tr>
+<tr>
+<td>
+<strong>Total</strong>
+</td>
+<td>
+<strong>3,184</strong>
+</td>
+<td>
+<strong>3,543</strong>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The cleaned file has more because of how the script counts stages. When it moves a stage into a row of its own year, the new row copies the source row’s other cells, violations included. And HCD’s export writes a blank historic-sites answer as <code>0</code> for 2018–2024 only, so the 281 rows the script moves into 2025 that carry that <code>0</code> break the 2025 rule.</p>
+<p class="source">
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3706-L3771">Dictionary check ↗</a>
+</p>
+</section>
+</section>
+<section id="history" class="level2">
+<h2>7. Where the export’s errors came from</h2>
+<p>The name of the CSV format stands for “comma-separated values” which is self-explanatory. The standard CSV convention for preserving commas within a field (in other words, avoiding the separation that would otherwise occur) is to enclose the entry in double quotes, like this: <code>"1234 Main St, City, CA"</code>. The commas remain within the address field.</p>
+<p>Without those double quotes, each comma moves the following characters to a new column, resulting in <code>1234 Main St | City | CA</code>. A double quote inside a quoted CSV field is represented by two consecutive double quotes.</p>
+<p>Other formats use different escaping rules. JavaScript Object Notation (JSON) encloses strings in double quotes, so it uses <code>\"</code> to represent a quote inside the string. MySQL string literals can also use backslash escapes, unless <code>NO_BACKSLASH_ESCAPES</code> is enabled. A backslash does not replace the opening quote in either case.</p>
+<p>In the public APR export I started with (52 columns, 2018–2024), backslashes and double quotes occurred in inconsistent sequences, including <code>\"</code> and longer runs of both characters. These sequences suggest repeated and/or inconsistent escaping. Before that file would parse, my script had to rewrite 135 corrupted opening quotes, 89 closing quotes and 72 line endings; 89 records were cut short, and 80 reporting years sat in the demolition-count field (Hesperia 33, Campbell 32, Colfax 9 and Ceres 6), which is how I first noticed.</p>
+<figure class="workbook-example">
+<img src="assets/hesperia2023-AN27.png" width="605" height="145" loading="lazy" alt="Nine cells from Hesperia’s original 2023 APR workbook. The middle cell, AN27, reads Used HCD Affordability Calculator to determine affordability level and ends with a stray double quote.">
+<figcaption>
+Hesperia2023.xlsm, Table A2, AM26:AO28. Cell AN27 ends with a stray double quote.
+</figcaption>
+</figure>
+<p class="source">
+Quoting references: <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">CSV conventions (RFC 4180)</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-7">JSON strings (RFC 8259)</a> · <a href="https://dev.mysql.com/doc/refman/8.0/en/string-literals.html">MySQL string literals</a>.
+</p>
+<p>To repair the cut-short records, I requested the original submissions for the affected jurisdictions from HCD’s APR team, who sent nine <code>.xlsm</code> workbooks. Comparing them with the export showed where the export lost data: 58 workbook rows had no record in the public CSV at all, 44 of them in Campbell’s 2024 report. The workbook repair led to recommendations I made to HCD, which it implemented in the 2025 data round.</p>
+<p>The current export, which adds 2025, the acutely-low and extremely-low income tier columns, <code>HISTORIC_SITES</code> and four geocoder columns, parses as written. None of the quote repairs, rebuilt records or workbook lookups is needed, no reporting year sits in the demolition field, and all 58 workbook rows are present. So the script no longer repairs anything: it checks the file’s structure and stops if a future export breaks it again.</p>
+<section class="level3">
+<h3>A duplicate rule in HCD’s form</h3>
+<p>Reading the workbooks HCD sent, I also found a duplicate rule in HCD’s form. In the forms from 2021 onward (seven of the nine), the number of other density-bonus incentives column carries two limits on the same cells: 0 to 20, and then 0 to 100. Excel applies the first one, 0 to 20. I confirmed this by checking in Excel itself to see which rule is active on those cells in Campbell’s 2024 form. This is harmless for people typing into the form, but a program that reads both rules can pick the wrong one. In the current export, one row has a value of 21, which Excel’s rule would reject. That row is Larkspur, 2024.</p>
+<p>Naturally, the popular Large Language Models Opus 5 and GLM 5.3 were tremendously helpful in unpacking the structure of the Excel workbooks and writing code around that structure. Because GLM 5.3 did most of the heavy lifting and is the lower-effort model of the two, I am optimistic that this sort of data troubleshooting will not be especially compute-intensive in the future.</p>
+</section>
+</section>
+<section id="recommendations" class="level2">
+<h2>8. Recommendations</h2>
+<section class="level3">
 <h3>Recommendation 1: Standardize validation when reports are completed and submitted</h3>
 <p>Practically speaking, no state agency can fully guarantee that self-reported data from local jurisdictions is entirely accurate without directly monitoring local reporting operations. HCD acknowledges this limitation on its <a href="https://data.ca.gov/@california-department-of-housing-and-community-development/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">APR dataset page</a>, stating that the agency “does not independently verify information reported by local jurisdictions in their APR form.”</p>
 <p>Data validation can prevent entries that fail a field’s requirements from entering the data pipeline. Those requirements include the type of value, its range and its relationship to other fields. A ZIP code entered as a price and a year entered as a demolition count are both numeric, but neither belongs in that field. Validation reduces data-cleaning overhead and makes later accuracy checks more practical.</p>
 <p>Client-side validation checks data at the point of user input. Server-side validation checks submissions when HCD receives them. The first helps local staff correct entries while completing a report; the second applies the same requirements to the submitted file, including files whose local checks have been changed or bypassed.</p>
 <p>One example where this could help is the non-deed-restricted, or NDR, category for housing affordable to moderate-income households or below. HCD instructs jurisdictions reporting these homes to explain how affordability was determined in Field 18, “Housing without Financial Assistance or Deed Restrictions.” Its February 2026 APR webinar gives this example:</p>
-<figure class="recommendation-example"><img src="assets/apr-field18-example.png" width="440" height="872" loading="lazy" alt="HCD Field 18 example: affordability determined using the HCD Affordability Calculator and a permitting survey, describing a 700-square-foot studio with approximately $1,001–$1,500 monthly rent."><figcaption>California HCD, <a href="https://ies-apa.org/wp-content/uploads/Feb-2026-LNL-APRs-3.pdf#page=16">HCD APR Webinar, February 2026, slide 16</a>.</figcaption></figure>
+<figure class="recommendation-example">
+<img src="assets/apr-field18-example.png" width="440" height="872" loading="lazy" alt="HCD Field 18 example: affordability determined using the HCD Affordability Calculator and a permitting survey, describing a 700-square-foot studio with approximately $1,001–$1,500 monthly rent.">
+<figcaption>
+California HCD, <a href="https://ies-apa.org/wp-content/uploads/Feb-2026-LNL-APRs-3.pdf#page=16">HCD APR Webinar, February 2026, slide 16</a>.
+</figcaption>
+</figure>
 <p>The example puts square footage, a range of dollar amounts and the method used to establish affordability in the same cell. The webinar identifies four sources for Field 18:</p>
-<ol class="recommendation-list"><li>Listed rent or sales price.</li><li>Estimated rent or sales price reported by the developer.</li><li>Estimated rent or sales price based on listed prices of comparable homes.</li><li>A regional study of affordability by housing type published within the past two years, such as an ADU study.</li></ol>
+<ol class="recommendation-list">
+<li>
+Listed rent or sales price.
+</li>
+<li>
+Estimated rent or sales price reported by the developer.
+</li>
+<li>
+Estimated rent or sales price based on listed prices of comparable homes.
+</li>
+<li>
+A regional study of affordability by housing type published within the past two years, such as an ADU study.
+</li>
+</ol>
 <p>If none of these sources exists, HCD directs jurisdictions to report the homes as above moderate income.</p>
 <p>Checking whether a free-text entry supplies this information requires reading individual project descriptions. For future APR reports, separate numeric fields could collect the price or the lower and upper bounds of a price range, with a selection for monthly rent or sales price. Floor area could have its own field. A drop-down menu could identify the affordability method, accompanied by a source citation and date. HCD could then check whether the required information is present and consistently formatted across jurisdictions.</p>
 <p>Standardized entries would also make comparisons with publicly available price data more practical. For example, unusually high or low rent estimates could be flagged for follow-up against comparable homes in the same jurisdiction, accounting for housing type, size and year. Flagged estimates would need review against the cited evidence.</p>
 <p>Validation depends on the field: calendar dates, whole numbers of homes, percentages, street addresses and prescribed categories each need different checks. HCD’s Excel forms already include validation and protection controls, but these controls need to be applied consistently across fields and submissions.</p>
 <p>If a category of data is worth tracking, it is worth further standardizing the reporting format for it.</p>
+</section>
+<section class="level3">
 <h3>Recommendation 2: Use server-side validation to process APR submissions</h3>
-<p>Validation should continue through the agency’s internal processing and publication of statewide data. The inconsistent escape-character sequences described above can disrupt column parsing even when a submission was valid in its original spreadsheet.</p>
-<p>The public CSV alone cannot establish whether an error originated in a local submission or arose while HCD imported, combined or exported the data. Cells containing formulas or fixed labels can be protected from edits, and usually are, but <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation">client-side checks can be bypassed</a>. HCD should therefore repeat the validation checks <a href="https://formspree.io/blog/server-side-validation/">server-side</a> when it receives submissions.</p>
+<p>Validation should continue through the agency’s internal processing and publication of statewide data. The inconsistent escape-character sequences described in <a href="#history">section 7</a> disrupted column parsing even when a submission was valid in its original spreadsheet.</p>
+<p>The public CSV alone cannot establish whether an error originated in a local submission or arose while HCD imported, combined or exported the data; it took Hesperia’s original workbook to show that one began as a stray quote typed into a cell, which the conversion to CSV did not escape (<a href="#history">section 7</a>). Cells containing formulas or fixed labels can be protected from edits, and usually are, but <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation">client-side checks can be bypassed</a>. HCD should therefore repeat the validation checks <a href="https://formspree.io/blog/server-side-validation/">server-side</a> when it receives submissions.</p>
+</section>
+<section class="level3">
 <h3>Recommendation 3: Use formal verification to support data validation</h3>
-<p>The check described above works because HCD's forms already contain rules a computer can read. The next step is to use them everywhere. I recommend four things:</p>
-<ol class="recommendation-list"><li>Write each field's rules once, as a single machine-readable specification that the Excel form, HCD's intake checks and the public export all use.</li><li>Check that specification automatically for conflicts, like the duplicate 0–20 / 0–100 rule.</li><li>Publish the code translation between form values and export values.</li><li>Automatically verify each published release against the specification, including that every value lands in its intended column.</li></ol>
-<p>The form's own rule for demolitions only requires a whole number of zero or more, so a year like 2018 passes it. Catching values like that needs rules about how fields relate to each other (for example, demolished units compared with units in the project), which a formal specification can state and a computer can check.</p>
+<p>The dictionary check in section 6 works because HCD’s data dictionary already states rules a computer can read. The next step is to use them everywhere. I recommend four strategies:</p>
+<ol class="recommendation-list">
+<li>
+Write each field’s rules once, in a published machine-readable schema format such as <a href="https://specs.frictionlessdata.io/table-schema/">Frictionless Table Schema</a>, and use that one specification for the Excel form, HCD’s intake checks and the public export.
+</li>
+<li>
+Check that specification automatically for conflicts, like the duplicate 0–20 / 0–100 rule.
+</li>
+<li>
+Publish the code translation between form values and export values.
+</li>
+<li>
+Check each release against the specification before publishing it, including that every value lands in its intended column.
+</li>
+</ol>
+<p>The form’s own rule for demolitions only requires a whole number of zero or more, so a year like 2018 passes it. Catching values like that needs rules about how fields relate to each other (for example, demolished units compared with units in the project), which a formal specification can state and a computer can check.</p>
 <p>For rules that are pure logic or arithmetic, HCD could also adopt proof tools, which can guarantee a check is correct for every possible input.</p>
-</section><p id="thanks">A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis.</p></main><footer><a href="index.html">← Return to California housing maps</a></footer></div></body></html>
+<p id="thanks">
+A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis.
+</p>
+</section>
+</section>
+</main><footer><a href="index.html">← Return to California housing maps</a></footer></div></body></html>

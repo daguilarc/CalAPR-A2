@@ -1,9 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
-import tempfile
 import unittest
-from collections import Counter
 from unittest.mock import patch
 
 import pandas as pd
@@ -27,20 +25,6 @@ def record(address, *, county="Riverside", permit="", apn="", notes=""):
         "ENT_APPROVE_DT1": "2025-04-06", "NO_ENTITLEMENTS": "1",
         "CO_ISSUE_DT1": "", "NO_OTHER_FORMS_OF_READINESS": "",
     }
-
-
-def stage_case(a, b, stage, verdict):
-    _, date, count = engine.STAGES[stage]
-    entry = {"juris": a["JURIS_NAME"], "stage": stage, "verdict": verdict,
-             "reason": "Reviewed stage pair", "source": "row-rule fixture"}
-    for key, row in (("case", a), ("partner", b)):
-        entry[key] = {
-            "filing_year": row["YEAR"], "street_address": row["STREET_ADDRESS"], "apn": row["APN"],
-            "jurs_tracking_id": row["JURS_TRACKING_ID"], "project_name": row["PROJECT_NAME"],
-            "unit_cat": row["UNIT_CAT"], "tenure": row["TENURE"], "notes": row["NOTES"],
-            "stage_date": row[date], "stage_count": row[count],
-        }
-    return entry
 
 
 class P4IdentityTests(unittest.TestCase):
@@ -82,40 +66,13 @@ class P4IdentityTests(unittest.TestCase):
         self.assertEqual(evidence.groups, ((1,), (2,)))
         self.assertFalse(any(rel.verdict != "UNRELATED" for rel in evidence.relations.values()))
 
-    def test_case_verdict_keeps_its_stage_date_count_and_concat_directive(self):
-        """An explicit permit ruling can override different addresses for precisely one stage."""
-        records = [record("12 OAK AVE", notes="main unit"), record("94 CEDAR ST", notes="same project")]
-        case = stage_case(*records, "permit", "one_unit_concat_notes")
-        case["stage"] = "BP"
-        with tempfile.TemporaryDirectory() as directory:
-            case_path = Path(directory) / "cases.json"
-            case_path.write_text(json.dumps([case]), encoding="utf-8")
-            evidence = identity.build_row_identity(pd.DataFrame(records), case_path)
-            key = (1, 2, "permit")
-            self.assertEqual(evidence.case_verdicts, {key: "one_unit_concat_notes"})
-            self.assertEqual(set(evidence.stage_relations), {key})
-            self.assertEqual(evidence.stage_relations[key].verdict, "SAME")
-            self.assertEqual(evidence.relations[(1, 2)].verdict, "UNRELATED")
-            remapped = identity.build_row_identity(pd.DataFrame(records), case_path, source_positions=[4, 8])
-            self.assertEqual(remapped.case_verdicts, {(4, 8, "permit"): "one_unit_concat_notes"})
-            self.assertEqual(remapped.stage_relations[(4, 8, "permit")].verdict, "SAME")
-            self.assertEqual(remapped.relations[(4, 8)].verdict, "UNRELATED")
-            self.assertEqual(remapped.groups, ((4, 8),))
-            for field, value in (("BP_ISSUE_DT1", "2025-04-07"), ("NO_BUILDING_PERMITS", "2")):
-                with self.subTest(field=field):
-                    changed = [records[0], {**records[1], field: value}]
-                    evidence = identity.build_row_identity(pd.DataFrame(changed), case_path)
-                    self.assertEqual(evidence.case_verdicts, {})
-                    self.assertEqual(evidence.stage_relations, {})
-                    self.assertEqual(evidence.groups, ((1,), (2,)))
 
-
-def resolve(rows, *, case_path=None, source_positions=None):
+def resolve(rows, *, source_positions=None):
     frame = pd.DataFrame(rows)
     cells = engine.build_cells(frame)
     if source_positions is not None:
         cells["src"] = cells["src"].map(dict(enumerate(source_positions, 1)))
-    evidence = engine.build_row_identity(frame, case_path, source_positions=source_positions)
+    evidence = engine.build_row_identity(frame, source_positions=source_positions)
     return engine.resolve_rows(frame, cells, evidence, source_positions=source_positions), cells
 
 
@@ -132,7 +89,7 @@ def counted_units(cells, result, stage, filing=None):
 
 
 class C6CopiesTests(unittest.TestCase):
-    """C6-1 (2026-11-29): a row identical to another except one blank column is a copy, whatever the column."""
+    """rule 6 (2026-11-29): a row identical to another except one blank column is a copy, whatever the column."""
     BLANK_COLUMNS = ("NOTES", "PRIOR_APN", "PROJECT_NAME", "FIN_ASSIST_NAME", "JURS_TRACKING_ID")
 
     def test_c6_1_one_blank_column_is_a_copy_in_any_column(self):
@@ -239,13 +196,6 @@ class P5RowTests(unittest.TestCase):
         self.assertEqual(changes(result, "row_deduplicated")[1].related_src, 2)
         self.assertEqual(counted_units(cells, result, "permit", 2025), 1)
 
-        ruling = stage_case(first, second, "permit", "two_units")
-        with tempfile.TemporaryDirectory() as directory:
-            case_path = Path(directory) / "cases.json"
-            case_path.write_text(json.dumps([ruling]), encoding="utf-8")
-            result, cells = resolve([first, second], case_path=case_path)
-        self.assertEqual(counted_units(cells, result, "permit"), 2)
-
     def test_t3_5_two_changed_stage_dates_keep_both_rows(self):
         first = record("12 MAIN ST", permit="X-100")
         second = {**first, "ENT_APPROVE_DT1": "2025-04-07", "BP_ISSUE_DT1": "2025-08-19"}
@@ -317,18 +267,6 @@ class P5RowTests(unittest.TestCase):
         self.assertEqual(counted_units(cells, result, "permit"), 4)
         self.assertEqual({src: verdict.rule for src, verdict in changes(result, "record_flagged").items()},
                          dict.fromkeys((1, 2), "same_filing_count_differs"))
-
-    def test_t3_10_real_notes_decisions_are_exactly_scoped_to_the_filed_stage(self):
-        cohorts = Counter()
-        for case in self.cases["notes"]:
-            with self.subTest(source=case["source"]):
-                result, _ = resolve(case["rows"])
-                expected = {(1, 2, stage): decision for stage, decision in case["expected"].items()}
-                self.assertEqual(result.notes_dispositions, expected)
-                self.assertEqual(changes(result, "row_deduplicated"), {})
-                cohorts[(case["cohort"], "one_unit_concat_notes" in result.notes_dispositions.values())] += 1
-        self.assertEqual(cohorts, {("samefile", True): 6, ("samefile", False): 50,
-                                  ("collision", True): 3, ("collision", False): 22})
 
 
 if __name__ == "__main__":

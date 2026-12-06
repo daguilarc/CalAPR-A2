@@ -1,14 +1,13 @@
 #!/bin/bash
 # run_t.sh RUN_DIR  -- run from the repo root.
-# Checks (T): the unittest suite fails on exactly the same tests as the baseline.
-# T passes (T_PASS, exit 0) only when RUN_DIR/failing_ids.txt (sorted ERROR:/FAIL: lines of
-#   t.err) has no diff against ${T_BASELINE} AND t.err contains a line starting "Ran "
-#   (the suite actually ran). Otherwise T_FAIL, exit 1. Exit 2 if RUN_DIR already exists.
-#   The suite's summary counts (ran/failures/errors/skipped/expected_failures/unexpected_successes,
-#   from the "Ran N tests" line and the final OK/FAILED line of t.err) are written to
-#   RUN_DIR/summary.txt and must also have no diff against
-#   ${T_SUMMARY_BASELINE:-$(dirname "$T_BASELINE_PATH")/summary.txt}.
-# Env: T_BASELINE, T_SUMMARY_BASELINE.
+# Checks (T): the unittest suite runs and passes. T passes (T_PASS, exit 0) only when unittest exits 0 (no failure,
+#   error or unexpected success, and at least one test ran), its summary counts failures=0 and errors=0, no test is
+#   skipped, and every tests/test*.py file ran at least one test (a file
+#   discovery missed, or one with no TestCase, fails T). Otherwise T_FAIL, exit 1.
+#   Exit 2 if RUN_DIR already exists. The six summary counts are written to RUN_DIR/summary.txt.
+#   (Until 2026-12-05 T passed when the suite failed on the same tests as a baseline; its last baseline held 60
+#   failing tests.) The suite runs under python3 -E -P, not -I: on this machine pandera's typing_extensions is in the
+#   user site, which -I hides; -E -P still keeps environment variables and the working directory off the path.
 # summarize T_ERR: print the six counts, fixed order, key=value; a count absent from the line is 0.
 #SUMMARY_FN_BEGIN
 summarize() {
@@ -32,12 +31,11 @@ summarize() {
 run=$1
 if [ -z "$run" ]; then echo "usage: tools/run_t.sh RUN_DIR" >&2; exit 2; fi
 if [ -e "$run" ]; then echo "ERROR: $run already exists" >&2; exit 2; fi
-baseline=${T_BASELINE:-archive/evidence-2026-12-04-columnar/baseline/T4/failing_ids.txt}
-summary_baseline=${T_SUMMARY_BASELINE:-$(dirname "$baseline")/summary.txt}
 mkdir -p "$run" || exit 2
 shasum -a 256 data-cleanup/tablea2_parsefilter_repair.py > "$run/script_sha.txt"
-tools/guard.sh "$run/t.out" "$run/t.err" python3 -I -m unittest discover -s tests
-echo "exit=$?" > "$run/t_exit.txt"
+tools/guard.sh "$run/t.out" "$run/t.err" python3 -E -P -m unittest discover -v -s tests
+status=$?
+echo "exit=$status" > "$run/t_exit.txt"
 /usr/bin/grep -E '^(ERROR|FAIL):' "$run/t.err" | sort > "$run/failing_ids.txt"
 
 if ! /usr/bin/grep -q '^Ran ' "$run/t.err"; then
@@ -46,12 +44,18 @@ if ! /usr/bin/grep -q '^Ran ' "$run/t.err"; then
   exit 1
 fi
 summarize "$run/t.err" > "$run/summary.txt"
-ok=1
-diff "$baseline" "$run/failing_ids.txt" || ok=0
-diff "$summary_baseline" "$run/summary.txt" || ok=0
-if [ "$ok" = 1 ]; then
+/usr/bin/grep -E " \.\.\. skipped " "$run/t.err" > "$run/unexpected_skips.txt"
+# a verbose result line starts "test_name (module.Class.test_name)"; with a docstring its outcome is on the next line
+/usr/bin/sed -nE 's/^[A-Za-z0-9_]+ \(([A-Za-z0-9_]+)\.[A-Za-z0-9_.]+\)( |$).*/\1/p' "$run/t.err" | sort -u > "$run/modules_ran.txt"
+ls tests/test*.py | /usr/bin/sed -E 's#^tests/(.*)\.py$#\1#' | sort | comm -23 - "$run/modules_ran.txt" > "$run/modules_not_run.txt"
+if [ "$status" -eq 0 ] && /usr/bin/grep -qx 'failures=0' "$run/summary.txt" && /usr/bin/grep -qx 'errors=0' "$run/summary.txt" \
+   && ! /usr/bin/grep -qx 'ran=0' "$run/summary.txt" && [ ! -s "$run/unexpected_skips.txt" ] \
+   && [ ! -s "$run/modules_not_run.txt" ]; then
   echo T_PASS
   exit 0
 fi
+cat "$run/failing_ids.txt" "$run/unexpected_skips.txt"
+sed 's/^/no test ran from tests\//' "$run/modules_not_run.txt"
+echo "unittest exit=$status"
 echo T_FAIL
 exit 1

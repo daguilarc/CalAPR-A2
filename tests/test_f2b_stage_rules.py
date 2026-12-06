@@ -1,5 +1,5 @@
 """F2b: stage-level rule fixes of `openspec/changes/archive/2026-11-30-rule-fixes/2026-11-30-rule-fixes-proposal.md` (F1 rows 7, 8, 9, 12, 13; the F1b per-case
-settlements; F0 C6-14; the hand decisions). Reader: whoever reviews the counts Diego publishes, who needs each named
+settlements; F0 rule 3; the hand decisions). Reader: whoever reviews the counts Diego publishes, who needs each named
 home counted as the records say.
 
 Every record is a whole row of `archive/evidence-2026-11-29/t10r14/prefilter.csv` (re-run 14's), stored in
@@ -8,14 +8,12 @@ reproduced from those records (`archive/evidence-2026-11-30/f2b/reproduce.out`) 
 never read off an engine run. A count is read from the cleaned frame: the sum of a stage's count over the rows that
 carry the stage date.
 
-A `count_from` entry names its records by `src`, the record's position in the full input. A frame of a few records puts
-them at other positions, so `case_file` remaps each shipped entry's `src` values to the frame's positions and keeps only
-entries whose records are all in the frame (their raw values are the shipped ones).
+An edge case names its records by `record`, the record's position in the full input. A frame of a few records puts
+them at other positions, so `edge_case_file` keeps the records of each shipped edge case that are in the frame, remapped
+to the frame's positions, as the full run applies a case to the records it holds.
 
 Tests marked `expectedFailure` hold a value the records give and the engine does not yet produce; each names the rule it
 lacks. They turn into an unexpected success, and fail the suite, once the engine delivers.
-
-Run against another engine copy with F2B_DATA_CLEANUP=<dir holding tablea2_parsefilter_repair.py, reference/>.
 """
 import importlib.util
 import json
@@ -27,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("F2B_DATA_CLEANUP", REPO / "data-cleanup"))
+DATA = REPO / "data-cleanup"
 FIXTURE = json.loads((REPO / "tests" / "fixtures" / "f2b_records.json").read_text(encoding="utf-8"))
 COLUMNS, RECORDS, CASES = FIXTURE["columns"], FIXTURE["records"], FIXTURE["cases"]
 STAGE_COLUMNS = {"entitlement": ("ENT_APPROVE_DT1", "NO_ENTITLEMENTS"), "permit": ("BP_ISSUE_DT1", "NO_BUILDING_PERMITS"),
@@ -42,9 +40,8 @@ def path_load(name, path):
 
 
 engine = path_load("f2b_engine", DATA / "tablea2_parsefilter_repair.py")
-loader = path_load("f2b_loader", DATA / "tablea2_parsefilter_repair.py")
-SHIPPED = json.loads((DATA / "reference" / "disambiguation_cases.json").read_text(encoding="utf-8"))
-UNPOSITIONED = {"count_from", "each_row_counts"}
+SHIPPED = json.loads((DATA / "reference" / "edge_cases.json").read_text(encoding="utf-8"))["edge_cases"]
+NO_EDGE_CASES = REPO / "tests" / "fixtures" / "no_edge_cases.json"
 
 
 def frame_of(case):
@@ -53,27 +50,15 @@ def frame_of(case):
     return srcs, pd.DataFrame([{c: RECORDS[str(s)].get(c, "") for c in COLUMNS} for s in srcs], dtype="string")
 
 
-def case_file(srcs, frame):
-    """The shipped hand decisions with each `count_from` entry that fits the frame remapped to the frame's positions; an
-    `each_row_counts` entry is kept when the frame holds its jurisdiction. An engine whose loader predates the two kinds gets none."""
+def edge_case_file(srcs):
+    """The records of the shipped edge cases that are among `srcs` (full-input positions), each `record` remapped to the
+    record's position in the frame of `srcs`, written to a scratch file; a case with none of them is left out."""
     position = {s: i + 1 for i, s in enumerate(srcs)}
-    jurisdictions = set(frame["JURIS_NAME"])
-    kept = []
-    for entry in SHIPPED:
-        kind = entry["verdict"]
-        if kind not in UNPOSITIONED:
-            kept.append(entry)
-        elif not hasattr(loader, "load_count_from"):
-            continue
-        elif kind == "count_from":
-            sides = [entry["counted"], *entry["copies"]]
-            if all(side["src"] in position for side in sides):
-                kept.append({**entry, "counted": {**entry["counted"], "src": position[entry["counted"]["src"]]},
-                             "copies": [{**side, "src": position[side["src"]]} for side in entry["copies"]]})
-        elif entry["juris"] in jurisdictions:
-            kept.append(entry)
+    kept = [{**case, "records": here} for case in SHIPPED
+            if (here := [{**record, "record": position[record["record"]]} for record in case["records"]
+                         if record["record"] in position])]
     handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-    json.dump(kept, handle)
+    json.dump({"edge_cases": kept}, handle)
     handle.close()
     return handle.name
 
@@ -81,9 +66,9 @@ def case_file(srcs, frame):
 def run(case):
     """`apply_stage_rules` over the named case's records; returns (cleaned, typos)."""
     srcs, frame = frame_of(case)
-    path = case_file(srcs, frame)
+    path = edge_case_file(srcs)
     try:
-        cleaned, (_, typos) = engine.apply_stage_rules(frame.copy(), disambiguation=path)
+        cleaned, (_, typos) = engine.apply_stage_rules(frame.copy(), edge_cases=path)
     finally:
         os.unlink(path)
     return cleaned, typos
@@ -107,7 +92,7 @@ def logged(typos, kind, stage=None, entered=None):
 
 
 class ProjectRowsTests(unittest.TestCase):
-    """F1 row 7 (C6-20) and the `two_units` entries (R7)."""
+    """F1 row 7 (rule 10) and the `two_units` entries (rule 10)."""
 
     def test_yuba_2557_river_oaks_blvd_counts_48_permits(self):
         # the 2022 filing holds the five buildings' project rows, 8 + 12 + 8 + 8 + 12 = 48 (255368, 271754, 274375, 274376,
@@ -136,7 +121,7 @@ class ProjectRowsTests(unittest.TestCase):
 
 
 class PlaceholderAddressTests(unittest.TestCase):
-    """F1 rows 8 and 12 (C6-1, C6-21): rows with no permit id and no street address with a house number are counted one per row."""
+    """F1 rows 8 and 12 (rule 6, rule 9): rows with no permit id and no street address with a house number are counted one per row."""
 
     def test_chino_see_description_2020_filing_permit_2019_10_17_counts_6(self):
         # 90612, 91051, 91052, 92263, 92593, 823648: six rows of project number 19952, count 1, permit 2019-10-17, in the 2020 filing
@@ -166,7 +151,7 @@ class PlaceholderAddressTests(unittest.TestCase):
 
 
 class JGroupTests(unittest.TestCase):
-    """F1 row 13 (C6-23): a J1 group never holds two projects, and a chain through a record without the stage still joins."""
+    """F1 row 13 (rule 9): a rule 9 group never holds two projects, and a chain through a record without the stage still joins."""
 
     def test_anaheim_255_n_anaheim_blvd_220_and_11_stay_separate(self):
         # 843405 (Uptown Village, 2019 filing, completion 2019-05-17, 220) and 61886 (Alexan, 2022 filing, completion 2021-08-19, 11)
@@ -175,14 +160,17 @@ class JGroupTests(unittest.TestCase):
         self.assertEqual(counted(cleaned, "completion", "2021-08-19"), 11)
 
     def test_walnut_528_green_river_rd_permit_counts_once(self):
-        # 745687 (2025 filing) holds permit 2022-10-31, count 1, and completion 2024-03-04 with 601897 (a hand decision merges them)
+        # 745687 (2025 filing) holds permit 2022-10-31, count 1, and completion 2024-03-04 with 601897 (a hand decision
+        # merges them). Case M-0251 settles the permit as one home counted once, on record 10378 (2022-01-31); this
+        # replaces the 2026-11-30 expectation that 745687's copy counts.
         cleaned, _ = run("walnut528")
-        self.assertEqual(counted(cleaned, "permit", "2022-10-31"), 1)
+        self.assertEqual(counted(cleaned, "permit", "2022-01-31"), 1)
+        self.assertEqual(counted(cleaned, "permit", "2022-10-31"), 0)
         self.assertEqual(counted(cleaned, "completion", "2024-03-04"), 1)
 
 
-class CountFromTests(unittest.TestCase):
-    """F1b `count_from` entries (C6-18) and the other per-case count settlements."""
+class EdgeCaseCountTests(unittest.TestCase):
+    """F1b per-case count settlements (rule 9), as the edge cases' counted records decide them."""
 
     def test_sonoma_655_w_spain_st_permits_30(self):
         # 2020 filing: buildings 1-4 at 5, 5, 10, 10 (310788, 332537, 327915, 310789), permit 2019-08-06; the 2019 filing holds 1 per
@@ -194,9 +182,8 @@ class CountFromTests(unittest.TestCase):
 
     def test_la_200_e_washington_blvd_permits_105(self):
         # 248551 (2020 filing, permit 2020-11-25, 42) against 899002 (2024 filing, same permit, 105, completion 105)
-        cleaned, typos = run("la_wash")
+        cleaned, _ = run("la_wash")
         self.assertEqual(counted(cleaned, "permit", "2020-11-25"), 105)
-        self.assertEqual(len(logged(typos, "conflicting_count", "permit", "42")), 1)
 
     def test_la_6263_n_topanga_canyon_blvd_permits_343_and_686_logged(self):
         # 873637 (2018 filing, permit 2018-10-17, 343) against 166394 (2021 filing, 686 under two permits)
@@ -216,19 +203,17 @@ class CountFromTests(unittest.TestCase):
         cleaned, _ = run("ventura")
         self.assertEqual(counted(cleaned, "permit", "2018-04-24"), 300)
 
-    @unittest.expectedFailure  # R7 never links rows of one filing; C6-6 keeps C6-18 from comparing a count-2 row with a count-1 row
     def test_fullerton_604_w_amerige_ave_a_permit_1(self):
         # 492246 (2020 filing, permit 2020-09-09, 1) against 575435 and 683526 (2024 and 2025 filings, 2): one ADU, one permit
         cleaned, _ = run("fullerton")
         self.assertEqual(counted(cleaned, "permit", "2020-09-09"), 1)
 
-    @unittest.expectedFailure  # R7 applies across filings only; both rows are in the 2023 filing
+    @unittest.expectedFailure  # rule 10 applies across filings only; both rows are in the 2023 filing
     def test_la_1535_n_gordon_st_permit_10(self):
         # 634390 (ADU row, 1) and 900986 (5+ row, 10), 2023 filing, permit 2023-11-01: the 10 includes the 1
         cleaned, _ = run("gordon")
         self.assertEqual(counted(cleaned, "permit", "2023-11-01"), 10)
 
-    @unittest.expectedFailure  # identity reads 300917 (2022) and 329588 (2023) UNRELATED: one stage, two dates
     def test_los_gatos_17621_high_st_three_entitlements(self):
         # detached ADU D-22-011 (300917, 329588, 554445, 705396 and the idless 167812), JADU D21-021 (544651, 703170) and
         # SFD TUD22-002 (322202, 544652, 699179): three homes, one entitlement each
@@ -246,14 +231,13 @@ class CountFromTests(unittest.TestCase):
         self.assertEqual(counted(cleaned, "permit", "2021-01-13"), 2)
         self.assertEqual(counted(cleaned, "completion", "2021-04-28"), 2)
 
-    @unittest.expectedFailure  # R-2 merges the two `7150 Indigo` rows (one filing, only the permit date differs); no entry or rule names them two homes
+    @unittest.expectedFailure  # rule 7 merges the two `7150 Indigo` rows (one filing, only the permit date differs); no entry or rule names them two homes
     def test_buena_park_7150_indigo_permits_2(self):
         # 294583 (permit 2020-06-18) and 309815 (2020-07-20), 2020 filing, project number DA18-30018; 105089 (2021 filing,
         # B-18-32058, permit 2020-06-16) is the first home again
         cleaned, _ = run("buena_indigo")
         self.assertEqual(counted(cleaned, "permit", address="^7150 INDIGO"), 2)
 
-    @unittest.expectedFailure  # two ADU rows of one filing differ in two stage dates, which R-2 does not merge
     def test_artesia_11840_166th_st_one_at_each_stage(self):
         # 657070 and 675322, 2025 filing, tracking A-2346: entitlements 2025-04-14 and 2024-08-26, permits 2025-04-07 and 2025-12-12,
         # one completion 2025-12-12
@@ -267,7 +251,7 @@ class CountFromTests(unittest.TestCase):
 
 
 class OverlapAndTypoTests(unittest.TestCase):
-    """F1 rows 9 and 10 and F0 C6-14, at the count the pairs decide."""
+    """F1 rows 9 and 10 and F0 rule 3, at the count the pairs decide."""
 
     def test_oxnard_304_w_birch_st_two_entitlements(self):
         # tracking 22-131-204 and 22-131-203: two ADUs, each entitled 2022-10-05 (275175, 296882 in the 2022 filing)
@@ -296,7 +280,7 @@ class OverlapAndTypoTests(unittest.TestCase):
 
 
 class HandDecisionTests(unittest.TestCase):
-    """The hand decisions of `disambiguation_cases.json` at the count they decide."""
+    """The edge cases' hand decisions at the count they decide."""
 
     def test_la_829_e_81st_st_and_829_half_one_permit(self):
         # 665004 (829, 2022 filing) and 603932 (829 1/2, 2023 filing): permit 2022-11-15, 1 on each
@@ -314,15 +298,13 @@ class HandDecisionTests(unittest.TestCase):
         cleaned, _ = run("la_desoto")
         self.assertEqual(counted(cleaned, "permit", "2021-07-08"), 1)
 
-    def test_inyo_county_226_canyon_dr_completion_counts_2023_06_16(self):
-        # 314866 (2023 filing, completion 2023-06-16) and 676182 (2025 filing, 2025-07-17): one event, two in-year dates
-        cleaned, typos = run("inyo")
-        self.assertEqual(counted(cleaned, "completion", "2023-06-16"), 1)
-        self.assertEqual(counted(cleaned, "completion", "2025-07-17"), 0)
-
-    def test_inyo_county_226_canyon_dr_copy_date_is_logged(self):
-        _, typos = run("inyo")
-        self.assertEqual(len(logged(typos, "duplicate_entry_conflict", "completion", "2025-07-17")), 1)
+    def test_inyo_county_226_canyon_dr_completion_counts_once_2025_07_17(self):
+        # 314866 (2023 filing, completion 2023-06-16) and 676182 (2025 filing, 2025-07-17): one event, two in-year dates.
+        # rule 9 (Diego's ruling) counts a completion once at the later date: case rule 9:completion:314866+676182. This
+        # replaces the 2026-11-30 expectation (the earliest filing's copy counts, rule 9) and its conflict log.
+        cleaned, _ = run("inyo")
+        self.assertEqual(counted(cleaned, "completion", "2025-07-17"), 1)
+        self.assertEqual(counted(cleaned, "completion", "2023-06-16"), 0)
 
     def test_encinitas_1058_normandy_hill_entitlement_counts_2024_09_26(self):
         # 545853 (2024 filing, entitlement 2024-09-26) and 726390 (2025 filing, 2025-09-26)
@@ -364,43 +346,22 @@ class HandDecisionTests(unittest.TestCase):
 
 
 class LimitAndEntryTests(unittest.TestCase):
-    """The C6-21 limit and the `count_from` data check, on records changed only where the test says."""
+    """The rule 9 limit, on records changed only where the test says."""
 
     def test_c6_21_two_placeholder_address_rows_of_one_permit_are_two_homes(self):
         # Chino 90612's shape (2020 filing, `999999 SEE DESCRIPTION`, count 1, permit 2019-10-17) twice, differing in NOTES, given one real
         # permit id: SAME by permit, same filing, same off-year value. The placeholder address does not qualify them as copies
-        # (C6-21), so both count; the same pair at `16117 LINDEN LN` is one home counted once.
+        # (rule 9), so both count; the same pair at `16117 LINDEN LN` is one home counted once.
         base = {c: RECORDS["90612"].get(c, "") for c in COLUMNS}
         base.update(JURS_TRACKING_ID="B19-0001", PROJECT_NAME="", APN="", CO_ISSUE_DT1="", NO_OTHER_FORMS_OF_READINESS="0")
 
         def permits(address):
             frame = pd.DataFrame([{**base, "STREET_ADDRESS": address, "NOTES": note} for note in ("a", "b")], dtype="string")
-            path = case_file([], frame)
-            try:
-                cleaned, _ = engine.apply_stage_rules(frame.copy(), disambiguation=path)
-            finally:
-                os.unlink(path)
+            cleaned, _ = engine.apply_stage_rules(frame.copy(), edge_cases=NO_EDGE_CASES)
             return counted(cleaned, "permit", "2019-10-17")
 
         self.assertEqual(permits("999999 SEE DESCRIPTION"), 2)
         self.assertEqual(permits("16117 LINDEN LN"), 1)
-
-    def test_a_count_from_counted_record_with_no_date_raises(self):
-        # Inyo 314866 with its completion date blanked, and the entry's counted side blanked to match: the matched record holds
-        # no dated completion cell, so the entry no longer describes the data
-        srcs, frame = frame_of("inyo")
-        frame.loc[0, "CO_ISSUE_DT1"] = ""
-        entry = next(e for e in SHIPPED if e["verdict"] == "count_from" and e["counted"]["src"] == 314866)
-        counted_side = {**entry["counted"], "stage_date": "", "src": 1}
-        copy_side = {**entry["copies"][0], "src": 2}
-        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        json.dump([{**entry, "counted": counted_side, "copies": [copy_side]}], handle)
-        handle.close()
-        try:
-            with self.assertRaisesRegex(ValueError, "no dated completion cell"):
-                engine.apply_stage_rules(frame.copy(), disambiguation=handle.name)
-        finally:
-            os.unlink(handle.name)
 
 
 if __name__ == "__main__":

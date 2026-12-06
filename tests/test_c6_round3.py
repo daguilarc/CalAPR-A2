@@ -1,9 +1,8 @@
-"""C6 round 3 (openspec C6-11..C6-18, address conventions 16-19, identity items 2 and 3).
+"""C6 round 3 (openspec rule 3..rule 9, address conventions 16-19, identity items 2 and 3).
 
 Shapes come from `archive/evidence-2026-11-29/{c6_11_12/v2,undecided,t10r2}/`.
 """
 import json
-import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -101,8 +100,8 @@ class AddressConventionTests(unittest.TestCase):
 
     def test_convention_17_all_zero_house_number_is_missing(self):
         for text in ("0 - Vacant E Avenue S, Littlerock CA", "0 MAIN ST", "00 MAIN ST"):
-            self.assertTrue(identity.address_missing(text), text)
-        self.assertFalse(identity.address_missing("10 MAIN ST"))
+            self.assertIsNone(identity._parse_address(text), text)
+        self.assertIsNotNone(identity._parse_address("10 MAIN ST"))
         self.assertEqual(self.rel("0 MAIN ST", "0 MAIN ST"), "m")
 
     def test_convention_18_trailing_number_before_a_locality_tail_and_comma_segments(self):
@@ -164,7 +163,7 @@ class PermitIdTests(unittest.TestCase):
 
     def test_census_numeric_form_collisions_are_one_token(self):
         """Paradise `BP25-00059` and `BP-SFR-25-0059` are both 202559 after item 2's year rule; their prefixes (`BP`,
-        `BPSFR`) differ, so across two addresses J3 reads them as different series (S4 task 3), and only the same
+        `BPSFR`) differ, so across two addresses rule 3 reads them as different series (S4 task 3), and only the same
         prefix makes a project number."""
         def rec(address, tracking):
             return {**record(address), "JURS_TRACKING_ID": tracking}
@@ -212,7 +211,7 @@ class IntersectionTests(unittest.TestCase):
 
 
 class NotesDesignatorTests(unittest.TestCase):
-    """C6-12 (narrowed): a NOTES designator is the record's unit only when its address has none and the other
+    """rule 3 (narrowed): a NOTES designator is the record's unit only when its address has none and the other
     record carries a designator in its NOTES or address."""
 
     def address(self, address_a, notes_a, address_b, notes_b):
@@ -246,7 +245,7 @@ class NotesDesignatorTests(unittest.TestCase):
 
 
 class OneHouseEnteredTwiceTests(unittest.TestCase):
-    """C6-11: (a) planning against building, (b) the same permit twice in one filing, with their limits."""
+    """rule 3: (a) planning against building, (b) the same permit twice in one filing, with their limits."""
 
     def rec(self, *, juris="ALBANY", tracking, address="1109 EVELYN AVE", year="2023", **kw):
         return {**record(address, permit=tracking), "JURIS_NAME": juris, "YEAR": year, **kw}
@@ -285,7 +284,7 @@ class OneHouseEnteredTwiceTests(unittest.TestCase):
         self.assertEqual(pair("20-056", "20210215 A").entry_rule, "planning_vs_building")  # the control holds
 
     def test_a_shared_completion_lifts_the_stage_conflict_limit(self):
-        """C6-11 (Revision 123): one structure completes once. Bradbury 11 Deodar Ln: completion 2025-03-06 on both, permit
+        """rule 3 (Revision 123): one structure completes once. Bradbury 11 Deodar Ln: completion 2025-03-06 on both, permit
         dates differ; the pair merges. Without the shared completion the differing permit dates keep it two (Los Altos)."""
         stages = identity.STAGES
         _, permit_date, permit_count = stages["permit"]
@@ -299,13 +298,6 @@ class OneHouseEnteredTwiceTests(unittest.TestCase):
             return self.relate(a, b)
         self.assertEqual(pair("2025-03-06", "2025-03-06").entry_rule, "planning_vs_building")
         self.assertEqual(pair("2025-03-06", "2025-04-01").entry_rule, "")
-
-    def test_a_per_case_two_units_verdict_keeps_two(self):
-        a = self.rec(tracking="20-056", year="2023")
-        b = self.rec(tracking="20210215 A", year="2024")
-        ctx = identity.build_context([a, b])
-        with_entry = identity.relate(a, b, ctx, case_verdict="two_units")
-        self.assertEqual(with_entry.entry_rule, "")
 
     def test_b_same_permit_twice_in_one_filing_is_one_unit(self):
         """Lake County 4975 Soda Bay Rd: BLD22-00022 twice, APN damaged on one record."""
@@ -357,7 +349,7 @@ class OneHouseEnteredTwiceTests(unittest.TestCase):
 
 
 class TriangleTests(unittest.TestCase):
-    """C6-15: a record linked to two records that are two projects belongs to exactly one."""
+    """rule 9: a record linked to two records that are two projects belongs to exactly one."""
 
     def rows(self, a_value="2021-05-01", **a_fields):
         a = source(2021, "12 MAIN ST", ent="2021-05-01" if a_value is None else a_value, JURS_TRACKING_ID="X-100/Y-200", **a_fields)
@@ -453,7 +445,7 @@ class GroupOrderTests(unittest.TestCase):
 
 
 class Round4Tests(unittest.TestCase):
-    """Engine round 4 (C6-11 reworded, C6-15 reworded, C6-14 in R7)."""
+    """Engine round 4 (rule 3 reworded, rule 9 reworded, rule 3 in rule 10)."""
 
     def rec(self, **kw):
         base = {**record("523 Devonshire Dr"), "JURIS_NAME": "OXNARD", "YEAR": "2024", "UNIT_CAT": "ADU",
@@ -572,7 +564,7 @@ class NeverComparedPartnersTests(unittest.TestCase):
 
 
 class Round5Tests(unittest.TestCase):
-    """C6-11 aligned with the reference (Revision 107)."""
+    """rule 3 aligned with the reference (Revision 107)."""
     rec = staticmethod(lambda **kw: {**record("4975 SODA BAY RD", permit="BLD22-00022"), "JURIS_NAME": "LAKE COUNTY",
                                      "YEAR": "2024", "APN": "008-027-24", **kw})
 
@@ -623,11 +615,11 @@ class Round5Tests(unittest.TestCase):
 
 
 class Round6Tests(unittest.TestCase):
-    """Round 6: C6-14 (3 digits), C6-11 scopes, convention 15 (Revision 108)."""
+    """Round 6: rule 3 (3 digits), rule 3 scopes, convention 15 (Revision 108)."""
 
     def test_c6_14_a_project_name_word_is_an_id_only_with_letters_and_three_digits(self):
         key = identity._project_name_key
-        for name in ("CANTERA R-2 PHASE 10; Plan 2CR; Lot #70", "MIXED USE ESCAYA/OR VLG 3 MU-2",
+        for name in ("CANTERA rule 7 PHASE 10; Plan 2CR; Lot #70", "MIXED USE ESCAYA/OR VLG 3 MU-2",
                      "INDIGO OR VLG 3/ESCAYA R-13", "CAMBRIA OR VLG2 R-18A(D)", "Phase 2B"):
             self.assertEqual(key(name, ()), (), name)
         self.assertEqual(key("The Courtyards (PEN19-0110)", ()), identity.permit_key("PEN19-0110"))
@@ -639,10 +631,10 @@ class Round6Tests(unittest.TestCase):
         filing_row, resolve_gran = gran["filing_row"], gran["resolve"]
         project = filing_row(2021, 100, quantity=42, project="MIXED USE ESCAYA/OR VLG 3 MU-2",
                              address="1972 VIA BUENA", permit="BR17-0064")
-        units = [filing_row(2022, n, quantity=2, project=f"ESCAYA R-2 PHASE 10; Lot #{n}",
+        units = [filing_row(2022, n, quantity=2, project=f"ESCAYA rule 7 PHASE 10; Lot #{n}",
                             address=f"{n} CAMINO CANTERA", permit=f"BR18-{n}") for n in (930, 940, 950)]
         self.assertFalse(resolve_gran([project, *units])[3].groups)
-        context = identity.build_context([{**record(f"{n} CAMINO CANTERA"), "PROJECT_NAME": "ESCAYA R-2"} for n in (1, 2)])
+        context = identity.build_context([{**record(f"{n} CAMINO CANTERA"), "PROJECT_NAME": "ESCAYA rule 7"} for n in (1, 2)])
         self.assertEqual(context.project_numbers, {})
 
     def test_b_scopes_only_jadu_on_one_side_against_adu_on_the_other_differ(self):
@@ -664,11 +656,11 @@ class Round6Tests(unittest.TestCase):
 
 
 class Round6IsolationTests(unittest.TestCase):
-    """Round 6 item 4: family 6, the R7 Solstice link, Baldwin Park Torch St."""
+    """Round 6 item 4: family 6, the rule 10 Solstice link, Baldwin Park Torch St."""
 
     def test_family_6_a_near_pair_is_not_a_j1_group(self):
         """Glendale 1520 Grandview Ave (22238/851735): same address and permit, different valid APNs (NEAR), off-year
-        dates that differ. J1 is for copies of one unit; a NEAR pair is not one (P6 rules 5 and 8): each keeps its own."""
+        dates that differ. rule 9 is for copies of one unit; a NEAR pair is not one (P6 rules 5 and 8): each keeps its own."""
         def row(year, apn, ent):
             return source(year, "1520 GRANDVIEW AVE", ent=ent, JURIS_NAME="GLENDALE", JURS_TRACKING_ID="BCB1914239",
                           APN=apn, UNIT_CAT="ADU", TENURE="Renter")
@@ -677,7 +669,7 @@ class Round6IsolationTests(unittest.TestCase):
         self.assertEqual(entitlement, {(1, "stage_relocated", "only_record", 2020), (2, "stage_relocated", "only_record", 2019)})
 
     def test_carmel_chain_still_makes_one_j1_group(self):
-        """The Carmel chain (1~2 SAME, 2~3 SAME, 1~3 NEAR) is SAME-connected: J1 still applies."""
+        """The Carmel chain (1~2 SAME, 2~3 SAME, 1~3 NEAR) is SAME-connected: rule 9 still applies."""
         CarmelTests().test_j1_groups_take_near_links_without_evidence()
 
     def test_an_and_list_of_house_numbers_keeps_the_last_address(self):
@@ -692,7 +684,7 @@ class Round6IsolationTests(unittest.TestCase):
 
     def test_torch_st_units_keep_their_own_permit_cells(self):
         """Baldwin Park 12770 Torch St: units C, D, E, F share the permit date 2021-01-19 with a building-level record
-        and are two units apart by designator (C6-12, C6-15)."""
+        and are two units apart by designator (rule 3, rule 9)."""
         def row(year, address, apn, ent, completion=""):
             return source(year, address, ent=ent, permit="2021-01-19", completion=completion, JURIS_NAME="BALDWIN PARK",
                           JURS_TRACKING_ID="", APN=apn, UNIT_CAT="5+", TENURE="Owner")
@@ -749,7 +741,7 @@ class Round7Tests(unittest.TestCase):
                 row(2024, "5+", "Renter", "2022-09-12", 5, "CP-12-21-91998", permit="2022-09-12", completion="2024-09-25"),
                 row(2019, "5+", "Renter", "2019-06-03", 5, "PC 19-07", address="8740 Cedar")]
         log = run(rows).verification
-        # S2-1 (S4 task 2): the NEAR pair's entitlements, in-year 2022 and 2021 with count 1, count once at the earlier
+        # rule 9 (S4 task 2): the NEAR pair's entitlements, in-year 2022 and 2021 with count 1, count once at the earlier
         flags = {(r["src"], r["stage"]) for r in log if r["rule"] == "s2_1_high_likelihood"}
         self.assertIn((2, "entitlement"), flags)
         blanked = {(r["src"], r["stage"]) for r in log if r["rule"] == "s2_1_once"}
@@ -757,7 +749,7 @@ class Round7Tests(unittest.TestCase):
 
 
 class Round7bTests(unittest.TestCase):
-    """Convention 20 and C6-20 (Revision 110)."""
+    """Convention 20 and rule 10 (Revision 110)."""
 
     def baldwin(self):
         def rec(address, apn):
@@ -790,7 +782,7 @@ class Round7bTests(unittest.TestCase):
         cells, identity_, p6, p7 = resolve_gran(rows)
         self.assertEqual(p7.groups, ())
         self.assertEqual([a for a in p7.cell_dispositions.values() if a.rule == "granularity_subset"], [])
-        # control: one project row with its unit rows is still R7
+        # control: one project row with its unit rows is still rule 10
         rows[1]["NO_ENTITLEMENTS"] = rows[1]["VLOW_INCOME_DR"] = "1"
         rows[2]["NO_ENTITLEMENTS"] = rows[2]["VLOW_INCOME_DR"] = "1"
         self.assertTrue(resolve_gran(rows)[3].groups)
@@ -928,7 +920,7 @@ class Round9bTests(unittest.TestCase):
 
 class Round9cTests(unittest.TestCase):
     def test_convention_20_applies_to_r7_street_keys(self):
-        """`E` and `N` after the suffix are unit letters on a street whose records carry unit letters; the R7 parcel and
+        """`E` and `N` after the suffix are unit letters on a street whose records carry unit letters; the rule 10 parcel and
         street key then ignores them (before: two different directionals, no link)."""
         gran = run_path(str(Path(__file__).parent / "test_granularity.py"))
         filing_row, resolve_gran = gran["filing_row"], gran["resolve"]
@@ -956,7 +948,7 @@ class Round9cTests(unittest.TestCase):
 
 
 class Round10Tests(unittest.TestCase):
-    """Engine round 10 (C6-21, C6-17, convention 18; Revision 114)."""
+    """Engine round 10 (rule 9, rule 13, convention 18; Revision 114)."""
 
     def chino(self, **kw):
         row = lambda address, **f: source(2025, address, ent="2022-10-17", permit="2024-09-18", JURIS_NAME="CHINO",
@@ -977,24 +969,9 @@ class Round10Tests(unittest.TestCase):
 
     def test_c6_21_exclusions_row_per_row_and_separate_entries_count_both(self):
         rows = self.chino()
-        rows[0], rows[1] = {**rows[0], "NOTES": "a"}, {**rows[1], "NOTES": "b", "NO_ENTITLEMENTS": "2", "VLOW_INCOME_DR": "2"}  # counts differ: R4
+        rows[0], rows[1] = {**rows[0], "NOTES": "a"}, {**rows[1], "NOTES": "b", "NO_ENTITLEMENTS": "2", "VLOW_INCOME_DR": "2"}  # counts differ: rule 7
         log = run(rows).verification
         self.assertEqual({r["src"] for r in log if r["stage"] == "entitlement" and r["rule"] == "stale_carrier" and r["src"] in (1, 2)}, set())
-
-    def test_c6_17_one_unit_concat_notes_is_a_row_level_flag(self):
-        entries = json.loads((Path(__file__).resolve().parents[1] / "data-cleanup/reference/disambiguation_cases.json").read_text())
-        entry = next(e for e in entries if e["verdict"] == "one_unit_concat_notes")
-        rows = []
-        for side in (entry["case"], entry["partner"]):
-            rows.append(source(side["filing_year"], side["street_address"], JURIS_NAME=entry["juris"],
-                               APN=side["apn"], JURS_TRACKING_ID=side["jurs_tracking_id"], PROJECT_NAME=side["project_name"],
-                               UNIT_CAT=side["unit_cat"], TENURE=side["tenure"], NOTES=side["notes"],
-                               **{dict(engine.STAGES)[entry["stage"]][1]: side["stage_date"],
-                                  dict(engine.STAGES)[entry["stage"]][2]: side["stage_count"]}))
-        log = run(rows).verification
-        flagged = [r for r in log if r["action"] == "record_flagged" and r["rule"] == "one_unit_concat_notes"]
-        self.assertTrue(flagged)
-        self.assertEqual({r["stage"] for r in flagged}, {""})
 
     def test_convention_18_a_single_letter_comma_segment_is_a_unit(self):
         rel = identity.address_relation
@@ -1061,7 +1038,7 @@ class Round10cTests(unittest.TestCase):
 
 
 class J3PrefixTests(unittest.TestCase):
-    """J3 narrowed (Revision 116): a letters-only prefix difference is formatting only when compatible."""
+    """rule 3 narrowed (Revision 116): a letters-only prefix difference is formatting only when compatible."""
     relation = staticmethod(lambda a, b: identity.permit_relation(identity.permit_key(a), identity.permit_key(b)))
 
     def test_compatible_prefixes_are_one_permit(self):
@@ -1083,7 +1060,7 @@ class J3PrefixTests(unittest.TestCase):
         frame = [rec("9230 BUCKEYE WAY", "PHCR2018-00082"), rec("6918 DRY CREEK RD", "CBNR2018-00082")]
         self.assertEqual(identity.build_context(frame).project_numbers, {})
         compatible = [rec("9230 BUCKEYE WAY", "BFT20-0156"), rec("6918 DRY CREEK RD", "BF20-0156")]
-        # J3 (S4 task 3): across two addresses `BFT` and `BF` are different series, so not one project number
+        # rule 3 (S4 task 3): across two addresses `BFT` and `BF` are different series, so not one project number
         self.assertFalse(identity.build_context(compatible).project_numbers)
         same = [rec("9230 BUCKEYE WAY", "BFT20-0156"), rec("6918 DRY CREEK RD", "BFT20-0156")]
         self.assertTrue(identity.build_context(same).project_numbers)  # control: one id on two addresses
@@ -1131,7 +1108,7 @@ class Round12Tests(unittest.TestCase):
                 row(2021, "5479 Palo Verde", 1, "1008-601-69-0000", "2020-27", "SFR"),
                 row(2020, "5477 Palo Verde", 3, "1008-601-70", "2020-28", "N/A"),
                 row(2020, "5479 Palo Verde", 3, "1008-601-69", "2020-27", "N/A"),
-                # case 2020-28 on two addresses in one filing (2021) makes it a project number (R2a)
+                # case 2020-28 on two addresses in one filing (2021) makes it a project number (rule 3)
                 row(2021, "5477 Palo Verde", 1, "1008-601-70", "2020-28", "Lot 7")]
         _, _, p6, p7 = resolve_gran(rows)
         self.assertEqual(p7.cell_dispositions[1, "entitlement"].rule, "granularity_subset")
@@ -1224,31 +1201,10 @@ class Round13Tests(unittest.TestCase):
         self.assertEqual(self.rel("2 North Rd", "2 South Rd"), "ne")
 
 
-class Round13bTests(unittest.TestCase):
-    def test_c6_17_two_units_flags_every_counted_cell_of_a_pair_kept_separate(self):
-        """A per-case `two_units` entry flags the counted cells of both records, also when their NOTES agree (Riverside),
-        through the real entry point (it hands `materialize` only the dispositions that need a record)."""
-        entries = json.loads((Path(__file__).resolve().parents[1] / "data-cleanup/reference/disambiguation_cases.json").read_text())
-        entry = next(e for e in entries if e["verdict"] == "two_units" and e["juris"] == "RIVERSIDE COUNTY")
-        rows = []
-        for side in (entry["case"], entry["partner"]):
-            stage_cols = dict(engine.STAGES)[entry["stage"]]
-            rows.append(source(side["filing_year"], side["street_address"], JURIS_NAME=entry["juris"], APN=side["apn"],
-                               JURS_TRACKING_ID=side["jurs_tracking_id"], PROJECT_NAME=side["project_name"],
-                               UNIT_CAT=side["unit_cat"], TENURE=side["tenure"], NOTES=side["notes"],
-                               **{stage_cols[1]: side["stage_date"], stage_cols[2]: side["stage_count"]}))
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "cases.json"
-            path.write_text(json.dumps([entry]), encoding="utf-8")
-            prefilter = pd.DataFrame(rows, columns=SOURCE_COLUMNS, dtype="string[pyarrow]")
-            _, (verification, _) = engine.apply_stage_rules(prefilter.copy(), disambiguation=path)
-        flagged = {(r["src"], r["stage"]) for r in verification if r["action"] == "record_flagged" and r["rule"] == "two_units"}
-        self.assertEqual(flagged, {(1, entry["stage"]), (2, entry["stage"])})
-
 class Round13cTests(unittest.TestCase):
     def test_c6_11_a_cell_merge_stops_at_a_stage_that_holds_different_dates(self):
         """Los Altos 355 Los Altos Ave: `BLD23-01068` and `SB922-0011` share the permit event 2023-08-22, but the
-        entitlement dates differ (2023-08-22 and 2023-06-07): R-2 and R4 decide, the cells stay counted."""
+        entitlement dates differ (2023-08-22 and 2023-06-07): rule 7 decide, the cells stay counted."""
         a = source(2023, "355 LOS ALTOS AVE", ent="2023-08-22", permit="2023-08-22", JURIS_NAME="LOS ALTOS",
                    JURS_TRACKING_ID="BLD23-01068", UNIT_CAT="ADU", APN="16732016")
         b = source(2023, "355 LOS ALTOS AVE", ent="2023-06-07", permit="2023-08-22", JURIS_NAME="LOS ALTOS",
@@ -1275,7 +1231,7 @@ class Round14Tests(unittest.TestCase):
 
     def test_count_flags_follow_the_one_date_merges(self):
         """Chino 16379 East Preserve Lp: a same-filing SAME pair whose dates agree and counts differ is flagged only when
-        neither record is merged away by R-2 (the record with a count 4 on 2019-12-11 is the one-date copy of the 2019-02-26 one)."""
+        neither record is merged away by rule 7 (the record with a count 4 on 2019-12-11 is the one-date copy of the 2019-02-26 one)."""
         def row(date, count):
             return source(2019, "16379 EAST PRESERVE LP", completion=date, JURIS_NAME="CHINO", JURS_TRACKING_ID="19994",
                           UNIT_CAT="2 to 4", **{"NO_OTHER_FORMS_OF_READINESS": str(count), "CO_VLOW_INCOME_DR": str(count)})
@@ -1325,8 +1281,8 @@ class Round15Tests(unittest.TestCase):
 
     def test_a_duplicate_entry_cell_keeps_the_flags_the_rules_gave_it(self):
         """Stanislaus 610072: the later copy of one house entered twice is blanked `duplicate_entry` and keeps
-        the flag its rule gave it (C6-17): S2-1's `s2_1_high_likelihood`, since the unit's 2025 filing holds the same
-        permit in-year with a 2025 date, which S2-1 counts once at the earlier date (S4 task 2)."""
+        the flag its rule gave it (rule 13): rule 9's `s2_1_high_likelihood`, since the unit's 2025 filing holds the same
+        permit in-year with a 2025 date, which rule 9 counts once at the earlier date (S4 task 2)."""
         import pandas
         def row(year, permit, rent):
             return source(year, "1351 HAYS ST", permit=permit, JURS_TRACKING_ID="BLD2023-2415", UNIT_CAT="ADU",
@@ -1406,7 +1362,7 @@ class Round16Tests(unittest.TestCase):
 
 
 class InterpretedDateComparisonTests(unittest.TestCase):
-    """C6-24: P6 compares a `date_interpreted` cell by its interpreted date; the output keeps the entered date."""
+    """rule 2: P6 compares a `date_interpreted` cell by its interpreted date; the output keeps the entered date."""
     prepare = staticmethod(_mat["prepare"])
     entry = next(e for e in json.loads((Path(engine.__file__).parent / "reference" / "date_corrections.json")
                                        .read_text(encoding="utf-8")) if e["JURIS_NAME"] == "PLACENTIA")
@@ -1429,7 +1385,7 @@ class InterpretedDateComparisonTests(unittest.TestCase):
         _, result = self.prepare(self.shape(), corrections=[self.entry])
         log = {r["src"]: r for r in result.verification if r["stage"] == "entitlement"
                and r["action"] in ("stage_relocated", "stage_blanked")}
-        # one stale-carrier copy group (same compared date), not a J1 conflict between 2018-07-10 and 2028-07-10
+        # one stale-carrier copy group (same compared date), not a rule 9 conflict between 2018-07-10 and 2028-07-10
         self.assertEqual({src: (r["action"], r["rule"]) for src, r in log.items() if src in (2, 3)},
                          {2: ("stage_relocated", "stale_carrier"), 3: ("stage_blanked", "stale_carrier")})
         self.assertEqual(log[3]["related_src"], 2)
@@ -1488,7 +1444,7 @@ class Convention25Tests(unittest.TestCase):
 
 
 class Round14Tests(unittest.TestCase):
-    """C6-15's same-UNIT_CAT rung (Los Angeles 1609-1609 1/2 W 36th Pl) and C6-24 in C6-11's shared-event check."""
+    """rule 9's same-UNIT_CAT rung (Los Angeles 1609-1609 1/2 W 36th Pl) and rule 2 in rule 3's shared-event check."""
 
     def test_c6_15_the_2023_adu_is_owned_by_the_2021_adu(self):
         def row(year, cat, apn):
@@ -1501,7 +1457,7 @@ class Round14Tests(unittest.TestCase):
 
     def test_c6_24_c6_11_reads_the_interpreted_date(self):
         """A 2023 filing's entitlement entered 2028-07-10 (interpreted 2018-07-10) shares the event of its 2018 twin; the tenure
-        differs, so only C6-11 (b) reads the pair as one house."""
+        differs, so only rule 3 (b) reads the pair as one house."""
         def row(date, tenure):
             return source(2023, "2234 California St", ent=date, JURIS_NAME="PLACENTIA", CNTY_NAME="Orange", APN="336-291-01",
                           JURS_TRACKING_ID="TPM 2018-201", PROJECT_NAME="California Home", TENURE=tenure)

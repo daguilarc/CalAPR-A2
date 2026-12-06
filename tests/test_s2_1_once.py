@@ -1,4 +1,4 @@
-"""S4 task 2 (ruling S2-1, plan 2026-11-30-final-settlements-proposal.md): one home whose stage is held in-year by
+"""S4 task 2 (ruling rule 9, plan 2026-11-30-final-settlements-proposal.md): one home whose stage is held in-year by
 two filings with dates in different years counts once: permit and entitlement at the earlier date, completion
 at the later date (the certificate-of-occupancy year where the rows show it). The other date is logged as
 `duplicate_entry_conflict`. Records-built from Yucaipa 34663 Kadota St (records 43879 and 139224)."""
@@ -45,7 +45,7 @@ class S21OnceTests(unittest.TestCase):
         self.assertEqual(projected(cells, actions).get((2021, "permit")), 1)
 
     def test_different_counts_are_not_s2_1(self):
-        """S2-1: readings that differ in home count count every row as filed, so a count conflict is untouched."""
+        """rule 9: readings that differ in home count count every row as filed, so a count conflict is untouched."""
         rows = [record("12 MAIN ST", permit="B21-123"), record("12 MAIN ST", permit="B21-123")]
         rows[0].update(YEAR="2021", BP_ISSUE_DT1="2021-05-01", NO_BUILDING_PERMITS="1", ENT_APPROVE_DT1="", NO_ENTITLEMENTS="")
         rows[1].update(YEAR="2022", BP_ISSUE_DT1="2022-05-01", NO_BUILDING_PERMITS="2", ENT_APPROVE_DT1="", NO_ENTITLEMENTS="")
