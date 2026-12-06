@@ -157,8 +157,8 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + down("Otherwise")
     + row(node("Read the edge cases (Rule 4)", f"{F['edge_cases']} cases settled by hand; a record they count is kept out of duplicate removal."))
     + down()
-    + row(node("A repeat of another row? (Rules 5 to 7)", "Identical apart from the geocoder columns, a copy with one value missing, or one stage date apart in one filing.", "decision"),
-          node(f"{F['dups']} rows removed: {F['identical']} identical, {F['copies_all']} copies, {F['one_date_all']} one date apart; {F['unlabeled']} identical rows with no permit and no house number are kept and flagged", kind="flow-side"))
+    + row(node("A repeat of another row? (Rules 5 to 7)", kind="decision"),
+          node(f"Identical apart from the geocoder columns, a copy with one value missing, or one stage date apart in one filing: {F['dups']} rows removed ({F['identical']} identical, {F['copies_all']} copies, {F['one_date_all']} one date apart); {F['unlabeled']} identical rows with no permit and no house number are kept and flagged", kind="flow-side"))
     + down("Otherwise")
     + row(node("Which year does each stage count in? (Rules 8 and 9)", kind="decision"),
           node(f"Counted in the year of its date ({F['relocated']} stages moved), once per home, or not at all", kind="flow-side"))
