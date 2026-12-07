@@ -116,7 +116,6 @@ def link(label, first, last):
 
 
 X = dict(
-    load=excerpt("Loading the export", "def _read_records(path, header):", "    return _read_records(path, _check_structure(path))"),
     main=link("Pipeline steps in main()", "def main(*, verify_log=None", '    print(f"Output cleaned data:'),
     ignored=excerpt("Columns ignored in whole-row comparison", "IDENTITY_IGNORED_COLUMNS = frozenset", "IDENTITY_IGNORED_COLUMNS = frozenset"),
     dedup=excerpt("Duplicate removal", "    for group in _exact_groups(frame, core_columns):", 'removed[src] = RowDisposition("row_deduplicated", "identical_row", survivor)'),

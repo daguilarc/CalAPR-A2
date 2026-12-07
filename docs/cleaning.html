@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How to (mostly) clean California's housing data</title><style>
-:root{color-scheme:dark;--bg:#080a0b;--ink:#edf1ec;--muted:#adb8b0;--mint:#a7e7ca;--rule:#2b3530;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}a{color:var(--mint);text-underline-offset:4px}a:hover{color:white}a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:5px}.wrap{max-width:1200px;padding:0 44px;margin:auto}.top{min-height:90px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--rule)}.brand{color:var(--ink)}.author{display:flex;align-items:center;gap:10px;font-size:17px}.github-link{display:inline-flex;align-items:center;color:var(--ink)}.project-name{margin-top:7px;font-size:14px;color:var(--muted)}nav{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}nav a{text-decoration:none}.hero{padding:94px 0 66px;max-width:950px}.eyebrow,.number{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:650}h1{font-size:clamp(44px,6.2vw,78px);line-height:1.04;letter-spacing:-.052em;font-weight:580;margin:23px 0 28px;max-width:850px}p{font-size:17px;line-height:1.75;color:var(--muted);max-width:780px}strong{color:var(--ink);font-weight:600}.snapshot{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:22px 0;display:flex;gap:70px;flex-wrap:wrap}.stat strong{font-size:33px;font-weight:520;letter-spacing:-.035em;display:block}.stat span{color:var(--muted);font-size:14px}.snapshot-note{font-size:13px;margin:12px 0 0}section{padding:68px 0;border-bottom:1px solid var(--rule);scroll-margin-top:25px}h2{font-size:clamp(28px,3.6vw,43px);line-height:1.16;letter-spacing:-.035em;font-weight:550;margin:16px 0 22px}h3{font-size:22px;letter-spacing:-.015em;margin:36px 0 12px}
+:root{color-scheme:dark;--bg:#080a0b;--ink:#edf1ec;--muted:#adb8b0;--mint:#a7e7ca;--rule:#2b3530;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}a{color:var(--mint);text-underline-offset:4px}a:hover{color:white}a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:5px}.wrap{max-width:1200px;padding:0 44px;margin:auto}.top{min-height:90px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--rule)}.brand{color:var(--ink)}.author{display:flex;align-items:center;gap:10px;font-size:17px}.github-link{display:inline-flex;align-items:center;color:var(--ink)}.project-name{margin-top:7px;font-size:14px;color:var(--muted)}nav{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}nav a{text-decoration:none}.hero{padding:94px 0 66px;max-width:950px}.eyebrow,.number{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:650}h1{font-size:clamp(44px,6.2vw,78px);line-height:1.04;letter-spacing:-.052em;font-weight:580;margin:23px 0 28px;max-width:850px}p{font-size:17px;line-height:1.75;color:var(--muted);max-width:780px}strong{color:var(--ink);font-weight:600}.snapshot{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:22px 0;display:flex;gap:70px;flex-wrap:wrap}.stat{max-width:210px}.stat span{display:block;line-height:1.45}.stat strong{font-size:33px;font-weight:520;letter-spacing:-.035em;display:block}.stat span{color:var(--muted);font-size:14px}.snapshot-note{font-size:13px;margin:12px 0 0}section{padding:68px 0;border-bottom:1px solid var(--rule);scroll-margin-top:25px}h2{font-size:clamp(28px,3.6vw,43px);line-height:1.16;letter-spacing:-.035em;font-weight:550;margin:16px 0 22px}h3{font-size:22px;letter-spacing:-.015em;margin:36px 0 12px}
 .diagram{border:1px solid var(--rule);border-radius:12px;margin:32px 0 24px;background:#0c100f;padding:24px 16px;overflow:visible}
 .flow{max-width:650px;margin:auto;font-size:15px;line-height:1.4;color:var(--ink)}
 .flow-row{display:grid;grid-template-columns:minmax(0,360px) 34px minmax(0,210px);align-items:center;justify-content:center}
@@ -31,18 +31,27 @@ Background
 <p>The state’s housing shortage has been a source of national embarrassment and international mockery for many years. For decades, its construction has been outpaced by its population growth. The Legislative Analyst’s Office estimated that the state should have built 70,000 to 110,000 more homes than it did in each year from 1980 to 2010, and in the 2010s California added 3.2 times as many people as new residences (<a href="https://www.ppic.org/blog/new-housing-fails-to-make-up-for-decades-of-undersupply/">PPIC</a>). In the six years to January 2025 it built 677,000 homes while gaining only 39,000 residents, yet vacancy rates did not rise (<a href="https://www.ppic.org/blog/has-adding-more-homes-than-people-eased-californias-housing-crisis/">PPIC</a>). This lag is a direct hindrance on new household formation, by definition — i.e., a household is defined by living in a house.</p>
 <p>New housing construction, particularly in urban cores that reduce transportation costs and greenhouse gas emissions (<a href="https://doi.org/10.1021/es4034364">Jones and Kammen, 2014</a>), will make the difference for many households between living with or without a roof over their head, in or outside of California. This data is intended to track this activity in every city and county in the state, with a variety of features about each new residential project, to track each local government’s progress toward state-mandated housing production goals (<a href="https://www.hcd.ca.gov/rhna">HCD, Regional Housing Needs Allocation</a>).</p>
 <p>A few thousand data entry errors in a spreadsheet of nearly a million rows may add up to a small rounding error, but for jurisdictions with relatively small top-line numbers, the effects can be significant. Under-counting, over-counting, or mis-classifying data points can have real impacts on real communities in California, informing consequential decisions over state grants and regulatory oversight. Fortunately, if readers will pardon the double-negative, I don’t believe this problem is insurmountable.</p>
-<p>APR rows typically report homes at three stages: entitlement approval, building permit issuance, and certificate of occupancy. The first means the project has every land-use approval it needs to apply for a building permit; the second is permission to build a specific building designed according to applicable building regulations; the third, a certificate of occupancy or another form of readiness such as a final inspection or notice of completion, can be considered a “completion”: for most jurisdictions it is the last step before residents can move in (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-instructions.pdf">HCD, APR instructions</a>, pages 4, 5 and 17). One row can report homes at more than one stage. A row that reports a home at building permit and again at completion holds that one home twice, so adding the row’s permit and completion counts gives two homes where there is one. To count distinct homes, count one stage.</p>
+<p>APR rows typically report homes at three stages: entitlement approval, building permit issuance, and certificate of occupancy. The first means the project has every land-use approval it needs to apply for a building permit; the second is permission to build a specific building designed according to applicable building regulations; the third, a certificate of occupancy or another form of readiness such as a final inspection or notice of completion, can be considered a “completion”: for most jurisdictions it is the last step before residents can move in (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-instructions.pdf">HCD, APR instructions</a>, pages 4, 5 and 17). A residential project moves through these stages in order, and one row can report the same project at more than one of them, such as its building permit and its completion. Therefore, new homes should be counted separately by stage, rather than summed across multiple stages on the same row.</p>
 <p class="source">
 <a href="https://www.hcd.ca.gov/apr">Annual Progress Reports</a><br><a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py">Full Python cleaning script</a>
 </p>
 </div>
 <div class="snapshot">
 <div class="stat">
+<strong>927,020</strong><span>rows in HCD’s export</span>
+</div>
+<div class="stat">
+<strong>−41,613</strong><span>rows removed: duplicates and rows with no stage left to count</span>
+</div>
+<div class="stat">
+<strong>+36,391</strong><span>rows added for stages counted in another year</span>
+</div>
+<div class="stat">
 <strong>921,798</strong><span>rows in the cleaned file</span>
 </div>
 </div>
 <p class="snapshot-note">
-Data: HCD’s Table A2 export of November 19, 2026 (927,020 rows). Last run: December 6, 2026 · This is a work in progress; I cannot guarantee accuracy of any output.
+Data: HCD’s Table A2 export of November 19, 2026. Last run: December 7, 2026 · This is a work in progress; I cannot guarantee accuracy of any output.
 </p>
 <section id="pipeline" class="level2">
 <h2>1. Using this script to clean the data</h2>
@@ -256,43 +265,8 @@ Write the cleaned CSV, possible typos, cleaning summary and edge decision matrix
 </p>
 <section class="level3">
 <h3>How the script reads the file</h3>
-<p>Before it reads anything, the script checks the file’s structure: every record must have the header’s 69 fields, and the text must be UTF-8 with no NUL byte and no carriage return (the control character <code>\r</code>; see <a href="https://en.wikipedia.org/wiki/Carriage_return">carriage return</a>) inside a field. The script reads the file with both Python’s <code>csv</code> reader and pyarrow, and the two read a carriage return inside a field differently, so the script rejects it. If any record fails, the script stops and names its line rather than clean a damaged file. The header must also be the 69-column export these rules were written for in the expected order; otherwise the script stops and names the missing, extra or misplaced columns.</p>
-<p>The script then reads every column as strings using the pyarrow library. Strings keep the data’s literal values: if the script guessed each column’s type instead, it would turn a literal <code>N/A</code> into a blank and <code>012</code> into 12. Only a blank cell and the export’s <code>NULL</code> marker are missing; a literal <code>N/A</code>, <code>NA</code>, <code>None</code> or <code>null</code> stays as-written. The reporting year and each count column whose values are all whole numbers, with the same text before and after conversion, are converted to integers (40 columns in this export). A column that holds a literal token such as <code>N/A</code> stays text as a whole; the token is never turned into 0. A row whose reporting year is not a whole number is removed as an invalid reporting year. <code>DENSITY_BONUS_TOTAL</code> stays text because some of its values are decimals.</p>
-<figure class="code">
-<figcaption>
-Loading the export <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2052-L2081">Source L2052–2081 ↗</a>
-</figcaption>
-<pre><code data-source-start="2052" data-source-end="2081">def _read_records(path, header):
-    &quot;&quot;&quot;The CSV at `path` as a frame, once `_check_structure` has passed: a blank cell and the export&#x27;s `NULL` marker are
-    missing, the whole-number columns that round-trip are Int64, and every other column is `string[pyarrow]`, with no
-    Python object per cell.
-
-    pyarrow reads every column as text. Only a blank cell and `NULL` are missing: default NA parsing would blank a
-    literal &quot;N/A&quot;, &quot;n/a&quot;, &quot;NA&quot;, &quot;None&quot; or &quot;null&quot; that the source file actually holds.
-    &quot;&quot;&quot;
-    # utf-8-sig drops a BOM and csv.reader on the open file keeps a quoted newline in a header name,
-    # so the names match the ones pyarrow reads.
-    with open(path, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as fh:
-        names = next(csv.reader(fh))
-    table = pacsv.read_csv(
-        path,
-        read_options=pacsv.ReadOptions(),
-        parse_options=pacsv.ParseOptions(newlines_in_values=True),
-        convert_options=pacsv.ConvertOptions(column_types={name: pa.string() for name in names},
-                                             strings_can_be_null=True, null_values=[&quot;&quot;, NULL_TOKEN]))
-    return _arrow_frame(_whole_number_table(table, header))
-
-
-def _arrow_frame(table):
-    &quot;&quot;&quot;`table` as a frame: int64 columns Int64, text columns `string[pyarrow]`.&quot;&quot;&quot;
-    return table.to_pandas(types_mapper={pa.string(): pd.StringDtype(&quot;pyarrow&quot;), pa.large_string(): pd.StringDtype(&quot;pyarrow&quot;),
-                                         pa.int64(): pd.Int64Dtype()}.get, self_destruct=True)
-
-
-def load_records(path):
-    &quot;&quot;&quot;The export at `path` as a frame: `_check_structure`, then `_read_records`.&quot;&quot;&quot;
-    return _read_records(path, _check_structure(path))</code></pre>
-</figure>
+<p>Before it reads anything, the script checks the file’s structure: every record must have the header’s 69 fields, and the text must be UTF-8 with no NUL byte and no <a href="https://en.wikipedia.org/wiki/Carriage_return">carriage return</a> inside a field. The script reads the file with both Python’s <code>csv</code> reader and pyarrow, and the two read a carriage return inside a field differently, so the script rejects it. If any record fails, the script stops and names its line rather than clean a damaged file. The header must also be the 69-column export these rules were written for in the expected order; otherwise the script stops and names the missing, extra or misplaced columns.</p>
+<p>The script then reads every column as strings using the pyarrow library. Strings keep the data’s literal values: if the script guessed each column’s type instead, it would turn a literal <code>N/A</code> into a blank and <code>012</code> into 12. Only a blank cell and the export’s <code>NULL</code> marker are missing; a literal <code>N/A</code>, <code>NA</code>, <code>None</code> or <code>null</code> stays as-written. The reporting year and each count column whose values are all whole numbers, with the same text before and after conversion, are converted to integers (40 columns in this export). A column that holds a literal token such as <code>N/A</code> stays text as a whole; the token is never turned into 0. A row whose reporting year is not a whole number is removed as an invalid reporting year. <code>DENSITY_BONUS_TOTAL</code> stays as text because some of its values are decimals.</p>
 </section>
 </section>
 <section id="dates" class="level2">
@@ -382,7 +356,7 @@ Remove rows with no counted stage<small>With <code>–verify-log</code>, each ch
 </div>
 </div>
 </div>
-<p>Before any other rule runs, if a row’s reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row’s reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on December 6, 2026, the script moves 36,391 stages (86,917 homes) into rows of the year of their date. It leaves 135,680 stage cells (340,189 homes) uncounted on their own row: 93,781 because the same home’s stage counts on another row, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date falls outside 2018–2025, and 18,689 under narrower rules that <code>cleaning_summary.csv</code> counts one by one.</p>
+<p>Before any other rule runs, if a row’s reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row’s reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on December 7, 2026, the script moves 36,391 stages (86,917 homes) into rows of the year of their date. It leaves 135,680 stage cells (340,189 homes) uncounted on their own row: 93,781 because the same home’s stage counts on another row, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date falls outside 2018–2025, and 18,689 under narrower rules that <code>cleaning_summary.csv</code> counts one by one.</p>
 <div class="table-scroll">
 <table>
 <caption style="text-align:left;color:#adb8b0;margin-bottom:12px">
