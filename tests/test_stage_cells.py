@@ -1,15 +1,14 @@
 """Date interpretations and the cell table (T2): `data-cleanup/tablea2_parsefilter_repair.py`.
 
 Reader: Diego, who publishes the cleaned CSV, and the later engine tasks (T3-T7), which read the cell table
-built here. Story: a stage counts in the year of its own date (rule 9); 23 entered dates are typos, read under an
-interpretation for counting only, and the cell keeps its entered value (Diego, 2026-11-25: log entry errors,
+built here. Story: a stage counts in the year of its own date (rule 9); 23 entered dates are typos (the `date-reading`
+edge cases), read under an interpretation for counting only, and the cell keeps its entered value (Diego, 2026-11-25: log entry errors,
 never rewrite them).
 
 Checks: T2-1, T2-2, T2-3, T2-5, T2-6 of the proposal. T2-4 runs in T10; the T2-5 full-input match runs as an
-evidence script, not here (no shipped test reads tablea2.csv). The Hughson entry's rule 6 blanking belongs to T6.
+evidence script, not here. The Hughson reading's rule 6 blanking belongs to T6.
 """
 import importlib.util
-import json
 import unittest
 from pathlib import Path
 
@@ -27,7 +26,6 @@ def path_load(name):
 
 
 engine = path_load("tablea2_parsefilter_repair")
-CORRECTIONS = json.loads((DATA / "reference" / "date_corrections.json").read_text(encoding="utf-8"))
 
 IDENTITY = ["JURIS_NAME", "CNTY_NAME", "YEAR", "APN", "STREET_ADDRESS", "JURS_TRACKING_ID", "PROJECT_NAME",
             "UNIT_CAT", "TENURE"]
@@ -55,22 +53,19 @@ def frame(*rows):
     return pd.DataFrame(list(rows), columns=COLUMNS)
 
 
-def entry_for(stage_name):
-    return next(e for e in CORRECTIONS if e["JURIS_NAME"] == "SAN FERNANDO") if stage_name == "san_fernando" else \
-        next(e for e in CORRECTIONS if e["JURIS_NAME"] == "HUGHSON")
+def reading(src, stage, entered, read, *, reason="reviewed reading", case="9"):
+    """A date reading as `date_readings` gives it: the 1-based row `src` of the frame, its stage, the date as entered and
+    the date read."""
+    return {"id": case, "src": src, "stage": stage, "date_as_entered": entered, "interpreted_date": read,
+            "reason": reason}
 
 
-def row_of_entry(entry, **overrides):
-    """A frame row carrying exactly the entry's identity columns and entered date (the cell it corrects)."""
-    stage = entry["stage"]
-    row = record(entry["YEAR"], **{stage: (entry["date_as_entered"], 3)})
-    row.update({c: entry[c] for c in IDENTITY})
-    row.update(overrides)
-    return row
+SAN_FERNANDO = reading(1, "entitlement", "2819-03-01", "2019-03-01", reason="8 for 0; entitlement precedes the permit")
+HUGHSON = reading(1, "entitlement", "2027-11-27", "2017-11-27", reason="2 for 1; entitlement precedes the permit")
 
 
-def cells_of(df, corrections=()):
-    overrides, log = engine.interpret_dates(df, list(corrections))
+def cells_of(df, readings=()):
+    overrides, log = engine.interpret_dates(df, list(readings))
     return engine.build_cells(df, overrides), log
 
 
@@ -138,12 +133,11 @@ class CellTableTests(unittest.TestCase):
 
 
 class InterpretationTests(unittest.TestCase):
-    def test_t2_5_an_entry_matches_exactly_one_cell_and_is_applied(self):
-        """T2-5 (fixture): the San Fernando entry (2819-03-01) leaves the cell as entered, attributes it to
+    def test_t2_5_a_reading_is_applied_to_its_one_cell(self):
+        """T2-5 (fixture): the San Fernando reading (2819-03-01) leaves the cell as entered, attributes it to
         2019, and in a 2019 filing the cell is in-year; the application is one `record_flagged` change."""
-        entry = entry_for("san_fernando")
-        df = frame(row_of_entry(entry))
-        cells, log = cells_of(df, [entry])
+        df = frame(record(2019, entitlement=("2819-03-01", 3)))
+        cells, log = cells_of(df, [SAN_FERNANDO])
         (cell,) = list(cells.itertuples())
         self.assertEqual((cell.date, cell.date_year, cell.filing_year, cell.in_year, cell.in_window),
                          ("2819-03-01", 2019, 2019, True, True))
@@ -151,88 +145,41 @@ class InterpretationTests(unittest.TestCase):
         self.assertEqual((change["action"], change["src"], change["stage"], change["stage_date"]),
                          ("record_flagged", 1, "entitlement", "2819-03-01"))
         self.assertTrue(change["note"].startswith("date_interpreted: 2819-03-01 -> 2019-03-01"))
-        self.assertIn(entry["reason"], change["note"])
+        self.assertIn(SAN_FERNANDO["reason"], change["note"])
 
     def test_t2_5_hughson_interpretation_is_out_of_window_and_the_permit_stays(self):
         """T2-5 (fixture, the part T2 owns): Hughson's interpreted 2017-11-27 entitlement is an out-of-window
         cell that keeps the entered 2027-11-27, and the row's 2021 permit (an off-year cell in the 2022 filing) is
         an in-window cell. The rule 6
         blanking of that cell belongs to T6 (rule table) and is not asserted here."""
-        entry = entry_for("hughson")
-        row = row_of_entry(entry)
-        row.update(BP_ISSUE_DT1="2021-03-03", NO_BUILDING_PERMITS="1")
-        cells, _ = cells_of(frame(row), [entry])
+        row = record(2022, entitlement=("2027-11-27", 3), permit=("2021-03-03", 1))
+        cells, _ = cells_of(frame(row), [HUGHSON])
         got = {r.stage: (r.date, r.date_year, r.in_year, r.in_window) for r in cells.itertuples()}
         self.assertEqual(got, {"entitlement": ("2027-11-27", 2017, False, False),
                                "permit": ("2021-03-03", 2021, False, True)})
 
-    def test_t2_5_an_entry_matching_no_cell_raises_and_names_the_entry(self):
-        """T2-5: an entry that differs from the cell in one identity field, its entered date or its stage matches
-        no cell, and the ValueError names that entry as given. Every identity field the matcher compares is
-        altered in turn, APN and YEAR among them."""
-        entry = entry_for("san_fernando")
-        non_identity = {"stage", "date_as_entered", "interpreted_date", "reason", "source"}
-        self.assertEqual(set(entry) - non_identity, set(IDENTITY))
-        alterations = {c: ("2020" if c == "YEAR" else entry[c] + "X") for c in IDENTITY}
-        alterations.update(date_as_entered="2819-03-02", stage="permit")
-        for field, value in alterations.items():
-            with self.subTest(altered=field):
-                altered = dict(entry, **{field: value})
+    def test_t2_5_a_reading_whose_cell_holds_another_date_or_stage_raises_and_names_the_case(self):
+        """T2-5: a reading whose cell does not hold the date as entered (another date, or the date in another stage)
+        stops the run, naming the edge case."""
+        df = frame(record(2019, entitlement=("2819-03-01", 3)))
+        for altered in (dict(SAN_FERNANDO, date_as_entered="2819-03-02"), dict(SAN_FERNANDO, stage="permit")):
+            with self.subTest(altered=altered):
                 with self.assertRaises(ValueError) as caught:
-                    engine.interpret_dates(frame(row_of_entry(entry)), [altered])
-                named = f"{altered['JURIS_NAME']} {altered['YEAR']} {altered['stage']} {altered['date_as_entered']}"
-                self.assertIn(named, str(caught.exception))
-                self.assertIn("matches no cell", str(caught.exception))
-
-    def test_t2_5_a_year_written_as_a_decimal_matches_the_cell(self):
-        """T2-5: the entry's YEAR is compared after YEAR normalisation ("2019.0" is 2019), so an entry written with
-        a decimal YEAR matches its one cell and the interpretation is applied."""
-        entry = dict(entry_for("san_fernando"), YEAR="2019.0")
-        cells, log = cells_of(frame(row_of_entry(entry_for("san_fernando"))), [entry])
-        (cell,) = list(cells.itertuples())
-        self.assertEqual((cell.date, cell.date_year), ("2819-03-01", 2019))
-        self.assertEqual(len(log), 1)
-
-    def test_t2_5_an_entry_matching_two_cells_raises(self):
-        entry = entry_for("san_fernando")
-        df = frame(row_of_entry(entry), row_of_entry(entry))
-        with self.assertRaises(ValueError) as caught:
-            engine.interpret_dates(df, [entry])
-        self.assertIn("SAN FERNANDO", str(caught.exception))
-        self.assertIn("matches 2 cells", str(caught.exception))
-
-    def test_t2_5_the_shipped_entries_all_have_a_stage_the_engine_reads(self):
-        self.assertEqual(len(CORRECTIONS), 23)
-        self.assertEqual({e["stage"] for e in CORRECTIONS}, set(STAGE_COLS))
+                    engine.interpret_dates(df, [altered])
+                self.assertIn("edge case 9", str(caught.exception))
+                self.assertIn(altered["date_as_entered"], str(caught.exception))
 
     def test_t2_6_no_date_is_rewritten(self):
         """T2-6: a date two years after its filing and one digit from the filing year (2020, 2022) keeps its date, and its
         attributed year is its own year (the superseded one-digit rule would rewrite it); the San Fernando
         output cell equals the input cell and the frame is unchanged."""
-        df = frame(record(2020, permit=("2022-05-05", 2)), row_of_entry(entry_for("san_fernando")))
+        df = frame(record(2020, permit=("2022-05-05", 2)), record(2019, entitlement=("2819-03-01", 3)))
         before = df.copy(deep=True)
-        cells, _ = cells_of(df, [entry_for("san_fernando")])
+        cells, _ = cells_of(df, [dict(SAN_FERNANDO, src=2)])
         self.assertEqual({r.src: (r.date, r.date_year) for r in cells.itertuples()},
                          {1: ("2022-05-05", 2022), 2: ("2819-03-01", 2019)})
         self.assertTrue(df.equals(before))
         self.assertEqual(df.loc[1, "ENT_APPROVE_DT1"], "2819-03-01")
-
-
-class MatchCoverageTests(unittest.TestCase):
-    """Revision 28 coverage still missing before T2b (the spaces and decimal-YEAR tests above cover A3 and
-    H3): the T2-5 entry match must bind on every identity column (surviving mutants B1, B3-B9 of
-    t2/audit/mutate.py). Green on the current code; each subTest kills its mutant."""
-
-    def test_t2_5_every_identity_column_binds_when_matching(self):
-        entry = entry_for("san_fernando")
-        for column in ("JURIS_NAME", "CNTY_NAME", "YEAR", "APN", "STREET_ADDRESS", "JURS_TRACKING_ID",
-                       "PROJECT_NAME", "UNIT_CAT", "TENURE"):
-            with self.subTest(column=column):
-                altered = dict(entry)
-                altered[column] = "2020" if column == "YEAR" else "zzz-alt"
-                with self.assertRaises(ValueError) as caught:
-                    engine.interpret_dates(frame(row_of_entry(entry)), [altered])
-                self.assertIn("matches no cell", str(caught.exception))
 
 
 if __name__ == "__main__":

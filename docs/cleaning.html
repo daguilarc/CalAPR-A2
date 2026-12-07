@@ -106,7 +106,7 @@ Reporting year outside 2018–2025 or invalid? (Rule 1)
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Read impossible stage dates as the reviewed date file gives them (Rule 2)<small>23 dates later than the export; each cell keeps its date as entered.</small>
+Read impossible stage dates as the edge cases give them (Rule 2)<small>23 dates later than the export; each cell keeps its date as entered.</small>
 </div>
 <div>
 
@@ -134,7 +134,7 @@ Decide which records are the same home (Rule 3)<small>Records of one jurisdictio
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Read the edge cases (Rule 4)<small>1,754 cases settled by hand; a record they count is kept out of duplicate removal.</small>
+Read the edge cases (Rule 4)<small>1,777 cases settled by hand; a record they count is kept out of duplicate removal.</small>
 </div>
 <div>
 
@@ -247,7 +247,7 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 <span>Step</span><span>Decision</span><span>Outcome</span>
 </div>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4048-L4076">Pipeline steps in main() ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4029-L4056">Pipeline steps in main() ↗</a>
 </p>
 <section class="level3">
 <h3>How the script reads the file</h3>
@@ -261,7 +261,7 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 <p>For each stage that reports new residences, the script compares its date with the row’s reporting year. However, a stage dated outside the row’s reporting year is not counted on that row if the same home’s stage is counted from another row; otherwise it is counted on its own in the year of its date if that year is 2018–2025, or excluded if it falls outside of that range. A stage dated in its reporting year is counted there; when two reports each date the same home’s stage in their own year with the same count, it is counted once. A stage with a missing date, or a date from which the script cannot extract a year, is counted in the reporting year unless another year’s report dates the same home’s stage with the same count.</p>
 <p>To be clear, I think HCD’s initial recommendation to filter by matching stage dates to the reporting year is sound. Cities and counties are not giving us useful information about permitting and construction of new housing if they count a project stuck for several years between entitlement and permitting as a new entitlement during each of those years.</p>
 <p>Many jurisdictions’ reports repeat permits and occupancy certificates from earlier years again. The pattern is general rather than a feature of any one city. Counting each residence for a particular stage only in the year that stage was initially recorded keeps the same permit from being double-counted in a later year’s report. HCD’s instructions allow activity from earlier years to be listed again, but tell jurisdictions to leave a stage’s date blank when it falls outside the reporting year (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-instructions.pdf">HCD, APR instructions</a>, pages 14, 16 and 17), and a unit reported in a later year’s APR does not count toward that year (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-faq.pdf">HCD, APR FAQ</a>, page 15).</p>
-<p>It isn’t immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent (<a href="#history">section 6</a>), the records behind the 1,754 edge cases, through permit records and listings online (<a href="#deduplication">section 3</a>), and the 23 stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those 23 dates is read as the date the reviewed file gives, and each edge case sets the year its records’ stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.</p>
+<p>It isn’t immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent (<a href="#history">section 6</a>), the records behind the 1,777 edge cases, through permit records and listings online (<a href="#deduplication">section 3</a>), and the 23 stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those 23 dates is read as the date the reviewed file gives, and each edge case sets the year its records’ stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.</p>
 <div class="diagram" role="group" aria-label="Date and reporting-year checks">
 <p class="flow-title">
 <strong>Figure 2. Date and reporting-year checks</strong>
@@ -443,15 +443,15 @@ Not counted (Rule 8); otherwise counted in the reporting year
 <p>A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p>
 <figure class="code">
 <figcaption>
-Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2331-L2331">Source L2331–2331 ↗</a>
+Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2317-L2317">Source L2317–2317 ↗</a>
 </figcaption>
-<pre><code data-source-start="2331" data-source-end="2331">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
+<pre><code data-source-start="2317" data-source-end="2317">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
 </figure>
 <figure class="code">
 <figcaption>
-Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2569-L2580">Source L2569–2580 ↗</a>
+Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2555-L2566">Source L2555–2566 ↗</a>
 </figcaption>
-<pre><code data-source-start="2569" data-source-end="2580">    for group in _exact_groups(frame, core_columns):
+<pre><code data-source-start="2555" data-source-end="2566">    for group in _exact_groups(frame, core_columns):
         sources = [positions[offset] for offset in group if positions[offset] not in removed and positions[offset] not in each_row]
         if len(sources) &lt; 2:
             continue
@@ -467,9 +467,9 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <p>The script then applies the following conditional rules:</p>
 <ol type="1">
 <li>if a row’s reporting year is not a whole number from 2018 to 2025, removes the row.</li>
-<li>if the reviewed date file lists a stage date (a date later than the export itself), reads it as the date the file gives to decide the year the stage counts in, and keeps the date as entered.</li>
+<li>if an edge case lists a stage date (a date later than the export itself), reads it as the date the case gives to decide the year the stage counts in, and keeps the date as entered.</li>
 <li>compares every two records of one jurisdiction and county that share a permit number, a project-name id or an address block, and decides from their addresses, parcel numbers and permit numbers whether they are the same home.</li>
-<li>reads the edge cases settled by hand from <code>edge_cases.json</code>, each of which decides whether its records’ stages count and in which year.</li>
+<li>reads the edge cases settled by hand from <code>edge_cases.json</code>; each, apart from the date readings of Rule 2, decides whether its records’ stages count and in which year.</li>
 <li>if a row is identical to another apart from the four geocoder columns, removes it, unless the rows have no permit number and no street address with a house number, in which case it keeps and flags each of them.</li>
 <li>if a row equals another in every column but one, the four geocoder columns aside, and its value in that one column is missing, removes the row as a copy and logs the missing field in <code>possible_typos.csv</code>.</li>
 <li>if two rows of one filing describe the same home and differ only in one stage date, merges them.</li>
@@ -563,7 +563,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <p>This is close to what is often called “fuzzy matching,” in which exact-text conditions are loosened to include values close enough to what was intended. Here it takes the form of normalization: the script lists the variants it accepts rather than scoring how similar two values are. Some of this will always be necessary when a submission form does not enforce the exact shape of what is entered.</p>
 <p>On this export, no value conflicts with the dictionary.</p>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3951-L3994">Dictionary check ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3932-L3975">Dictionary check ↗</a>
 </p>
 </section>
 </section>

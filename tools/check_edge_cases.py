@@ -2,6 +2,8 @@
 record's stage exactly as the edge case says (a record is a row named by its content, resolved against the input with the
 cleaning script's `resolve_edge_cases`, so the checker and the run find the same rows): count 0 means the cell is not counted; a counted record counts in its
 year; a running total (a record with `filed_count`) keeps its entered count in the year and logs the published count.
+A `date-reading` case decides no count: the run holds it when the log flags its stage with the reading (the date as entered
+and the date rule 2 reads).
 
 What a run publishes for a record's stage is read from its verification log (`--verify-log`) and the input file, whose rows
 are numbered as the script loads them (blank lines skipped; row 1 is the first data row under the header), after checking
@@ -44,8 +46,8 @@ def input_rows(frame, records):
 
 
 def published(log_path, rows, records):
-    """{(row, stage): (count, year)} the run publishes for `records` (rows from `input_rows`), and {(row, stage):
-    published count} of the running totals it logs. Stops with LogMismatch when a logged row's identity fields differ
+    """{(row, stage): (count, year)} the run publishes for `records` (rows from `input_rows`), {(row, stage):
+    published count} of the running totals it logs, and {(row, stage): note} of the date readings it flags. Stops with LogMismatch when a logged row's identity fields differ
     from the input's row (a running-total record carries none, so it is not compared)."""
     csv.field_size_limit(10 ** 9)
     filed = {}
@@ -53,7 +55,7 @@ def published(log_path, rows, records):
         for stage, (date, count) in STAGE_COLS.items():
             if row[date].strip() and _int(row[count]) > 0:
                 filed[src, stage] = (_int(row[count]), cleaner._norm_key("YEAR", row["YEAR"]))
-    out, totals = dict(filed), {}
+    out, totals, readings = dict(filed), {}, {}
     with open(log_path, newline="") as f:
         for r in csv.DictReader(f):
             src = int(r["src"])
@@ -78,7 +80,9 @@ def published(log_path, rows, records):
                 out[src, r["stage"]] = (filed[src, r["stage"]][0], r["destination_year"])
             elif r["action"] == "stage_count_published":
                 totals[src, r["stage"]] = _int(r["stage_count"])
-    return out, totals
+            if r["rule"] == "date_interpreted":
+                readings[src, r["stage"]] = r["note"]
+    return out, totals, readings
 
 
 def main(log_path, input_path=REPO / "tablea2.csv"):
@@ -88,7 +92,7 @@ def main(log_path, input_path=REPO / "tablea2.csv"):
     rows = input_rows(frame, records)
     del frame
     try:
-        out, totals = published(log_path, rows, records)
+        out, totals, readings = published(log_path, rows, records)
     except LogMismatch as stop:
         print(f"H: stopped: {stop}", file=sys.stderr)
         return 2
@@ -96,6 +100,10 @@ def main(log_path, input_path=REPO / "tablea2.csv"):
     for case in cases:
         for r in case["records"]:
             key = r["src"], r["stage"]
+            if case["category"] == cleaner.DATE_READING:
+                if not readings.get(key, "").startswith(f"date_interpreted: {r['date_as_entered']} -> {r['interpreted_date']}"):
+                    failed.append((case["id"], *key, f"{r['date_as_entered']} read as {r['interpreted_date']}", "no such flag", None))
+                continue
             want = (r.get("filed_count", r["count"]), str(r.get("year", ""))) if r["count"] else (0, "")
             got = out.get(key, (0, ""))
             if got != want or ("filed_count" in r and totals.get(key) != r["count"]):

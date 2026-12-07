@@ -1364,8 +1364,9 @@ class Round16Tests(unittest.TestCase):
 class InterpretedDateComparisonTests(unittest.TestCase):
     """rule 2: P6 compares a `date_interpreted` cell by its interpreted date; the output keeps the entered date."""
     prepare = staticmethod(_mat["prepare"])
-    entry = next(e for e in json.loads((Path(engine.__file__).parent / "reference" / "date_corrections.json")
-                                       .read_text(encoding="utf-8")) if e["JURIS_NAME"] == "PLACENTIA")
+    # row 3 of `shape`: its entitlement, entered 2028-07-10, is read as 2018-07-10
+    entry = {"id": "9", "src": 3, "stage": "entitlement", "date_as_entered": "2028-07-10",
+             "interpreted_date": "2018-07-10", "reason": "reviewed reading"}
 
     def placentia(self, year, address, ent, *, cat="SFD", tracking="TPM 2018-201", **fields):
         return source(year, address, ent=ent, permit="2022-08-24", JURIS_NAME="PLACENTIA", CNTY_NAME="Orange",
@@ -1382,7 +1383,7 @@ class InterpretedDateComparisonTests(unittest.TestCase):
 
     def test_c6_24_placentia_sfd_entitlement_counts_once_in_2018(self):
         """The SFD entitlement counts once, from the earliest filing's copy: 41651 relocates, 457658 blanks."""
-        _, result = self.prepare(self.shape(), corrections=[self.entry])
+        _, result = self.prepare(self.shape(), readings=[self.entry])
         log = {r["src"]: r for r in result.verification if r["stage"] == "entitlement"
                and r["action"] in ("stage_relocated", "stage_blanked")}
         # one stale-carrier copy group (same compared date), not a rule 9 conflict between 2018-07-10 and 2028-07-10
@@ -1393,10 +1394,58 @@ class InterpretedDateComparisonTests(unittest.TestCase):
 
     def test_c6_24_the_entered_date_stays_in_the_output_when_the_cell_counts(self):
         """Control: with no earlier copy, the interpreted cell relocates to 2018 and its row keeps `2028-07-10`."""
-        _, result = self.prepare([self.shape()[2]], corrections=[self.entry])
+        _, result = self.prepare([self.shape()[2]], readings=[dict(self.entry, src=1)])
         cleaned = result.cleaned
         self.assertEqual([(y, d) for y, d in zip(cleaned["YEAR"], cleaned["ENT_APPROVE_DT1"].fillna("")) if d],
                          [("2018", "2028-07-10")])
+
+
+class DateReadingEdgeCaseTests(unittest.TestCase):
+    """RF1 (1): a `date-reading` edge case names its row by `row_key`/`copy` and supplies only the date rule 2 reads. The
+    stage is then decided by the other rules, so it can still go uncounted; the case forces no count or year."""
+    shape = InterpretedDateComparisonTests().shape
+
+    def clean(self, rows, readings):
+        """(verification log, cleaned frame) of `apply_stage_rules` on `rows` with a case file of `readings`: row index ->
+        (stage, date as entered, date read)."""
+        import os
+        import tempfile
+        frame = pd.DataFrame(rows, columns=SOURCE_COLUMNS, dtype="string[pyarrow]")
+        keys = engine.row_keys(frame)
+        cases = [{"id": f"9{i}", "category": "date-reading", "decision": "reviewed reading", "evidence": "test",
+                  "records": [{"row_key": keys[i], "copy": 1, "stage": stage, "date_as_entered": entered,
+                               "interpreted_date": read}]}
+                 for i, (stage, entered, read) in readings.items()]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+            json.dump({"edge_cases": cases}, handle)
+        try:
+            cleaned, (verification, _) = engine.apply_stage_rules(frame.copy(), edge_cases=handle.name)
+        finally:
+            os.unlink(handle.name)
+        return verification, cleaned
+
+    def test_the_read_date_decides_the_stage_and_another_rows_copy_still_leaves_it_uncounted(self):
+        """Rule 2 reads row 3's entitlement as 2018-07-10; rule 9 then keeps one count, so row 3 is blanked as the copy
+        of row 2's 2018-07-10 entitlement. The case did not force row 3's count."""
+        verification, _ = self.clean(self.shape(), {2: ("entitlement", "2028-07-10", "2018-07-10")})
+        log = {r["src"]: r for r in verification if r["stage"] == "entitlement"
+               and r["action"] in ("stage_relocated", "stage_blanked")}
+        self.assertEqual({src: (r["action"], r["rule"]) for src, r in log.items() if src in (2, 3)},
+                         {2: ("stage_relocated", "stale_carrier"), 3: ("stage_blanked", "stale_carrier")})
+        flagged = [r for r in verification if r["rule"] == "date_interpreted"]
+        self.assertEqual([(r["src"], r["stage"], r["stage_date"], r["destination_year"], r["note"]) for r in flagged],
+                         [(3, "entitlement", "2028-07-10", 2018,
+                           "date_interpreted: 2028-07-10 -> 2018-07-10: reviewed reading")])
+
+    def test_without_the_case_the_entered_date_is_read_and_row_3_is_not_blanked_as_a_copy(self):
+        """Control: with no date reading, row 3 keeps its entered date (2028), so the stale-carrier outcome is absent."""
+        verification, _ = self.clean(self.shape(), {})
+        self.assertEqual([r for r in verification if r["rule"] == "date_interpreted"
+                          or (r["src"] == 3 and r["rule"] == "stale_carrier")], [])
+
+    def test_a_date_reading_whose_cell_holds_another_date_stops_the_run(self):
+        with self.assertRaisesRegex(ValueError, "2029-01-01"):
+            self.clean(self.shape(), {2: ("entitlement", "2029-01-01", "2018-07-10")})
 
 
 class Convention25Tests(unittest.TestCase):

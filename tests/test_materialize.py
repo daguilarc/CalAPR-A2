@@ -43,11 +43,11 @@ def source(year, address, *, ent="", permit="", completion="", **fields):
     return row
 
 
-def prepare(rows, *, corrections=(), invalid_sources=()):
+def prepare(rows, *, readings=(), invalid_sources=()):
     prefilter = pd.DataFrame(rows, columns=SOURCE_COLUMNS, dtype="string[pyarrow]")
     accepted = [pos for pos in range(1, len(prefilter) + 1) if pos not in invalid_sources]
     eligible = prefilter.iloc[[src - 1 for src in accepted]]
-    overrides, interpretations = engine.interpret_dates(prefilter, corrections)
+    overrides, interpretations = engine.interpret_dates(prefilter, readings)
     all_cells = engine.build_cells(prefilter, overrides)
     cells = all_cells[all_cells["src"].isin(accepted)]
     evidence = engine.build_row_identity(eligible, source_positions=accepted)
@@ -55,7 +55,7 @@ def prepare(rows, *, corrections=(), invalid_sources=()):
     p6 = engine.resolve_cells(cells, evidence, row_rules)
     p7 = engine.resolve_granularity(eligible, cells, evidence, p6, source_positions=accepted)
     result = engine.materialize(prefilter.copy(), cells, row_rules, p7.cell_dispositions,
-                               interpretations=interpretations, correction_entries=corrections,
+                               interpretations=interpretations, readings=readings,
                                invalid_sources=invalid_sources)
     return prefilter, result
 
@@ -146,10 +146,9 @@ class MaterializeTests(unittest.TestCase):
         self.assertEqual({r["rule"] for r in changes}, {"same_filing_one_date"})
 
     def test_t6_dated_interpretations_undated_and_exact_apn_typos(self):
-        hughson = next(e for e in engine.load_date_corrections() if e["JURIS_NAME"] == "HUGHSON")
-        row = source(hughson["YEAR"], hughson["STREET_ADDRESS"], ent=hughson["date_as_entered"],
-                     permit="2021-09-07")
-        row.update({name: value for name, value in hughson.items() if name in row})
+        hughson = {"id": "9", "src": 1, "stage": "entitlement", "date_as_entered": "2027-11-27",
+                   "interpreted_date": "2017-11-27", "reason": "2 for 1; entitlement precedes the row permit 2021-09-07"}
+        row = source(2022, "1642 Legacy Ct", ent=hughson["date_as_entered"], permit="2021-09-07")
         dated = source(2024, "62 Main St", ent="2024-11-06")
         undated = {**dated, "YEAR": "2025", "ENT_APPROVE_DT1": ""}
         isolated = source(2025, "94 Main St", APN=" 1.05739e+12 ", PRIOR_APN="1.134E+11",
@@ -157,7 +156,7 @@ class MaterializeTests(unittest.TestCase):
         valid_codes = source(2025, "95 Main St", permit="2025-03-01", APN="AB-123", PRIOR_APN="125A")
         invalid_filing = source(2030, "96 Main St", permit="2025-03-01", APN="1E+12")
         _, result = prepare([row, dated, undated, isolated, valid_codes, invalid_filing],
-                            corrections=[hughson], invalid_sources=[6])
+                            readings=[hughson], invalid_sources=[6])
         self.assertEqual(list(result.cleaned["STREET_ADDRESS"]), ["62 Main St", "94 Main St", "95 Main St",
                                                                   row["STREET_ADDRESS"]])
         self.assertEqual(result.cleaned.iloc[3]["BP_ISSUE_DT1"], "2021-09-07")

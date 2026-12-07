@@ -111717,6 +111717,512 @@
      "project_name": ""
     }
    ]
+  },
+  {
+   "id": "6DB",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "after the export date; 2025 filing; permit 2024-11-14 precedes it",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "eb5f515d7550eade62e3650954c86875c664f69c8d68d724d60044b6bf4c35cb",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2026-12-26",
+     "interpreted_date": "2025-12-26",
+     "jurisdiction": "CALAVERAS COUNTY",
+     "street_address": "9611 MANZANITA RIDGE RD",
+     "apn": "36008017",
+     "tracking_id": "B24-0877",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6DC",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "8 for 0; entitlement precedes the row permit 2019-04-04",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "1ccc2c970044922ff25f6b506d4f53392ae82d18fe781f8fcece2a717b180156",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2819-03-01",
+     "interpreted_date": "2019-03-01",
+     "jurisdiction": "SAN FERNANDO",
+     "street_address": "1414 Hollister Street",
+     "apn": "2521-007-014",
+     "tracking_id": "",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6DD",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "digits swapped; 2019 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "ea7e797e65da1aef7bc085a204e2004c0ab664897d9a82f5102f8c118b2beeec",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2109-11-13",
+     "interpreted_date": "2019-11-13",
+     "jurisdiction": "PASADENA",
+     "street_address": "637 BELLEFONTAINE ST",
+     "apn": "5717-004-033",
+     "tracking_id": "",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6DE",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "4 for 1; permit precedes the row completion 2018-07-16",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "d1ae3579770460729841c9a0187582c3fe3f7ca3ad3aca9188e620789fdba026",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2048-03-20",
+     "interpreted_date": "2018-03-20",
+     "jurisdiction": "LINDSAY",
+     "street_address": "414 Central Avenue",
+     "apn": "205-063-019",
+     "tracking_id": "102124",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6DF",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; completion after permit 2018-07-16, before the April 2019 deadline",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "da3302e447b9e9e8f0d5477556624c34a0d9f2c3ba100c85bc6aadf5ba65561c",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2029-02-06",
+     "interpreted_date": "2019-02-06",
+     "jurisdiction": "ROCKLIN",
+     "street_address": "5602 BLACK WILLOW ST",
+     "apn": "PENDING",
+     "tracking_id": "B2018-1720",
+     "project_name": "ROCKLIN 60"
+    }
+   ]
+  },
+  {
+   "id": "6E0",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; permit precedes the row completion 2019-10-31",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "22cd737cfa3ec8d09edc6cd86e041e95e65f4bb7b766e902f3f6c74c1998c5d4",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2029-09-23",
+     "interpreted_date": "2019-09-23",
+     "jurisdiction": "BELLFLOWER",
+     "street_address": "17046 California",
+     "apn": "7017-024-016",
+     "tracking_id": "88008",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6E1",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "3 for 2; 2025 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "2cd35ae40fdfeee1a0654cb08d0bac37ad68c0a3c8bd821566427a64bfc00665",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2035-03-05",
+     "interpreted_date": "2025-03-05",
+     "jurisdiction": "CALABASAS",
+     "street_address": "23684 Park Sevilla",
+     "apn": "2068-025-005",
+     "tracking_id": "ZCL-2025-043",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6E2",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; 2018 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "c0795772c4489a33bd73ad825af4281b672eb7ffaea145c3013540a89bbac9de",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2028-02-26",
+     "interpreted_date": "2018-02-26",
+     "jurisdiction": "DUBLIN",
+     "street_address": "4380 HEALDSBURG WAY",
+     "apn": "986-0048-049-00",
+     "tracking_id": "BLDG-2016-01286",
+     "project_name": "WALLIS RANCH N-4 CITRON"
+    }
+   ]
+  },
+  {
+   "id": "6E3",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; completion after permit 2018-10-15; 2019 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "e90fa290ab060fdadd116c654f3e7a5d42c87adeb3847f66f812ea80251e65b9",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2029-04-15",
+     "interpreted_date": "2019-04-15",
+     "jurisdiction": "GLENDALE",
+     "street_address": "610 Dryden St, Apt A",
+     "apn": "5635-008-032",
+     "tracking_id": "BCB1805845",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6E4",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; 2018 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "ce485e417be7f91fc4d85baff645d658663aaed30373c9b5a83a815a655d8ea7",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2028-02-14",
+     "interpreted_date": "2018-02-14",
+     "jurisdiction": "HESPERIA",
+     "street_address": "8161 TAFT AVE",
+     "apn": "3046-231-20",
+     "tracking_id": "",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6E5",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "3 for 2; 2025 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "99a8e80faed5f3bf3458375b15656f84461cb1d68b19e6e50bf6c47f5d607515",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2035-03-05",
+     "interpreted_date": "2025-03-05",
+     "jurisdiction": "NAPA",
+     "street_address": "120 Waterstone Ct",
+     "apn": "41170032",
+     "tracking_id": "B2309-0011",
+     "project_name": "Browns Valley Subdivision"
+    }
+   ]
+  },
+  {
+   "id": "6E6",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "9 for 0; the row entitlement and completion are both 2020-02-24",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "e9feb53a9e4ed09f367521b3e1d075c4e66e30365841eb218a77cd97f7302932",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2029-02-24",
+     "interpreted_date": "2020-02-24",
+     "jurisdiction": "CANYON LAKE",
+     "street_address": "23057 Gray Fox",
+     "apn": "355-132-008",
+     "tracking_id": "2018-088",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6E7",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "9 for 4; the row permit is the same day, 2024-10-29",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "c46b9ad8c422f4a0d3bea6e6470144406d41bc3301f95e4bd95447bba1e5845e",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2029-10-29",
+     "interpreted_date": "2024-10-29",
+     "jurisdiction": "CAMARILLO",
+     "street_address": "694 EDWARD SCHOLLE DR",
+     "apn": "1570290625",
+     "tracking_id": "24-2096",
+     "project_name": "RPD-195"
+    }
+   ]
+  },
+  {
+   "id": "6E8",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; entitlement must precede the row permit 2021-09-07 (falls outside 2018-2025)",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "07a3e2c7efbd21c9e2f7d08266b6d4421262fb91527186d72f1830476af4691e",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2027-11-27",
+     "interpreted_date": "2017-11-27",
+     "jurisdiction": "HUGHSON",
+     "street_address": "1642 Legacy Ct",
+     "apn": "18095054",
+     "tracking_id": "BLDR21-0677",
+     "project_name": "Euclid South"
+    }
+   ]
+  },
+  {
+   "id": "6E9",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; matches the project approval date 2018-07-10 (TPM 2018-201) in other filings",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "13e6a3446236911c29fc0cd1d6a5e835e67abfa7f01612aefbc0d9b0c32ff82a",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2028-07-10",
+     "interpreted_date": "2018-07-10",
+     "jurisdiction": "PLACENTIA",
+     "street_address": "2234 California St",
+     "apn": "336-291-01",
+     "tracking_id": "TPM 2018-201, SPR",
+     "project_name": "California Home"
+    }
+   ]
+  },
+  {
+   "id": "6EA",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "9 for 5; after the row entitlement 2025-05-29",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "3730dc66930db6829cc9a7bc4328b91fc93c9c0d779b6dc78ae97d1968e1e5c0",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2029-08-11",
+     "interpreted_date": "2025-08-11",
+     "jurisdiction": "RIDGECREST",
+     "street_address": "920 W IOWA ST",
+     "apn": "081-251-37",
+     "tracking_id": "2025-0352",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6EB",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "8 for 4; after the row entitlement 2024-02-20",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "8390e6f33859733906c12519b9e511eb59022d136881ee8fafc4a080045789b2",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2028-04-11",
+     "interpreted_date": "2024-04-11",
+     "jurisdiction": "SHASTA COUNTY",
+     "street_address": "10235A WINTHROP CT",
+     "apn": "011730005000",
+     "tracking_id": "CONV24-0001",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6EC",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "9 for 5; between the row entitlement 2023-10-31 and completion 2025-11-14",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "bb32902bc96daa9d9e7648f7b21fb6e808f00cfce57d1d92ad40a0a8800fdd8b",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2029-02-28",
+     "interpreted_date": "2025-02-28",
+     "jurisdiction": "WALNUT",
+     "street_address": "465 Wrangler Way",
+     "apn": "8720-012-036",
+     "tracking_id": "2023-095",
+     "project_name": ""
+    }
+   ]
+  },
+  {
+   "id": "6ED",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "7 for 4; before the row completion 2024-10-30; 2024 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "3c128c0a44f2b0a001299e121c190cbf9af66eefa38a40dd13f009987676a8cf",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2027-03-07",
+     "interpreted_date": "2024-03-07",
+     "jurisdiction": "IMPERIAL",
+     "street_address": "634 Ocaso ST",
+     "apn": "064-297-028",
+     "tracking_id": "B24-000122",
+     "project_name": "Monterrey Park Subdivision"
+    }
+   ]
+  },
+  {
+   "id": "6EE",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "7 for 4; before the row completion 2024-10-30; 2024 filing",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "3c128c0a44f2b0a001299e121c190cbf9af66eefa38a40dd13f009987676a8cf",
+     "copy": 1,
+     "stage": "permit",
+     "date_as_entered": "2027-03-07",
+     "interpreted_date": "2024-03-07",
+     "jurisdiction": "IMPERIAL",
+     "street_address": "634 Ocaso ST",
+     "apn": "064-297-028",
+     "tracking_id": "B24-000122",
+     "project_name": "Monterrey Park Subdivision"
+    }
+   ]
+  },
+  {
+   "id": "6EF",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "7 for 4; after the row permit 2024-10-30",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "9b9ba1688cfb8df4b3d3d2d226a628dd71d1815a9b7271a6803201c6fd246743",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2027-11-27",
+     "interpreted_date": "2024-11-27",
+     "jurisdiction": "MONTEBELLO",
+     "street_address": "368 Maple Way Unit 73",
+     "apn": "5271-027-011",
+     "tracking_id": "MONT-B24-690",
+     "project_name": "Metro Heights"
+    }
+   ]
+  },
+  {
+   "id": "6F0",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "8 for 5; after the row permit 2025-04-15",
+   "evidence": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "04dcc0c6c22701c276afb123b330b80ec53065c8db0b91db9dcfda548b127463",
+     "copy": 1,
+     "stage": "completion",
+     "date_as_entered": "2028-08-28",
+     "interpreted_date": "2025-08-28",
+     "jurisdiction": "STOCKTON",
+     "street_address": "3137 AEROSMITH WY, STOCKTON, CA 95212",
+     "apn": "12222043",
+     "tracking_id": "BP25-02021",
+     "project_name": "N/A"
+    }
+   ]
+  },
+  {
+   "id": "6F1",
+   "old_ids": [],
+   "category": "date-reading",
+   "decision": "2 for 1; entitlement must precede the row permit 2019-07-15 (falls outside 2018-2025)",
+   "evidence": "precedent: the 2022 entitlement 2027-11-27 read as 2017-11-27; settled under HL (WD3, 2026-12-07)",
+   "url": [],
+   "records": [
+    {
+     "row_key": "15481d5985b107ba2586605b042c2bcb3e775b915e8d0b047746360af9a7b3dc",
+     "copy": 1,
+     "stage": "entitlement",
+     "date_as_entered": "2027-08-28",
+     "interpreted_date": "2017-08-28",
+     "jurisdiction": "WILLIAMS",
+     "street_address": "841 White Oak Dr",
+     "apn": "005-390-025",
+     "tracking_id": "19-0706",
+     "project_name": ""
+    }
+   ]
   }
  ]
 }

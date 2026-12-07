@@ -35,10 +35,10 @@ _spec = importlib.util.spec_from_file_location("tablea2_parsefilter_repair", SCR
 _script = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_script)
 _script_year = _script.extract_year_from_date
-# The export's date, from data-cleanup/reference/export.json, only when tablea2.csv is that export (MX1).
+# The export's date, the script's `EXPORT_DATE`, only when tablea2.csv is that export (MX1).
 _header = _script.record_header(REPO / "tablea2.csv")
-assert _header.endswith(" Export)"), f"tablea2.csv is not the export named in export.json: {_header}"
-EXPORT_DATE = datetime.datetime.strptime(json.loads(_script.EXPORT_PATH.read_text())["date"], "%Y-%m-%d")
+assert _header.endswith(" Export)"), f"tablea2.csv is not the export the script names (EXPORT_SHA256): {_header}"
+EXPORT_DATE = datetime.datetime.strptime(_script.EXPORT_DATE, "%Y-%m-%d")
 verify = list(csv.DictReader(open(RUN / "verify_log.csv", newline="")))
 removed = defaultdict(set)
 for r in verify:
@@ -106,7 +106,7 @@ F = dict(
     malformed_apn=n(len(removed["malformed_apn_copy"])), typos=n(typos), interpreted=n(flags["date_interpreted"]),
     orig_out=n(ORIGINAL_OUT), orig_out_pct=pct(ORIGINAL_OUT, TOTAL), orig_pass=n(ORIGINAL_PASS),
     dict_in=n(sum(dictionary.values())),
-    edge_cases=n(len(EDGE)), edge_records=n(sum(len(c['records']) for c in EDGE)),
+    edge_cases=n(len(EDGE)), edge_records=n(sum(len(c['records']) for c in EDGE if c['category'] != _script.DATE_READING)),
     once_kept=n(flags["s2_1_high_likelihood"]),
     once_kept_units=n(sum(int(r["stage_count"]) for r in verify if r["action"] == "record_flagged"
                           and r["rule"] == "s2_1_high_likelihood" and (r["stage_count"] or "").isdigit())),
@@ -176,7 +176,7 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + down()
     + row(node("Reporting year outside 2018–2025 or invalid? (Rule 1)", kind="decision"), node("0 rows dropped", kind="flow-side"))
     + down("Otherwise")
-    + row(node("Read impossible stage dates as the reviewed date file gives them (Rule 2)",
+    + row(node("Read impossible stage dates as the edge cases give them (Rule 2)",
                f"{F['interpreted']} dates later than the export; each cell keeps its date as entered."))
     + down()
     + row(node("Decide which records are the same home (Rule 3)",

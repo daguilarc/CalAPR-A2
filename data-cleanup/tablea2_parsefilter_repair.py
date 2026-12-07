@@ -141,8 +141,9 @@ def _stage_active_cells(df, date_col, count_col, year_ok):
 
 
 # ---- Edge cases: reading edge_cases.json and writing edge_decision_matrix.csv ---------------------------
-# The cases the rows do not decide, settled by hand (high likelihood, research or as reported). One entry per edge
-# case, its counted records under `records`; each record names its row, its stage, the count it publishes and the year
+# The cases the rows do not decide, settled by hand (high likelihood, research or as reported), and the reviewed date
+# readings (category `date-reading`: one record, the date as entered and the date rule 2 reads, no count). One entry per
+# edge case, its counted records under `records`; each record names its row, its stage, the count it publishes and the year
 # it counts in (count 0: the record's cell at that stage is not counted). A row is named by its content, never its
 # position (RK1): `row_key`, the SHA-256 of its cells outside the geocoder columns (`row_keys`), and `copy`, which of the
 # rows with that key it is (1 is the first in export order; copies are interchangeable, so the number only tells them
@@ -156,7 +157,7 @@ EDGE_STAGES = ("entitlement", "permit", "completion")
 EDGE_RECORD_FIELDS = ("jurisdiction", "street_address", "apn", "tracking_id", "project_name")
 EDGE_MATRIX_COLUMNS = ("edge_case", "old_ids", "category", *EDGE_RECORD_FIELDS, "record", "stage", "count",
                        "year", "filed_count", "note", "decision", "evidence", "url")
-EXPORT_PATH = _THIS_DIR / "reference" / "export.json"
+DATE_READING = "date-reading"  # the category of an edge case that only supplies the date rule 2 reads
 _ROW_KEY_PATTERN = re.compile(r"[0-9a-f]{64}")
 _ROW_KEY_CHUNK = 50_000  # rows joined at a time, which bounds the text held while keys are made
 
@@ -164,7 +165,9 @@ _ROW_KEY_CHUNK = 50_000  # rows joined at a time, which bounds the text held whi
 def load_edge_cases(path=EDGE_CASES_PATH):
     """The edge cases of `path`, checked: every record names its row (`row_key` and `copy`), a stage, a count of 0 or more
     and, when counted, its year; a `filed_count` (a running total, published count below the filed one) comes with
-    `tiers`; and no row's stage appears twice in the file, so no two edge cases can decide one cell differently."""
+    `tiers`; and no row's stage appears twice in the file, so no two edge cases can decide one cell differently. A
+    `date-reading` case has one record, with the date as entered and the date rule 2 reads, and no count or year: it
+    decides no count, so it is outside the one-decision-per-cell check."""
     with open(path, encoding="utf-8") as f:
         cases = json.load(f)["edge_cases"]
     seen = {}
@@ -180,6 +183,15 @@ def load_edge_cases(path=EDGE_CASES_PATH):
                 raise ValueError(f"{where}: copy must be 1 or more")
             if record.get("stage") not in EDGE_STAGES:
                 raise ValueError(f"{where}: unknown stage {record.get('stage')!r}")
+            if case.get("category") == DATE_READING:
+                if len(case["records"]) != 1 or {"count", "year"} & record.keys():
+                    raise ValueError(f"{where}: a date reading has one record, with no count or year")
+                for field in ("date_as_entered", "interpreted_date"):
+                    try:
+                        datetime.strptime(record[field], "%Y-%m-%d")
+                    except (KeyError, TypeError, ValueError):
+                        raise ValueError(f"{where}: {field} must be a date (YYYY-MM-DD)") from None
+                continue
             count = record.get("count")
             if not isinstance(count, int) or isinstance(count, bool) or count < 0:
                 raise ValueError(f"{where}: count must be 0 or more, got {count!r}")
@@ -245,6 +257,8 @@ def edge_case_counts(cases, positions):
     wanted = set(int(p) for p in positions)
     entries = {}
     for case in cases:
+        if case.get("category") == DATE_READING:
+            continue  # it supplies a date (`date_readings`), no count
         # a record the case does not count names the record it counts at that stage, so a differing count is logged
         counted = {}
         for record in case["records"]:
@@ -266,17 +280,16 @@ def edge_case_counts(cases, positions):
 
 def record_header(input_path):
     """The header of the matrix's record column for the export at `input_path`: `Row # (<Mon D> Export)` when the file's
-    SHA-256 is the one in `export.json` (with its `date`), else `Row # (<file name>)`, so line numbers are never labelled
+    SHA-256 is `EXPORT_SHA256` (the export of `EXPORT_DATE`), else `Row # (<file name>)`, so line numbers are never labelled
     with the date of another export. The column holds the line in the export CSV where the record starts, as a text
     editor numbers it (line 1 is the header) (MX1)."""
-    known = json.loads(EXPORT_PATH.read_text(encoding="utf-8"))
     digest = hashlib.sha256()
     with open(input_path, "rb") as f:
         while block := f.read(1 << 20):
             digest.update(block)
-    if digest.hexdigest() != known["sha256"]:
+    if digest.hexdigest() != EXPORT_SHA256:
         return f"Row # ({Path(input_path).name})"
-    date = datetime.strptime(known["date"], "%Y-%m-%d")
+    date = datetime.strptime(EXPORT_DATE, "%Y-%m-%d")
     return f"Row # ({date:%b} {date.day} Export)"
 
 
@@ -311,9 +324,11 @@ def edge_matrix_rows(cases, header, lines):
             yield {"edge_case": case["id"], "old_ids": " ".join(case.get("old_ids", ())),
                    "category": case.get("category", ""), **{k: record.get(k, "") for k in EDGE_RECORD_FIELDS},
                    header: lines[record["src"]], "stage": record["stage"],
-                   "count": record["count"],
+                   "count": record.get("count", ""),
                    "year": record.get("year", ""), "filed_count": record.get("filed_count", ""),
-                   "note": record.get("note", ""), "decision": case["decision"], "evidence": case.get("evidence", ""),
+                   "note": record.get("note") or (f"date as entered {record['date_as_entered']}, read as "
+                                                  f"{record['interpreted_date']}" if case.get("category") == DATE_READING else ""),
+                   "decision": case["decision"], "evidence": case.get("evidence", ""),
                    "url": " ".join(case.get("url", ()))}
 
 
@@ -2085,6 +2100,10 @@ EXPORT_HEADER = ("JURIS_NAME", "CNTY_NAME", "YEAR", "PRIOR_APN", "APN", "STREET_
     "DEM_DES_UNITS_OWN_RENT", "DENSITY_BONUS_TOTAL", "DENSITY_BONUS_NUMBER_OTHER_INCENTIVES",
     "DENSITY_BONUS_INCENTIVES", "DENSITY_BONUS_RECEIVE_REDUCTION", "NOTES", "LATITUDE", "LONGITUDE", "STD_ADDRESS",
     "SCORE")
+# The export the matrix's line numbers refer to (MX1): its date and the SHA-256 of `tablea2.csv`. `record_header` labels
+# the record column with the date only when the input is this file.
+EXPORT_DATE = "2026-12-05"
+EXPORT_SHA256 = "873ab447bd712103fd1f4f62e6a4d66db65ea5d21cf26ec0b99e322372301281"
 
 
 def check_export_header(header):
@@ -2189,14 +2208,11 @@ def _print_summary_block(metrics):
     print("=" * 70)
 
 
-# ---- Stage engine (P5-P8): date corrections, rows, cells, granularity, materialize and write ----------
+# ---- Stage engine (P5-P8): date readings, rows, cells, granularity, materialize and write ----------
 # A stage counts in the year of its own date (rule 9). An entered date that is a typo is read under an
-# interpretation for counting only; the cell keeps its entered value (Diego, 2026-11-25: log entry
+# interpretation (a `date-reading` edge case; `date_readings`) for counting only; the cell keeps its entered value (Diego, 2026-11-25: log entry
 # errors, never rewrite them). Entry point: `apply_stage_rules`.
 
-DATE_CORRECTIONS_PATH = _THIS_DIR / "reference" / "date_corrections.json"
-# Entry fields that are not identity columns of the cell they correct.
-_ENTRY_NON_IDENTITY = frozenset({"stage", "date_as_entered", "interpreted_date", "reason", "source"})
 # The record identity of a verification-log record (openspec, Outputs item 4).
 _LOG_IDENTITY = ("JURIS_NAME", "CNTY_NAME", "STREET_ADDRESS", "APN", "JURS_TRACKING_ID", "PROJECT_NAME",
                  "UNIT_CAT", "TENURE")
@@ -2215,67 +2231,37 @@ class LogRecord(namedtuple("LogRecord", VERIFICATION_COLUMNS)):
         return getattr(self, key) if isinstance(key, str) else tuple.__getitem__(self, key)
 
 
-def load_date_corrections(path=DATE_CORRECTIONS_PATH):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+def date_readings(cases):
+    """The reviewed date readings among the resolved edge cases `cases` (`resolve_edge_cases`), in file order: per
+    reading its edge case `id`, `src` (the 1-based position of its row in the frame the cases were resolved against),
+    `stage`, `date_as_entered`, `interpreted_date` and `reason` (the case's decision)."""
+    return [{"id": case["id"], "src": record["src"], "stage": record["stage"], "reason": case["decision"],
+             "date_as_entered": record["date_as_entered"], "interpreted_date": record["interpreted_date"]}
+            for case in cases if case.get("category") == DATE_READING for record in case["records"]]
 
 
 def _text_raw(value):
     return "" if value is None or value is pd.NA or (not isinstance(value, str) and pd.isna(value)) else str(value)
 
 
-def _entry_columns(entry):
-    return [c for c in entry if c not in _ENTRY_NON_IDENTITY]
-
-
-def _column_text(df, column):
-    """A frame column as text as written (a missing cell is ""); YEAR as integer text."""
-    if column == "YEAR":
-        return df[column].map(lambda v: _norm_key("YEAR", v))
-    return df[column].map(_text_raw)
-
-
-def match_corrections(df, entries):
-    """Per entry, the 0-based row positions of `df` whose identity columns (the entry's own fields, compared
-    as written), stage date column and entered date equal the entry's."""
-    jurisdictions = df["JURIS_NAME"].fillna("").groupby(df["JURIS_NAME"].fillna("")).indices if entries else {}
-    matches = []
-    for entry in entries:
-        date_col = STAGES[entry["stage"]][1]
-        positions = jurisdictions.get(entry["JURIS_NAME"], np.empty(0, dtype=int))
-        candidate = df.iloc[positions]
-        hit = _column_text(candidate, date_col) == entry["date_as_entered"]
-        for column in _entry_columns(entry):
-            if column == "JURIS_NAME":
-                continue
-            wanted = _norm_key("YEAR", entry[column]) if column == "YEAR" else _text_raw(entry[column])
-            hit &= _column_text(candidate, column) == wanted
-        matches.append(list(positions[hit.to_numpy()]))
-    return matches
-
-
-def _describe_date_entry(entry):
-    return f"{entry['JURIS_NAME']} {entry['YEAR']} {entry['stage']} {entry['date_as_entered']}"
-
-
-def interpret_dates(df, entries, *, matches=None):
-    """P2b: ({(0-based row, stage): interpreted date}, change records). Every entry must match exactly one cell
-    (ValueError naming the entry otherwise). `df` is not changed; each application is one `record_flagged`
-    record with note `date_interpreted: <entered> -> <interpreted>: <reason>`."""
+def interpret_dates(df, readings):
+    """P2b: ({(0-based row, stage): interpreted date}, change records). `readings` are `date_readings` whose `src` is the
+    1-based position of the row in `df`; the cell must hold the date as entered (ValueError naming the edge case
+    otherwise). `df` is not changed; each application is one `record_flagged` record with note
+    `date_interpreted: <entered> -> <interpreted>: <reason>`."""
     overrides, log = {}, []
-    if matches is None:
-        matches = match_corrections(df, entries)
-    for entry, rows in zip(entries, matches, strict=True):
-        if len(rows) != 1:
-            raise ValueError(f"date correction ({_describe_date_entry(entry)}) matches {'no cell' if not rows else str(len(rows)) + ' cells'}"
-                             f" in the frame; it must match exactly one")
-        pos = rows[0]
-        overrides[(pos, entry["stage"])] = entry["interpreted_date"]
-        _, date_col, count_col = STAGES[entry["stage"]]
+    for reading in readings:
+        pos, stage = reading["src"] - 1, reading["stage"]
+        _, date_col, count_col = STAGES[stage]
+        if _text_raw(df.iloc[pos][date_col]) != reading["date_as_entered"]:
+            raise ValueError(f"edge case {reading['id']}: the {stage} date of row {reading['src']} is "
+                             f"{_text_raw(df.iloc[pos][date_col])!r}, not {reading['date_as_entered']!r}")
+        overrides[(pos, stage)] = reading["interpreted_date"]
         record = {"src": pos + 1, **{c: _text_raw(df.iloc[pos][c]) for c in _LOG_IDENTITY},
-                  "filing_year": _norm_key("YEAR", df.iloc[pos]["YEAR"]), "stage": entry["stage"],
-                  "stage_date": entry["date_as_entered"], "stage_count": _text_raw(df.iloc[pos][count_col]),
+                  "filing_year": _norm_key("YEAR", df.iloc[pos]["YEAR"]), "stage": stage,
+                  "stage_date": reading["date_as_entered"], "stage_count": _text_raw(df.iloc[pos][count_col]),
                   "action": "record_flagged", "rule": "", "destination_year": "", "related_src": "",
-                  "note": f"date_interpreted: {entry['date_as_entered']} -> {entry['interpreted_date']}: {entry['reason']}"}
+                  "note": f"date_interpreted: {reading['date_as_entered']} -> {reading['interpreted_date']}: {reading['reason']}"}
         log.append(record)
     return overrides, log
 
@@ -3483,11 +3469,11 @@ def _materialize_rows(frame, kept, blanked, relocated):
     return output
 
 
-def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), correction_entries=(),
+def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), readings=(),
                 invalid_sources=(), ordinary_kept=None, published=()):
     """P8 uses the complete prefilter frame and P3–P7 decisions with original 1-based source positions.
 
-    The caller supplies ordered P2b entries with their matching interpretation records and excluded
+    The caller supplies ordered P2b date readings with their matching interpretation records and excluded
     P2 positions.
     An ordinary-kept mask can carry unflagged dated keeps that need no individual log record.
     Consumes `frame`: its columns are deleted while the output is built.
@@ -3516,7 +3502,7 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
         typos.append({**identity, "kind": kind, "stage": stage, "value_as_entered": entered,
                       "interpreted_value": interpreted, "reason": reason, "source": src, **fields})
 
-    for record, entry in zip(interpretations, correction_entries, strict=True):
+    for record, entry in zip(interpretations, readings, strict=True):
         interpreted = entry["interpreted_date"]
         flag(LogRecord(**{**record, "rule": "date_interpreted",
                           "destination_year": extract_year_from_date(interpreted)}))
@@ -3664,7 +3650,7 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
     return MaterializedOutput(cleaned, verification, typos)
 
 
-def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, require_all_corrections=False, cases=None):
+def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, cases=None):
     """Apply P2–P8, returning the cleaned frame and (verification records, typo records).
 
     `edge_cases`: the edge-case file to apply (default `EDGE_CASES_PATH`). A case names its records by row content
@@ -3688,21 +3674,16 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
         for column in columns:
             del frame[column]
 
-    entries = [entry for entry in load_date_corrections()
-               if safe_int(entry["YEAR"]) in valid_years]
     sources = np.flatnonzero(eligible)
-    # P2b reads only the identity, YEAR, stage date/count and entry columns of the eligible rows; the
-    # jurisdiction loop takes its full rows from `work` itself, so no second copy of the frame is made.
-    read_columns = {*_LOG_IDENTITY, "YEAR", *(c for _, date, count in STAGES.values() for c in (date, count)),
-                    *(c for entry in entries for c in _entry_columns(entry))}
+    # P2b reads only the identity, YEAR and stage date/count columns of the eligible rows; the jurisdiction loop takes
+    # its full rows from `work` itself, so no second copy of the frame is made. A reading of a row outside the valid
+    # years is not applied: the row is dropped.
+    read_columns = {*_LOG_IDENTITY, "YEAR", *(c for _, date, count in STAGES.values() for c in (date, count))}
     accepted = work if eligible.all() else pd.DataFrame(
         {c: work[c].iloc[sources] for c in work.columns if c in read_columns})
-    matches = match_corrections(accepted, entries)
-    if not require_all_corrections:
-        present = [(entry, matched) for entry, matched in zip(entries, matches, strict=True) if matched]
-        entries = [entry for entry, _ in present]
-        matches = [matched for _, matched in present]
-    offsets, interpretations = interpret_dates(accepted, entries, matches=matches)
+    readings = [{**reading, "src": int(np.searchsorted(sources, reading["src"] - 1)) + 1}
+                for reading in date_readings(cases) if eligible[reading["src"] - 1]]
+    offsets, interpretations = interpret_dates(accepted, readings)
     for record in interpretations:
         record["src"] = int(sources[record["src"] - 1]) + 1
 
@@ -3757,7 +3738,7 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
     cells = pd.concat(cell_parts, ignore_index=True) if cell_parts else pd.DataFrame(columns=cell_columns)
     rows = RowRuleResult(row_dispositions, tuple(copy_typos))
     result = materialize(work, cells, rows, dispositions, interpretations=interpretations,
-                         correction_entries=entries, invalid_sources=np.flatnonzero(~eligible) + 1,
+                         readings=readings, invalid_sources=np.flatnonzero(~eligible) + 1,
                          ordinary_kept=ordinary_kept, published=tuple(published_all))
     cleaned = result.cleaned.loc[:, [*columns]] if missing else result.cleaned
     return cleaned, (result.verification, result.typos)
@@ -4057,8 +4038,7 @@ def main(*, verify_log=None, dump_prefilter=None, edge_cases=None):
     dictionary_violations = sum(int(r["cells"]) for r in check_dictionary(df, "input"))
     cases = resolve_edge_cases(load_edge_cases(*([] if edge_cases is None else [edge_cases])), df)
     df_clean, (verification, typos) = apply_stage_rules(
-        df, VALID_YEARS, require_all_corrections=path.resolve() == (_REPO_ROOT / "tablea2.csv").resolve(),
-        cases=cases)
+        df, VALID_YEARS, cases=cases)
     del df
     output = MaterializedOutput(df_clean, verification, typos)
     write_outputs(output, _output_dir, verify_log=verify_log, edge_cases=cases, record_column=record_header(path),

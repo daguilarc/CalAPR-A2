@@ -93,9 +93,9 @@ Place the raw HCD export, `tablea2.csv`, at the repository root before running t
 
 `data-cleanup/tablea2_parsefilter_repair.py` is the one cleaning script. Its input is the raw export, `tablea2.csv`
 at the repository root (HCD's 69-column export, 2018–2025), and the reviewed decisions in `data-cleanup/reference/`:
-`edge_cases.json` (the edge cases, each with its counted records, found by row content), `date_corrections.json`,
-`planning_prefixes.json`, `tablea2_data_dictionary.json` and `export.json` (the date and SHA-256 of the export the
-published edge decision matrix's line numbers refer to: the line in the export CSV where the record starts, as a text editor numbers it, line 1 being the header). It:
+`edge_cases.json` (the edge cases, each with its counted records, found by row content, and the reviewed date readings),
+`planning_prefixes.json` and `tablea2_data_dictionary.json`. The script holds the date and SHA-256 of the export the
+published edge decision matrix's line numbers refer to (`EXPORT_DATE`, `EXPORT_SHA256`): the line in the export CSV where the record starts, as a text editor numbers it, line 1 being the header. It:
 
 1. checks the file's structure and stops with the line number if any record has the wrong number of fields, a NUL
    byte, a carriage return inside a field, or text that is not UTF-8, or if a header name is blank, repeated,

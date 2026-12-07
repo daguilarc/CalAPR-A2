@@ -87,9 +87,9 @@ A row the script removes as a copy can differ from the row it keeps in the ignor
 The script then applies the following conditional rules:
 
 1. if a row's reporting year is not a whole number from 2018 to 2025, removes the row.
-2. if the reviewed date file lists a stage date (a date later than the export itself), reads it as the date the file gives to decide the year the stage counts in, and keeps the date as entered.
+2. if an edge case lists a stage date (a date later than the export itself), reads it as the date the case gives to decide the year the stage counts in, and keeps the date as entered.
 3. compares every two records of one jurisdiction and county that share a permit number, a project-name id or an address block, and decides from their addresses, parcel numbers and permit numbers whether they are the same home.
-4. reads the edge cases settled by hand from `edge_cases.json`, each of which decides whether its records' stages count and in which year.
+4. reads the edge cases settled by hand from `edge_cases.json`; each, apart from the date readings of Rule 2, decides whether its records' stages count and in which year.
 5. if a row is identical to another apart from the four geocoder columns, removes it, unless the rows have no permit number and no street address with a house number, in which case it keeps and flags each of them.
 6. if a row equals another in every column but one, the four geocoder columns aside, and its value in that one column is missing, removes the row as a copy and logs the missing field in `possible_typos.csv`.
 7. if two rows of one filing describe the same home and differ only in one stage date, merges them.

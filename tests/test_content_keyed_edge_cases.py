@@ -100,7 +100,7 @@ class UnresolvedKeyTests(unittest.TestCase):
 class MatrixHeaderTests(unittest.TestCase):
     """MX1: the matrix's record column holds the line in the export CSV where the record starts, as a text editor numbers
     it (line 1 is the header), in the export the run read, headed with that export's date when the input is the export
-    `export.json` names, and with the input's file name otherwise."""
+    `EXPORT_SHA256` names, and with the input's file name otherwise."""
 
     def test_header_carries_the_date_only_for_the_named_export(self):
         import csv
@@ -115,16 +115,14 @@ class MatrixHeaderTests(unittest.TestCase):
             root = Path(directory)
             export = root / "tablea2.csv"
             export.write_text("a,b\n1,2\n", encoding="utf-8")
-            named = root / "export.json"
-            named.write_text(json.dumps({"date": "2026-12-05", "sha256": hashlib.sha256(export.read_bytes()).hexdigest()}))
             other = root / "other.csv"
             other.write_text("a,b\n1,3\n", encoding="utf-8")
-            saved, engine.EXPORT_PATH = engine.EXPORT_PATH, named
+            saved, engine.EXPORT_SHA256 = engine.EXPORT_SHA256, hashlib.sha256(export.read_bytes()).hexdigest()
             try:
                 self.assertEqual(engine.record_header(export), "Row # (Dec 5 Export)")
                 self.assertEqual(engine.record_header(other), "Row # (other.csv)")
             finally:
-                engine.EXPORT_PATH = saved
+                engine.EXPORT_SHA256 = saved
             for header in ("Row # (Dec 5 Export)", "Row # (other.csv)"):
                 out = root / ("out_" + header[7:-1].replace(" ", "_"))
                 engine.write_outputs(engine.MaterializedOutput(frame.iloc[:0], [], []), out, edge_cases=cases,
