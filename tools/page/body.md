@@ -176,6 +176,8 @@ To repair the cut-short records, I requested the original submissions for the af
 
 The current export, which adds 2025, the acutely-low and extremely-low income tier columns, `HISTORIC_SITES` and four geocoder columns, parses as written. None of the quote repairs, rebuilt records or workbook lookups is needed, no reporting year sits in the demolition field, and all 58 workbook rows are present. So the script no longer repairs anything: it checks the file's structure and stops if a future export breaks it again.
 
+One conversion error remains in the current export. {{apn_sci}} parcel numbers (APNs) appear in scientific notation, such as `1.134E+11` in Redding. Excel shows and saves a long number this way when a cell holds it as a number rather than as text, and it keeps only the first few digits, so the original parcel number cannot be recovered from the export. Chino's reports hold {{apn_chino}} of them and San Bernardino County's {{apn_sbc}}, all in reports for {{apn_first}} through {{apn_last}}. The export alone does not show whether the conversion happened in a jurisdiction's own spreadsheet or in HCD's processing of the submissions; the original workbooks would. The script leaves each value as entered and lists it in `possible_typos.csv`.
+
 ## 8. Recommendations {#recommendations}
 
 ### Recommendation 1: Standardize validation when reports are completed and submitted

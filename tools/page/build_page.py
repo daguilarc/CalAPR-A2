@@ -68,6 +68,10 @@ dictionary = defaultdict(Counter)
 for r in summary:
     if r["action"].startswith("dictionary_violation_"):
         dictionary[r["action"].rsplit("_", 1)[1]][r["rule"]] += int(r["cells"])
+sci = [r for r in typo_rows if r["kind"] == "apn_exponent_format"]  # parcel numbers in scientific notation
+sci_by = Counter(r["JURIS_NAME"] for r in sci)
+assert [j for j, _ in sci_by.most_common(2)] == ["CHINO", "SAN BERNARDINO COUNTY"], sci_by.most_common(2)
+sci_years = sorted({r["YEAR"] for r in sci})
 ORIGINAL_PASS, ORIGINAL_OUT = 827_622, 99_398  # HCD's method on tablea2.csv (scratchpad run, 2026-12-05)
 assert ORIGINAL_PASS + ORIGINAL_OUT == TOTAL
 F = dict(
@@ -92,6 +96,8 @@ F = dict(
     one_date_all=n(len(removed["same_filing_one_date"]) + len(removed["d1t"])),
     granularity=n(cells[("stage_blanked", "granularity_subset")]),
     published=n(sum(1 for r in verify if r["action"] == "stage_count_published")),
+    apn_sci=n(len(sci)), apn_chino=n(sci_by["CHINO"]), apn_sbc=n(sci_by["SAN BERNARDINO COUNTY"]),
+    apn_first=sci_years[0], apn_last=sci_years[-1],
     run_date=datetime.date.fromtimestamp((RUN / "verify_log.csv").stat().st_mtime).strftime("%B %-d, %Y"),
 )
 
