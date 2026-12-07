@@ -39,7 +39,7 @@ def fixture(width=69, one_row=False):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)/'fixture.csv'; pd.DataFrame(records).to_csv(path,index=False)
         input_width = len(pd.read_csv(path, nrows=0).columns)
-        loaded_frame, _ = m.apr_data._load_and_derive_apr_dataframe(path)
+        loaded_frame, _ = m._load_and_derive_apr_dataframe(path)
         rows, stats = m.prepare_rows(path)
     features=[]
     for kind,name in [('county_whole',''),('county_residual',''),('city','Alpha'),('city','Beta')]:

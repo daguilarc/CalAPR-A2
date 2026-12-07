@@ -2,6 +2,7 @@
 from decimal import Decimal
 import importlib.util
 from pathlib import Path
+import sys
 import unittest
 
 import pandas as pd
@@ -14,10 +15,8 @@ spec = importlib.util.spec_from_file_location("hypothesis_cleaner", CLEANER_PATH
 cleaner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cleaner)
 
-APR_DATA_PATH = REPO / "data-cleanup" / "apr_data.py"
-apr_spec = importlib.util.spec_from_file_location("hypothesis_apr_data", APR_DATA_PATH)
-apr_data = importlib.util.module_from_spec(apr_spec)
-apr_spec.loader.exec_module(apr_data)
+sys.path.insert(0, str(REPO))  # the repo root, which holds `maps`
+from maps import build_maps  # noqa: E402
 
 COUNT_COLUMNS = (*cleaner.PHASE_APR_COLS, "DEM_DES_UNITS")
 
@@ -150,9 +149,9 @@ class VliPlusProperties(unittest.TestCase):
         missing = [name for name in ruled if name not in columns]
         if missing:
             with self.assertRaisesRegex(ValueError, missing[0]):
-                apr_data.income_col_names(columns, stage, "VLOW", part)
+                build_maps.income_col_names(columns, stage, "VLOW", part)
         else:
-            self.assertEqual(apr_data.income_col_names(columns, stage, "VLOW", part), ruled)
+            self.assertEqual(build_maps.income_col_names(columns, stage, "VLOW", part), ruled)
 
 if __name__ == "__main__":
     unittest.main()

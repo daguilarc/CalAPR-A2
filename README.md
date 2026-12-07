@@ -22,8 +22,8 @@ Rebuild from an existing local **cleaned Table A2 CSV**, from the repository roo
 python3 -m maps.build_maps --input /path/to/tablea2_cleaned_parsefilter_repair.csv
 ```
 
-The explicit CSV is the authority for housing counts; the map builder imports
-`data-cleanup/apr_data.py` for shared APR loading, tenure/program flags, income
+The explicit CSV is the authority for housing counts; the map builder
+(`maps/build_maps.py`) does its own APR loading, tenure/program flags, income
 column names, and labels. It never runs the cleaning itself: if the cleaned CSV is
 missing it stops and says to run the cleaning script first. The source CSV is not committed or fetched by the page. The builder
 writes `docs/data/releases/2018-2025/` for `maps.geojson`, `map_data.json`, and
@@ -38,18 +38,18 @@ actual build timestamp, row/year coverage, and policies from reference provenanc
 
 Selection definitions:
 
-- Housing types use the unit categories in `data-cleanup/apr_data.py`: Single Family Detached, Single Family
+- Housing types use the unit categories in `maps/build_maps.py`: Single Family Detached, Single Family
   Attached, Mobile Home, Accessory dwelling units, Two to four units, and Five or
   more units. All housing also includes unknown/malformed source types.
 - All-unit Entitlements, Building permits, and Certificates of occupancy are
-  **net of demolitions**, using `apr_data.py`'s stage assignment and signed
+  **net of demolitions**, using `maps/build_maps.py`'s stage assignment and signed
   `ent_net`, `bp_net`, `co_net` values. Negative corrections are retained. Stage
   choices/title use Entitlements, Building Permits, and Certificates of Occupancy,
   appending exactly “, Net of Demolitions” only for All Income + No Deed Restriction. Selecting a
   reported income category uses the base stage names with nothing appended. Stage and
   tenure selections are preserved. Tenure/program/geography changes do not
   control the suffix.
-- Owner (for sale) and Renter use `apr_data.py`'s tenure flags; Both is their union, excluding
+- Owner (for sale) and Renter use `maps/build_maps.py`'s tenure flags; Both is their union, excluding
   unclassified tenure. Provenance reports the excluded rows and units.
 - All projects includes ordinary/missing program values. Density bonus includes
   rows reporting DB; Non-bonus inclusionary includes INC without DB.
