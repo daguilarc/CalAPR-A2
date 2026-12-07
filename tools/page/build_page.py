@@ -116,14 +116,11 @@ def link(label, first, last):
 
 
 X = dict(
-    load=excerpt("Loading the export", "def load_records(path):", "    return df"),
+    load=excerpt("Loading the export", "def _read_records(path, header):", "    return _read_records(path, _check_structure(path))"),
     main=link("Pipeline steps in main()", "def main(*, verify_log=None", '    print(f"Output cleaned data:'),
-    cells=excerpt("Stage date checks", "        parts.append(pd.DataFrame({", '"undated": undated[keep], "tiers": tier_values}))'),
-    offyear=excerpt("Off-year stage rule", "            same_owners = [o for o in x.owners", '            return CellDisposition("relocate", "only_record"'),
     ignored=excerpt("Columns ignored in whole-row comparison", "IDENTITY_IGNORED_COLUMNS = frozenset", "IDENTITY_IGNORED_COLUMNS = frozenset"),
-    tokens=excerpt("Missing-ID tokens", "_MISSING_ID_TOKENS = frozenset", '    return "" if _is_missing_token(text) else text'),
     dedup=excerpt("Duplicate removal", "    for group in _exact_groups(frame, core_columns):", 'removed[src] = RowDisposition("row_deduplicated", "identical_row", survivor)'),
-    dictlink=link("Dictionary check", "def dictionary_schema(dictionary, header, year):", "    return rows"),
+    dictlink=link("Dictionary check", "def check_dictionary(frame, which, dictionary_path=DICTIONARY_PATH):", "    return rows"),
 )
 
 
@@ -146,7 +143,7 @@ def yes_arrow():
     return '<span style="display:block;font-size:13px">Yes</span><span aria-hidden="true">→</span>'
 
 
-FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeline"><div class="flow">'
+FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeline"><p class="flow-title"><strong>Figure 1. Main cleaning pipeline</strong></p><div class="flow">'
     + row(node("Load the export and check its structure",
                f"{F['total']} records, every one 69 fields; a malformed record stops the script, naming its line."))
     + down()
@@ -155,10 +152,16 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + down()
     + row(node("Reporting year outside 2018–2025 or invalid? (Rule 1)", kind="decision"), node("0 rows dropped", kind="flow-side"))
     + down("Otherwise")
+    + row(node("Read impossible stage dates as the reviewed date file gives them (Rule 2)",
+               f"{F['interpreted']} dates later than the export; each cell keeps its date as entered."))
+    + down()
+    + row(node("Decide which records are the same home (Rule 3)",
+               "Records of one jurisdiction and county, compared by address, parcel number and permit number."))
+    + down()
     + row(node("Read the edge cases (Rule 4)", f"{F['edge_cases']} cases settled by hand; a record they count is kept out of duplicate removal."))
     + down()
     + row(node("A repeat of another row? (Rules 5 to 7)", kind="decision"),
-          node(f"Identical apart from the geocoder columns, a copy with one value missing, or one stage date apart in one filing: {F['dups']} rows removed ({F['identical']} identical, {F['copies_all']} copies, {F['one_date_all']} one date apart); {F['unlabeled']} identical rows with no permit and no house number are kept and flagged", kind="flow-side"))
+          node(f"{F['dups']} rows removed: identical, a copy with one value missing, or one stage date apart in one filing", kind="flow-side"))
     + down("Otherwise")
     + row(node("Which year does each stage count in? (Rules 8 and 9)", kind="decision"),
           node(f"Counted in the year of its date ({F['relocated']} stages moved), once per home, or not at all", kind="flow-side"))
@@ -177,20 +180,20 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + row(node("Write the cleaned CSV, possible typos, cleaning summary and edge decision matrix (Rule 13)", f"{F['written']} rows in the cleaned CSV."))
     + '</div></div><div class="legend"><span>Step</span><span>Decision</span><span>Outcome</span></div>')
 
-FLOW_DATE = ('<div class="diagram" role="group" aria-label="Date and reporting-year checks"><div class="flow">'
+FLOW_DATE = ('<div class="diagram" role="group" aria-label="Date and reporting-year checks"><p class="flow-title"><strong>Figure 2. Date and reporting-year checks</strong></p><div class="flow">'
     + row(node("Rows after duplicate removal")) + down()
     + row(node("Check the date of each stage reporting homes")) + down()
     + f'<div class="flow-row">{node("Dated in the report year,<br>or undated?", kind="decision")}<div class="flow-arrow">{yes_arrow()}</div>'
-      f'{node("Count in the report year. If another report holds the same home’s stage in its own year with the same count and a date in another year, the home counts once (permit and entitlement in the earlier year, completion in the later); with different counts, both count. An undated stage with a dated copy of the same count is not counted (Rule 8).", kind="flow-side good")}</div>'
+      f'{node("Count in the report year, once per home; an undated stage with a dated same-count copy is not counted (Rule 8)", kind="flow-side good")}</div>'
     + down("No")
     + f'<div class="flow-row">{node("Same home’s stage counted<br>from another row?", kind="decision")}<div class="flow-arrow">{yes_arrow()}</div>'
       f'{node("Not counted on this row", kind="flow-side")}</div>'
     + down("No")
     + row(node("Count in the year of its date if 2018–2025;<br>otherwise do not count")) + down()
     + '<div class="flow-node flow-full">Remove rows with no counted stage<small>With <code>--verify-log</code>, each change is listed in the verification log.</small></div>'
-    + '</div></div><p class="flow-caption">Rows also face a separate 2018–2025 reporting-year check; every row of this export passes it.</p>')
+    + '</div></div>')
 
-TRUTH = ('<div class="table-scroll"><table><caption style="text-align:left;color:#adb8b0;margin-bottom:12px">Stage date table, simplified · Rule 9 in section 4 states every case; a separate valid-YEAR check applies</caption>'
+TRUTH = ('<div class="table-scroll"><table><caption style="text-align:left;color:#adb8b0;margin-bottom:12px">Stage date table, simplified (Rule 9)</caption>'
          '<thead><tr><th>Dated in the reporting year?</th><th>Same home’s stage on another row?</th><th>Result</th></tr></thead><tbody>'
          '<tr><td>Yes</td><td>No, or only off-year copies</td><td>Count in the reporting year (off-year copies are not counted)</td></tr>'
          '<tr><td>Yes</td><td>Yes, in its own year, same count, date in another year</td><td>Counted once: permit and entitlement in the earlier year, completion in the later</td></tr>'
