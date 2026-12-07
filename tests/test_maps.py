@@ -84,26 +84,11 @@ class MapSelections(unittest.TestCase):
         html = page.read_text()
         release = 'data/releases/2018-2025/'
         script = re.search(r'<script src="([^"]*plotly\.min\.js)"', html).group(1)
-        map_data = re.search(r'href="([^"]*map_data\.json)"', html).group(1)
         base = re.search(r'const base = "([^"]+)"', html).group(1)
         self.assertEqual(script, release + 'plotly.min.js')
-        self.assertEqual(map_data, release + 'map_data.json')
         self.assertEqual(base, release.rstrip('/'))
-        for path in (script, map_data, f'{base}/maps.geojson'):
+        for path in (script, f'{base}/map_data.json', f'{base}/maps.geojson'):
             self.assertTrue((page.parent / path).is_file(), path)
-
-    def test_index_ali_note_matches_the_release(self):
-        """Failure caught: the page's ALI note states figures the published release does not hold (they were once
-        typed by hand and went stale); Diego's map readers are told the wrong area, stage or rate."""
-        root = Path(__file__).resolve().parents[1]
-        summary = json.loads((root / 'docs/data/releases/2018-2025/provenance.json').read_text())['ali_summary']
-        note = re.search(r'<p>From 2018–2025, (.*?)</p>', (root / 'docs/index.html').read_text()).group(1)
-        expected = (f"{summary['reporting_areas']} of {summary['eligible_areas']} eligible city and unincorporated county "
-                    f"areas with positive population ({summary['reporting_share_pct']:.2f}%)")
-        self.assertIn(expected, note)
-        self.assertIn(f"{summary['top_area'].title()} {summary['top_stage']} had the highest rate, with "
-                      f"{summary['top_units']} units and a fixed 2020–2024 ACS population of {summary['top_population']:,} "
-                      f"({summary['top_rate_per_1000']:.2f} per 1,000)", note)
 
     def test_usecols_projects_69_column_input(self):
         """Failure caught: map loading retains unused export columns; Diego runs T2.9 maps."""

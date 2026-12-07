@@ -28,8 +28,7 @@ column names, and labels. It never runs the cleaning itself: if the cleaned CSV 
 missing it stops and says to run the cleaning script first. The source CSV is not committed or fetched by the page. The builder
 writes `docs/data/releases/2018-2025/` for `maps.geojson`, `map_data.json`, and
 `provenance.json`. The checked-in page uses the 2018–2025 release in that
-directory, built from the current cleaned file (921,798 rows); `provenance.json` records the input's SHA-256
-and the figures of the page's ALI note, which a test checks against `docs/index.html`.
+directory, built from the current cleaned file (921,798 rows); `provenance.json` records the input's SHA-256.
 
 Geometry, feature IDs, and population remain the historical reference in
 `maps/reference/jurisdictions.geojson` (source revision `62fea25`, population:

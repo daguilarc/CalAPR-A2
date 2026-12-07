@@ -258,29 +258,6 @@ def compose_counts(data, selection):
     return result
 
 
-ALI_STAGE_WORDS = {'ENT': 'entitlements', 'BP': 'building permits', 'CO': 'completions'}
-
-
-def ali_summary(collection, data):
-    """The page's ALI footnote figures: of the city and unincorporated county areas with positive population, how many
-    report deed-restricted acutely low-income units at any stage in any year, and the highest per-1,000 rate of one
-    area and stage, with each area's units summed across all years."""
-    features = collection['features']
-    eligible = [i for i, f in enumerate(features)
-                if f['properties']['geo_type'] in ('city', 'county_residual') and (f['properties']['population'] or 0) > 0]
-    counts = {stage: compose_counts(data, {'geography': 'cities_plus_unincorporated', 'housing': 'all', 'stage': stage,
-                                           'tenure': 'both', 'program': 'all', 'affordability': 'ali_acute', 'year': 'all'})
-              for stage in ALI_STAGE_WORDS}
-    reporting = [i for i in eligible if any(counts[stage][i] > 0 for stage in counts)]
-    rate, stage, top = max((counts[stage][i] / features[i]['properties']['population'] * 1000, stage, i)
-                           for stage in counts for i in reporting)
-    props = features[top]['properties']
-    return {'eligible_areas': len(eligible), 'reporting_areas': len(reporting),
-            'reporting_share_pct': round(100 * len(reporting) / len(eligible), 2),
-            'top_area': props['city_name'] or f"Unincorporated {props['county_name']} County", 'top_stage': ALI_STAGE_WORDS[stage],
-            'top_units': int(counts[stage][top]), 'top_population': int(props['population']), 'top_rate_per_1000': round(rate, 2)}
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, default=DATA_PATH)
@@ -302,7 +279,6 @@ def main():
         'housing_policy': 'All housing includes unknown/malformed types; named types use exact chart codes.',
         'program_policy': 'Density bonus includes rows reporting DB; non-bonus inclusionary includes INC without DB; All projects includes other/missing programs.',
         'data_mode': 'rebuilt_from_local_cleaned_csv', **stats,
-        'ali_summary': ali_summary(collection, data),
     }
     args.output.mkdir(parents=True, exist_ok=True)
     for name, payload in [('maps.geojson',collection), ('map_data.json',data), ('provenance.json',provenance)]:
