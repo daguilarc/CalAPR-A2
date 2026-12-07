@@ -73,7 +73,7 @@ class ZeroRowDiagnosticTests(unittest.TestCase):
                 cleaner.run_repair(root, out, edge_cases=NO_EDGE_CASES)
             engine = cleaner
             expected = {
-                "tablea2_cleaned_parsefilter_repair.csv": [list([*HEADER69, *cleaner.PROVENANCE_COLUMNS])],
+                "tablea2_cleaned_parsefilter_repair.csv": [list(HEADER69)],
                 "possible_typos.csv": [list(engine.TYPO_COLUMNS)],
             }
             self.assertEqual({path.name for path in out.iterdir()}, {*expected, "edge_decision_matrix.csv"})

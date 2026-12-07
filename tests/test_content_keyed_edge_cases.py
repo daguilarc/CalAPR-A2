@@ -55,7 +55,7 @@ ORDER_DEPENDENT_WITHOUT_EDGE_CASES = {"artesia"}
 class ShuffleTests(unittest.TestCase):
     def test_a_shuffling_the_rows_changes_no_cleaned_output(self):
         """(a) On a small export, shuffling the rows changes no cleaned output and no edge-case decision (an edge case's
-        decision shows in the cleaned rows: the counts it sets and the CASE_ID it stamps). Non-vacuous: at least one
+        decision shows in the cleaned rows: the counts and tiers it sets). Non-vacuous: at least one
         case's edge cases change its cleaned output against the run with none."""
         acted = 0
         for name in sorted(set(CASES) - ORDER_DEPENDENT_WITHOUT_EDGE_CASES):

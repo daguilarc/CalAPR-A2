@@ -2,7 +2,7 @@
 cleaned output.
 
 The 2025 row enters buildings 2-12 as one completion of 330 homes; buildings 2 and 3 (60 homes) were counted in
-2024, so the settled case publishes 270 and moves the 330 to NO_OTHER_FORMS_OF_READINESS_FILED, with the tiers
+2024, so the settled case publishes 270 in NO_OTHER_FORMS_OF_READINESS (PC1: no extra column keeps the 330), with the tiers
 33 / 48 / 185 / 0 / 4 (the 15 moderate homes of the 2024 rows taken from the low tier). The row below is the
 raw record 697007 from the archived pre-filter frame (archive/evidence-2026-12-02/s4_task1/engine_run15/prefilter.csv),
 copied as literals. The edge case is read from the repository's reference/edge_cases.json and written alone to a
@@ -44,7 +44,7 @@ CO_TIERS = {"CO_EXTREMELY_LOW_INCOME_DR": 33, "CO_VLOW_INCOME_DR": 48, "CO_LOW_I
 
 
 class RosevilleRunningTotalTests(unittest.TestCase):
-    def test_51c_publishes_270_and_files_330(self):
+    def test_51c_publishes_270(self):
         row = source(2025, "2700 N HAYDEN PW, BLDG, CA 2-12", completion="2025-03-18", **RECORD_697007)
         frame = pd.DataFrame([row], columns=SOURCE_COLUMNS, dtype="string[pyarrow]")
         # the loader's whole-number columns, as the engine receives them
@@ -61,8 +61,7 @@ class RosevilleRunningTotalTests(unittest.TestCase):
         self.assertEqual(len(cleaned), 1)
         out = cleaned.iloc[0]
         self.assertEqual(int(out["NO_OTHER_FORMS_OF_READINESS"]), 270)
-        self.assertEqual(int(out["NO_OTHER_FORMS_OF_READINESS_FILED"]), 330)
-        self.assertEqual(out["CASE_ID"], case["id"])
+        self.assertEqual(tuple(cleaned.columns), tuple(SOURCE_COLUMNS))  # PC1: no _FILED or CASE_ID column
         for column, expected in CO_TIERS.items():
             self.assertEqual(int(out[column]), expected, column)
         self.assertEqual(sum(int(out[c]) for c in engine.stage_tier_cols(cleaned.columns)["CO_"]), 270)

@@ -3415,10 +3415,6 @@ def resolve_granularity(frame, cells, evidence, dispositions, *, source_position
     return GranularityResult(p7, tuple(groups))
 
 
-# rule 12: the running-total provenance columns, filled only on changed rows
-PROVENANCE_COLUMNS = ("NO_ENTITLEMENTS_FILED", "NO_BUILDING_PERMITS_FILED", "NO_OTHER_FORMS_OF_READINESS_FILED", "CASE_ID")
-
-
 @dataclass(frozen=True)
 class MaterializedOutput:
     cleaned: pd.DataFrame
@@ -3648,13 +3644,9 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
     count_of = {stage: frame[count_col].copy() for stage, (_, _, count_col) in STAGES.items()} if published else {}
     base_offsets = np.flatnonzero(kept)
     cleaned = _materialize_rows(frame, kept, blanked, relocated)
-    for column in PROVENANCE_COLUMNS:
-        cleaned[column] = pd.array([pd.NA] * len(cleaned), dtype="string")
-    # rule 12 running totals: the published count and tiers replace the entered ones on the counted row; the entered
-    # count goes to the stage's _FILED column and the case id to CASE_ID (several ids: a JSON array, sorted)
+    # rule 12 running totals: the published count and tiers replace the entered ones on the counted row
     position = {key: len(base_offsets) + i for i, key in enumerate((src, stage) for src, stage, _ in relocated)}
     tier_columns = stage_tier_cols(cleaned.columns)
-    case_ids = defaultdict(set)
     for src, stage, count, tiers, case_id in published:
         prefix, _, count_col = STAGES[stage]
         pos = position.get((src, stage))
@@ -3667,12 +3659,8 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
         for tier in tier_columns[prefix]:
             if tier in tiers:
                 cleaned.at[pos, tier] = int(tiers[tier])
-        cleaned.at[pos, count_col + "_FILED"] = filed
-        case_ids[pos].add(case_id)
         verification.append(LogRecord(src, *("",) * len(_LOG_IDENTITY), "", stage, "", str(count),
                                       "stage_count_published", "running_total", None, None, f"{case_id}; filed {filed}"))
-    for pos, ids in case_ids.items():
-        cleaned.at[pos, "CASE_ID"] = sorted(ids)[0] if len(ids) == 1 else json.dumps(sorted(ids))
     return MaterializedOutput(cleaned, verification, typos)
 
 
@@ -3771,7 +3759,7 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
     result = materialize(work, cells, rows, dispositions, interpretations=interpretations,
                          correction_entries=entries, invalid_sources=np.flatnonzero(~eligible) + 1,
                          ordinary_kept=ordinary_kept, published=tuple(published_all))
-    cleaned = result.cleaned.loc[:, [*columns, *PROVENANCE_COLUMNS]] if missing else result.cleaned
+    cleaned = result.cleaned.loc[:, [*columns]] if missing else result.cleaned
     return cleaned, (result.verification, result.typos)
 
 

@@ -122,9 +122,8 @@ python3 data-cleanup/tablea2_parsefilter_repair.py
 
 Outputs:
 
-- `tablea2_cleaned_parsefilter_repair.csv` — the cleaned data the maps and charts read. Its columns are the export's,
-  in the export's order, plus `NO_ENTITLEMENTS_FILED`, `NO_BUILDING_PERMITS_FILED`, `NO_OTHER_FORMS_OF_READINESS_FILED`
-  and `CASE_ID` for counts a reviewed decision replaced.
+- `tablea2_cleaned_parsefilter_repair.csv` — the cleaned data the maps and charts read, with the same 69 columns as
+  HCD's export.
 - `possible_typos.csv` — entered values the script flags as possible entry errors, including conflicts between copies of a
   row, each logged as entered.
 - `edge_decision_matrix.csv` — the edge cases (the cases settled by hand), one row per record, written from

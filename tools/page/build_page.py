@@ -84,7 +84,7 @@ assert set(removed) - {"no_counted_stage"} == set(DEDUP_RULES), set(removed)
 assert sum(len(removed[k]) for k in DEDUP_RULES) == dups, "a removed row has two rules"
 NAMED_BLANKS = ("owned_elsewhere", "out_of_window", "s2_1_once")
 # The export's values that conflict with HCD's data dictionary, from the script's own check run on tablea2.csv (DC1, DC3).
-DICT_STATED = 0  # body.md section 6 says no value conflicts; the build stops if the check finds one
+DICT_STATED = 0  # body.md section 5 says no value conflicts; the build stops if the check finds one
 dictionary = Counter()
 for r in _script.check_dictionary(_script.load_records(REPO / "tablea2.csv"), "input"):
     dictionary[r["rule"]] += int(r["cells"])
@@ -185,7 +185,7 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + row(node("Read the edge cases (Rule 4)", f"{F['edge_cases']} cases settled by hand; a record they count is kept out of duplicate removal."))
     + down()
     + row(node("A repeat of another row? (Rules 5 to 7)", kind="decision"),
-          node(f"{F['dups']} rows removed: identical, a copy with one value missing, or one stage date apart in one filing", kind="flow-side"))
+          node(f"{F['dups']} rows removed: identical (Rule 5), a copy with one value missing (Rule 6), or one stage date apart in one filing (Rule 7)", kind="flow-side"))
     + down("Otherwise")
     + row(node("Which year does each stage count in? (Rules 8 and 9)", kind="decision"),
           node(f"Counted in the year of its date ({F['relocated']} stages moved), once per home, or not at all", kind="flow-side"))
@@ -197,7 +197,7 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + down()
     + row(node("Remove rows with no counted stage (Rule 11)", f"{F['no_stage']} rows"))
     + down()
-    + row(node("Publish running totals (Rule 12)", f"{F['published']} stages publish their difference; the filed count is kept in its own column."))
+    + row(node("Publish running totals (Rule 12)", f"{F['published']} stages publish their difference; the decision matrix keeps the count as filed."))
     + down()
     + row(node("Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)", f"{F['written']} rows in the cleaned CSV."))
     + '</div></div><div class="legend"><span>Step</span><span>Decision</span><span>Outcome</span></div>')
@@ -238,8 +238,8 @@ def bar(label, total_label, keep, drop, keep_label, drop_label):
 
 CHART = ('<figure class="date-filter-chart" aria-label="Rows kept and excluded, original method and this script">'
          + bar("HCD’s original date filter method", f"{F['total']} rows", ORIGINAL_PASS, ORIGINAL_OUT, "rows kept", "rows excluded")
-         + bar("This script", f"{F['total']} rows", TOTAL - gone, gone, "rows kept", "rows removed")
-         + '<div class="date-filter-key"><span style="--swatch:var(--mint)">Rows kept</span><span style="--swatch:#d39152">Rows excluded or removed</span></div></figure>')
+         + bar("This script", f"{F['total']} rows", TOTAL - gone, gone, "rows kept", "rows excluded")
+         + '<div class="date-filter-key"><span style="--swatch:var(--mint)">Rows kept</span><span style="--swatch:#d39152">Rows excluded</span></div></figure>')
 
 # ---- assemble -------------------------------------------------------------------------------------------
 md = (HERE / "body.md").read_text()
@@ -254,7 +254,7 @@ page = (REPO / "docs/cleaning.html").read_text()
 head = page[:page.index('<nav aria-label="On this page"')]
 head = re.sub(r"<title>.*?</title>", "<title>How to (mostly) clean California's housing data</title>", head)
 nav = ('<nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#dates">Date checks</a>'
-       '<a href="#deduplication">Duplicate removal</a><a href="#rules">Rules</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a>'
+       '<a href="#deduplication">Duplicate removal</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a>'
        '<a href="#history">Where the errors came from</a><a href="#recommendations">Recommendations</a></nav>')
 tail = page[page.index("</main>"):]
 (REPO / "docs/cleaning.html").write_text(head + nav + "<main>" + body + tail)

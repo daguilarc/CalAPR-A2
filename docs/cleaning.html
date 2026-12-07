@@ -16,7 +16,7 @@
 .date-filter-chart{margin:28px 0 0;max-width:780px;font-size:14px;line-height:1.5}.date-filter-row{margin:22px 0}.date-filter-label{display:flex;justify-content:space-between;gap:16px;margin-bottom:8px;color:var(--ink);font-size:14px}.date-filter-track{display:flex;height:36px;width:100%;background:#202724;overflow:hidden}.date-filter-segment{height:100%;flex-shrink:0}.date-filter-red{background:#dc5353}.date-filter-orange{background:#d39152}.date-filter-amber{background:#e2b75f}.date-filter-mint{background:var(--mint)}.date-filter-axis{display:flex;justify-content:space-between;margin-top:7px;color:var(--muted);font-size:14px}.date-filter-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:24px;color:var(--muted);font-size:14px}.date-filter-key span:before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;background:var(--swatch)}.date-filter-summary{font-size:14px;line-height:1.6;margin:8px 0 0}.date-filter-summary .red-count{color:#dc5353}.date-filter-summary .orange-count{color:#d39152}.date-filter-summary .amber-count{color:#e2b75f}@media(max-width:650px){.date-filter-key{grid-template-columns:1fr;gap:9px}.date-filter-label{gap:10px}}
 .recommendation-example{margin:28px 0;max-width:440px}.recommendation-example img{display:block;max-width:100%;width:440px;height:auto}.recommendation-example figcaption{font-size:13px;color:var(--muted);line-height:1.6;margin:12px 0}.recommendation-list{max-width:780px;font-size:17px;line-height:1.75;color:var(--muted);margin:18px 0;padding-left:26px}.recommendation-list li{padding:4px 0}#recommendations h3{max-width:780px}
 .workbook-example{margin:28px 0;max-width:605px}.workbook-example img{display:block;width:605px;max-width:100%;height:auto}.workbook-example figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:12px}
-</style></head><body><div class="wrap"><header class="top"><div class="brand"><div class="author">Diego Aguilar-Canabal <a class="github-link" href="https://github.com/daguilarc" aria-label="Diego Aguilar-Canabal on GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.373 0 12c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.52 11.52 0 0 1 12 6.202c1.02.005 2.045.138 3.003.404 2.291-1.552 3.297-1.23 3.297-1.23.654 1.653.242 2.873.12 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 21.796 24 17.3 24 12c0-6.627-5.373-12-12-12Z"/></svg></a></div><div class="project-name">California Housing Data Analysis, 2018-2025</div></div><a href="index.html">← Back to the map</a></header><nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#dates">Date checks</a><a href="#deduplication">Duplicate removal</a><a href="#rules">Rules</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a><a href="#history">Where the errors came from</a><a href="#recommendations">Recommendations</a></nav><main><div class="hero">
+</style></head><body><div class="wrap"><header class="top"><div class="brand"><div class="author">Diego Aguilar-Canabal <a class="github-link" href="https://github.com/daguilarc" aria-label="Diego Aguilar-Canabal on GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.373 0 12c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.52 11.52 0 0 1 12 6.202c1.02.005 2.045.138 3.003.404 2.291-1.552 3.297-1.23 3.297-1.23.654 1.653.242 2.873.12 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.807 5.624-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 21.796 24 17.3 24 12c0-6.627-5.373-12-12-12Z"/></svg></a></div><div class="project-name">California Housing Data Analysis, 2018-2025</div></div><a href="index.html">← Back to the map</a></header><nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#dates">Date checks</a><a href="#deduplication">Duplicate removal</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a><a href="#history">Where the errors came from</a><a href="#recommendations">Recommendations</a></nav><main><div class="hero">
 <h1>
 How to (mostly) clean California’s housing data
 </h1>
@@ -26,7 +26,7 @@ Background
 <p>In 2017, Governor Jerry Brown signed <a href="https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=201720180SB35">SB 35</a> and <a href="https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=201720180AB879">AB 879</a>, requiring local governments to collect and submit data on housing development approvals in Annual Progress Reports to the state’s Department of Housing and Community Development. This data is remarkably granular, reporting a variety of features on a per-project basis. Prior to HCD’s publication of the APR data, there was no publicly available repository of such data for the whole state. One would have had to slog through inconsistent databases maintained by local governments to get even half of this data.</p>
 <p>The APR tables are a landmark achievement for the state’s housing regulatory agency, but as I began to work with it, I began to hear anecdotally from other researchers that the data was unreliable, with some opting to use private data brokers instead. I soon learned why.</p>
 <p>When I started comparing building permits and completions by jurisdiction, another researcher suggested that I calculate construction rates for each jurisdiction, net of demolitions, because new housing developments may include demolitions of existing residences, especially for single-family homes. This seemed simple enough, but once I tried, I found some jurisdictions inexplicably reporting large negative numbers. Upon closer inspection, some demolition counts on specific rows included numbers like “2018” or “2024,” which is to say, calendar years obviously being sliced and diced into the wrong column. That finding sent me down the deep rabbit hole from which this project emerged.</p>
-<p>To make a long story short, the reason for these initial data quality issues boiled down to specific ways that Microsoft Excel spreadsheets were converted to comma-separated values (the CSV format). The public Table A2 CSV contained quote and escape-character errors that disrupted parsing or put values in the wrong columns. HCD fixed much of this in its 2025 data publication, as I will discuss in <a href="#history">section 7</a>. Subsequently, I realized that many cities were submitting duplicates inconsistently, contrary to HCD’s instructions, which made accurate deduplication an arduous (and likely incomplete) task.</p>
+<p>To make a long story short, the reason for these initial data quality issues boiled down to specific ways that Microsoft Excel spreadsheets were converted to comma-separated values (the CSV format). The public Table A2 CSV contained quote and escape-character errors that disrupted parsing or put values in the wrong columns. HCD fixed much of this in its 2025 data publication, as I will discuss in <a href="#history">section 6</a>. Subsequently, I realized that many cities were submitting duplicates inconsistently, contrary to HCD’s instructions, which made accurate deduplication an arduous (and likely incomplete) task.</p>
 <p>While what follows is a fairly dry technical memo, we should always keep the human stakes for this work in mind. As of my writing this, California has the highest share of its homeless population living unsheltered of any state in the nation (<a href="https://www.kff.org/other-health/state-indicator/estimates-of-people-experiencing-homelessness-by-sheltered-status/">63.5% in January 2025</a>, from <a href="https://www.huduser.gov/portal/datasets/ahar/2025-ahar-part-1-pit-estimates-of-homelessness-in-the-us.html">HUD’s 2025 Annual Homelessness Assessment Report</a>). An estimated 181,934 Californians were homeless in January 2025 (<a href="https://endhomelessness.org/wp-content/uploads/2026/06/CA-2025-PIT-Data-Fact-Sheet.pdf">state fact sheet on HUD’s 2025 count</a>), about 46 of every 10,000 residents of a state of about 39.6 million (<a href="https://dof.ca.gov/Forecasting/Demographics/estimates-e1/">Department of Finance, revised January 1, 2025 estimate, May 2026</a>).</p>
 <p>The state’s housing shortage has been a source of national embarrassment and international mockery for many years. For decades, its construction has been outpaced by its population growth. The Legislative Analyst’s Office estimated that the state should have built 70,000 to 110,000 more homes than it did in each year from 1980 to 2010, and in the 2010s California added 3.2 times as many people as new residences (<a href="https://www.ppic.org/blog/new-housing-fails-to-make-up-for-decades-of-undersupply/">PPIC</a>). In the six years to January 2025 it built 677,000 homes while gaining only 39,000 residents, yet vacancy rates did not rise (<a href="https://www.ppic.org/blog/has-adding-more-homes-than-people-eased-californias-housing-crisis/">PPIC</a>). This lag is a direct hindrance on new household formation, by definition — i.e., a household is defined by living in a house.</p>
 <p>New housing construction, particularly in urban cores that reduce transportation costs and greenhouse gas emissions (<a href="https://doi.org/10.1021/es4034364">Jones and Kammen, 2014</a>), will make the difference for many households between living with or without a roof over their head, in or outside of California. This data is intended to track this activity in every city and county in the state, with a variety of features about each new residential project, to track each local government’s progress toward state-mandated housing production goals (<a href="https://www.hcd.ca.gov/rhna">HCD, Regional Housing Needs Allocation</a>).</p>
@@ -154,7 +154,7 @@ A repeat of another row? (Rules 5 to 7)
 →
 </div>
 <div class="flow-node flow-side">
-3,462 rows removed: identical, a copy with one value missing, or one stage date apart in one filing
+3,462 rows removed: identical (Rule 5), a copy with one value missing (Rule 6), or one stage date apart in one filing (Rule 7)
 </div>
 </div>
 <div class="flow-down" aria-hidden="true">
@@ -218,7 +218,7 @@ Remove rows with no counted stage (Rule 11)<small>38,159 rows</small>
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Publish running totals (Rule 12)<small>90 stages publish their difference; the filed count is kept in its own column.</small>
+Publish running totals (Rule 12)<small>90 stages publish their difference; the decision matrix keeps the count as filed.</small>
 </div>
 <div>
 
@@ -247,7 +247,7 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 <span>Step</span><span>Decision</span><span>Outcome</span>
 </div>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4060-L4088">Pipeline steps in main() ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4048-L4076">Pipeline steps in main() ↗</a>
 </p>
 <section class="level3">
 <h3>How the script reads the file</h3>
@@ -257,11 +257,11 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 </section>
 <section id="dates" class="level2">
 <h2>2. Date and reporting-year checks</h2>
-<p>I started out with a method advised by HCD’s APR team and other researchers: match each row’s stage dates to its reporting year, so that housing activity is counted in the year it occurred, and drop all rows in which these years fail to match. For various reasons, relying solely on this method leaves out a considerable portion of valid data, and leaves potential duplicates in place. When I first tried it, my code dropped a whole row when its first parseable date (permit, then entitlement, then completion) falls in another year, even when that stage happened and is reported nowhere else, and it cannot tell a stage reported again in a later year from a new one. <a href="#diagnostics">Section 6</a> compares this basic approach to the full pipeline to see how many more valid rows can be subsequently recovered.</p>
+<p>I started out with a method advised by HCD’s APR team and other researchers: match each row’s stage dates to its reporting year, so that housing activity is counted in the year it occurred, and drop all rows in which these years fail to match. For various reasons, relying solely on this method leaves out a considerable portion of valid data, and leaves potential duplicates in place. When I first tried it, my code dropped a whole row when its first parseable date (permit, then entitlement, then completion) falls in another year, even when that stage happened and is reported nowhere else, and it cannot tell a stage reported again in a later year from a new one. <a href="#diagnostics">Section 5</a> compares this basic approach to the full pipeline to see how many more valid rows can be subsequently recovered.</p>
 <p>For each stage that reports new residences, the script compares its date with the row’s reporting year. However, a stage dated outside the row’s reporting year is not counted on that row if the same home’s stage is counted from another row; otherwise it is counted on its own in the year of its date if that year is 2018–2025, or excluded if it falls outside of that range. A stage dated in its reporting year is counted there; when two reports each date the same home’s stage in their own year with the same count, it is counted once. A stage with a missing date, or a date from which the script cannot extract a year, is counted in the reporting year unless another year’s report dates the same home’s stage with the same count.</p>
 <p>To be clear, I think HCD’s initial recommendation to filter by matching stage dates to the reporting year is sound. Cities and counties are not giving us useful information about permitting and construction of new housing if they count a project stuck for several years between entitlement and permitting as a new entitlement during each of those years.</p>
 <p>Many jurisdictions’ reports repeat permits and occupancy certificates from earlier years again. The pattern is general rather than a feature of any one city. Counting each residence for a particular stage only in the year that stage was initially recorded keeps the same permit from being double-counted in a later year’s report. HCD’s instructions allow activity from earlier years to be listed again, but tell jurisdictions to leave a stage’s date blank when it falls outside the reporting year (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-instructions.pdf">HCD, APR instructions</a>, pages 14, 16 and 17), and a unit reported in a later year’s APR does not count toward that year (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-faq.pdf">HCD, APR FAQ</a>, page 15).</p>
-<p>It isn’t immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent (<a href="#history">section 7</a>), the records behind the 1,754 edge cases, through permit records and listings online (<a href="#deduplication">section 3</a>), and the 23 stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those 23 dates is read as the date the reviewed file gives, and each edge case sets the year its records’ stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.</p>
+<p>It isn’t immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent (<a href="#history">section 6</a>), the records behind the 1,754 edge cases, through permit records and listings online (<a href="#deduplication">section 3</a>), and the 23 stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those 23 dates is read as the date the reviewed file gives, and each edge case sets the year its records’ stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.</p>
 <div class="diagram" role="group" aria-label="Date and reporting-year checks">
 <p class="flow-title">
 <strong>Figure 2. Date and reporting-year checks</strong>
@@ -464,12 +464,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
             if src != survivor:
                 removed[src] = RowDisposition(&quot;row_deduplicated&quot;, &quot;identical_row&quot;, survivor)</code></pre>
 </figure>
-<p>Some cases cannot be settled by these rules alone. For those, I had to review manually and compare with similar rows, as well as online research on permit records and real estate listings, to develop heuristics to disambiguate with a “high likelihood” (or really, just acceptable likelihood) of being correct. The principles at the end of <a href="#rules">section 4</a> say how those cases were settled.</p>
-</section>
-<section id="rules" class="level2">
-<h2>4. Rules</h2>
-<p>The rules run in the following order: Rules 1 and 2 prepare the rows and dates, Rule 3 decides which records are one unit, Rule 4 reads the edge cases, Rules 5 to 7 remove copies and repeats, Rule 8 handles stages with no date, Rule 9 decides which year each stage counts in, Rule 10 keeps a project row and its unit rows from counting one event twice; Rules 11 to 13 remove empty rows and write the files.</p>
-<p>The script then:</p>
+<p>The script then applies the following conditional rules:</p>
 <ol type="1">
 <li>if a row’s reporting year is not a whole number from 2018 to 2025, removes the row.</li>
 <li>if the reviewed date file lists a stage date (a date later than the export itself), reads it as the date the file gives to decide the year the stage counts in, and keeps the date as entered.</li>
@@ -482,13 +477,11 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <li>counts each stage that reports homes in the year of its own date, once per home, and if that year is outside 2018–2025, does not count it.</li>
 <li>if a project row and the unit rows of the same project, in different filings, report the same stage on the same date, counts only the filing with the largest total.</li>
 <li>if a row has no counted stage left, removes it, even when it carries a demolition count.</li>
-<li>if an edge case gives a stage’s running total, writes the count the case publishes in the stage’s count column and the count as filed in its <code>_FILED</code> column.</li>
+<li>if an edge case gives a stage’s running total, writes the count the case publishes in the stage’s count column; the count as filed is in the decision matrix.</li>
 <li>writes the cleaned CSV, with one more row for each stage counted in a year other than its filing year, and <code>possible_typos.csv</code> and <code>edge_decision_matrix.csv</code>.</li>
 </ol>
-<section class="level3">
-<h3>Principles for settling edge cases</h3>
+<p>After this, manually reviewed edge-cases yielded heuristics for guessing the most-likely reading, which I logged in a Decision Matrix <a href="data/edge_decision_matrix.csv">here</a>, and fed into the script in a JSON file. These principles settled them, and some decisions in <code>edge_decision_matrix.csv</code> cite them by number:</p>
 <!-- was S1-1, S1-2, S1-4, S1-6, S2-2, S2-3, S2-4, S2-5 -->
-<p>The rules above are what the script does. Where the rows do not decide a case, it was settled by hand, by high likelihood from the record’s other columns and from research, and the decision is one of the 1,754 edge cases in <code>edge_decision_matrix.csv</code>. Some decisions cite these principles by number.</p>
 <ol type="1">
 <li>Evidence only: a case is settled by its own column values or by online research; no numeric cutoff decides a case (a definition, such as how many digits a unit label has, is not a cutoff).</li>
 <li>Compare every column of the rows, not dates alone.</li>
@@ -500,12 +493,11 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <li>Every pair merged as one home is read once in every source column.</li>
 </ol>
 </section>
-</section>
 <section id="outputs" class="level2">
-<h2>5. Output files</h2>
+<h2>4. Output files</h2>
 <p>After running all of this, the script produces three files in the repository root:</p>
 <ul>
-<li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 923,354 rows. Its columns are the export’s, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision’s case ID.</li>
+<li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 923,354 rows, with the same 69 columns as HCD’s export.</li>
 <li><code>possible_typos.csv</code>: 17,610 values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.</li>
 <li><a href="data/edge_decision_matrix.csv"><code>edge_decision_matrix.csv</code></a>: the edge cases, one row per record an edge case counts or leaves out, the case’s number repeating. Each row gives the case’s category, the line in the export CSV named in the column header (for example <code>Row # (Dec 5 Export)</code>) where the record starts, as a text editor numbers it (line 1 is the header), the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from <code>data-cleanup/reference/edge_cases.json</code>, which holds all of a case’s records in one entry and finds each record by its row’s contents, so a reordered export still matches; the CSV gives each record its own row so it reads in a spreadsheet. The copy in <code>docs/data/</code> is the published one.</li>
 </ul>
@@ -514,14 +506,14 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <h3>What this script can and cannot fix</h3>
 <p>I was reluctant to produce a script that inserted any information that was not already in the original Table A2 CSV, so some data is necessarily lost.</p>
 <ul>
-<li><strong>Entered values are not corrected.</strong> The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage’s cells there; where a reviewed decision replaces a count, the filed count stays in its own column. It logs 17,610 possible entry errors in <code>possible_typos.csv</code>. For 23 stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing’s copy counts, or the read year is outside 2018–2025).</li>
+<li><strong>Entered values are not corrected.</strong> The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage’s cells there; where a reviewed decision replaces a count, the decision matrix keeps the count as filed. It logs 17,610 possible entry errors in <code>possible_typos.csv</code>. For 23 stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing’s copy counts, or the read year is outside 2018–2025).</li>
 <li><strong>Stages outside 2018–2025 are not counted.</strong> 14,514 stage cells carry a date outside the reporting window and no copy inside it.</li>
-<li><strong>Implausible dates.</strong> Five stage dates in the export are far in the future: building permits issued in 2109 and 2048, an entitlement in 2819, and two dates in 2035. The script reads each as an entry error and counts it under a reviewed reading: 2819 as 2019, 2109 as 2019, 2048 as 2018, and both 2035 dates as 2025.</li>
+<li><strong>Implausible dates.</strong> Five stage dates in the export are far in the future, and likely typos: building permits issued in 2109 and 2048, an entitlement in 2819, and two dates in 2035. The script reads each as an entry error and counts it under a reviewed reading: 2819 as 2019, 2109 as 2019, 2048 as 2018, and both 2035 dates as 2025.</li>
 </ul>
 </section>
 </section>
 <section id="diagnostics" class="level2">
-<h2>6. Diagnostic statistics</h2>
+<h2>5. Diagnostic statistics</h2>
 <p>As far as I can tell, this extra layer of complexity marginally improved data quality over the originally recommended method. The original date filter method involved checking the first parseable date in permit, entitlement and completion order against the reporting year, excluding rows with no parseable date. On this export it excludes 99,512 of 928,492 rows (10.7176%). The script removes 41,621 rows (4.4826%): 38,159 with no stage left to count after the date rules and 3,462 duplicates. Where a stage is dated in another year, it counts the stage in the year of its date instead of dropping its row (36,483 stages moved into rows of their own year).</p>
 <figure class="date-filter-chart" aria-label="Rows kept and excluded, original method and this script">
 <div class="date-filter-row">
@@ -542,23 +534,23 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <div class="date-filter-label">
 <strong>This script</strong><span>928,492 rows</span>
 </div>
-<div class="date-filter-track" role="img" aria-label="This script: 886,871 rows kept (95.5174%); 41,621 rows removed (4.4826%)">
+<div class="date-filter-track" role="img" aria-label="This script: 886,871 rows kept (95.5174%); 41,621 rows excluded (4.4826%)">
 <span class="date-filter-segment date-filter-mint" style="width:95.51735502298351%"></span><span class="date-filter-segment date-filter-orange" style="width:4.482644977016496%"></span>
 </div>
 <div class="date-filter-axis" aria-hidden="true">
 <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
 </div>
 <p class="date-filter-summary">
-<span class="mint-count">886,871 rows kept (95.5174%)</span> · <span class="orange-count">41,621 rows removed (4.4826%)</span>
+<span class="mint-count">886,871 rows kept (95.5174%)</span> · <span class="orange-count">41,621 rows excluded (4.4826%)</span>
 </p>
 </div>
 <div class="date-filter-key">
-<span style="--swatch:var(--mint)">Rows kept</span><span style="--swatch:#d39152">Rows excluded or removed</span>
+<span style="--swatch:var(--mint)">Rows kept</span><span style="--swatch:#d39152">Rows excluded</span>
 </div>
 </figure>
 <section id="verification" class="level3">
 <h3>Checking against HCD’s data dictionary</h3>
-<p>HCD publishes a <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">Table A2 data dictionary</a> that lists each field’s type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into checks for each reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score’s range, and the allowed values of seven categories. It changes no value.</p>
+<p>HCD publishes a <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">Table A2 data dictionary</a> that lists each field’s type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into checks for each reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score’s range, and the allowed values of seven categories.</p>
 <p>The check accepts the forms that give the same answer as an allowed value:</p>
 <ul>
 <li><code>Y</code> and <code>N</code> count as <code>Yes</code> and <code>No</code>, in any case, with trailing punctuation or an explanation such as <code>No, state mins</code>.</li>
@@ -571,12 +563,12 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <p>This is close to what is often called “fuzzy matching,” in which exact-text conditions are loosened to include values close enough to what was intended. Here it takes the form of normalization: the script lists the variants it accepts rather than scoring how similar two values are. Some of this will always be necessary when a submission form does not enforce the exact shape of what is entered.</p>
 <p>On this export, no value conflicts with the dictionary.</p>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3963-L4006">Dictionary check ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3951-L3994">Dictionary check ↗</a>
 </p>
 </section>
 </section>
 <section id="history" class="level2">
-<h2>7. Where the export’s errors came from</h2>
+<h2>6. Where the export’s errors came from</h2>
 <p>The name of the CSV format stands for “comma-separated values” which is self-explanatory. The standard CSV convention for preserving commas within a field (in other words, avoiding the separation that would otherwise occur) is to enclose the entry in double quotes, like this: <code>"1234 Main St, City, CA"</code>. The commas remain within the address field.</p>
 <p>Without those double quotes, each comma moves the following characters to a new column, resulting in <code>1234 Main St | City | CA</code>. A double quote inside a quoted CSV field is represented by two consecutive double quotes.</p>
 <p>Other formats use different escaping rules. JavaScript Object Notation (JSON) encloses strings in double quotes, so it uses <code>\"</code> to represent a quote inside the string. MySQL string literals can also use backslash escapes, unless <code>NO_BACKSLASH_ESCAPES</code> is enabled. A backslash does not replace the opening quote in either case.</p>
@@ -595,7 +587,7 @@ Quoting references: <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section
 <p>One conversion error remains in the current export. 5,347 parcel numbers (APNs) appear in scientific notation, such as <code>1.134E+11</code> in Redding. Excel shows and saves a long number this way when a cell holds it as a number rather than as text, and it keeps only the first few digits, so the original parcel number cannot be recovered from the export. Chino’s reports hold 4,246 of them and San Bernardino County’s 926, all in reports for 2018 through 2023. The export alone does not show whether the conversion happened in a jurisdiction’s own spreadsheet or in HCD’s processing of the submissions; the original workbooks would. The script leaves each value as entered and lists it in <code>possible_typos.csv</code>.</p>
 </section>
 <section id="recommendations" class="level2">
-<h2>8. Recommendations</h2>
+<h2>7. Recommendations</h2>
 <section class="level3">
 <h3>Recommendation 1: Standardize validation when reports are completed and submitted</h3>
 <p>Practically speaking, no state agency can fully guarantee that self-reported data from local jurisdictions is entirely accurate without directly monitoring local reporting operations. HCD acknowledges this limitation on its <a href="https://data.ca.gov/@california-department-of-housing-and-community-development/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">APR dataset page</a>, stating that the agency “does not independently verify information reported by local jurisdictions in their APR form.”</p>
@@ -631,13 +623,13 @@ A regional study of affordability by housing type published within the past two 
 </section>
 <section class="level3">
 <h3>Recommendation 2: Use server-side validation to process APR submissions</h3>
-<p>Validation should continue through the agency’s internal processing and publication of statewide data. The inconsistent escape-character sequences described in <a href="#history">section 7</a> disrupted column parsing even when a submission was valid in its original spreadsheet.</p>
+<p>Validation should continue through the agency’s internal processing and publication of statewide data. The inconsistent escape-character sequences described in <a href="#history">section 6</a> disrupted column parsing even when a submission was valid in its original spreadsheet.</p>
 <p>It is a good idea to omit inaccurate information; it is better to prevent inaccuracies in the first place if the data is worth collecting. Server-side validation could flag discrepancies between stage dates and the reporting year for follow-up and correction before the data are published.</p>
-<p>The public CSV alone cannot establish whether an error originated in a local submission or arose while HCD imported, combined or exported the data; it took Hesperia’s original workbook to show that one began as a stray quote typed into a cell, which the conversion to CSV did not escape (<a href="#history">section 7</a>). Cells containing formulas or fixed labels can be protected from edits, and usually are, but <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation">client-side checks can be bypassed</a>. HCD should therefore repeat the validation checks <a href="https://formspree.io/blog/server-side-validation/">server-side</a> when it receives submissions.</p>
+<p>The public CSV alone cannot establish whether an error originated in a local submission or arose while HCD imported, combined or exported the data. Cells containing formulas or fixed labels can be protected from edits, and usually are, but <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation">client-side checks can be bypassed</a>. HCD should therefore repeat the validation checks <a href="https://formspree.io/blog/server-side-validation/">server-side</a> when it receives submissions.</p>
 </section>
 <section class="level3">
 <h3>Recommendation 3: Use formal verification to support data validation</h3>
-<p>The dictionary check in section 6 works because HCD’s data dictionary already states rules a computer can read. The next step is to use them everywhere. I recommend four strategies:</p>
+<p>The dictionary check in section 5 works because HCD’s data dictionary already states rules a computer can read. The next step is to use them everywhere. I recommend four strategies:</p>
 <ol class="recommendation-list">
 <li>
 Write each field’s rules once, in a published machine-readable schema format such as <a href="https://specs.frictionlessdata.io/table-schema/">Frictionless Table Schema</a>, and use that one specification for the Excel form, HCD’s intake checks and the public export.
@@ -654,7 +646,7 @@ Check each release against the specification before publishing it, including tha
 </ol>
 <p>The form’s own rule for demolitions only requires a whole number of zero or more, so a year like 2018 would still pass strict validation on that rule undetected. Catching errors like this would involve setting rules about how fields relate to each other (for example, demolished units compared with units in the project), which a formal specification can state for a computer to check.</p>
 <p id="thanks">
-A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and Sobrato Philanthropies for their support of this research.
+A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and Sobrato Philanthropies for their support of this research. I also wish to thank Darrell Owens and Quinn Underriner for their early coding advice.
 </p>
 <p>Naturally, the popular Large Language Models Opus 5 and GLM 5.3 were tremendously helpful in unpacking the structure of the Excel workbooks and writing code around that structure. Because GLM 5.3 did most of the heavy lifting and is the lower-effort model of the two, I am optimistic that this sort of data troubleshooting will not be especially compute-intensive in the future.</p>
 </section>

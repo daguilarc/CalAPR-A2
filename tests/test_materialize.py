@@ -101,8 +101,8 @@ class MaterializeTests(unittest.TestCase):
             engine.write_outputs(result, output, verify_log=verify)
             cleaned = read_rows(output / "tablea2_cleaned_parsefilter_repair.csv")
             log = read_rows(verify)
-            # rule 12: the source columns in source order, then the running-total provenance columns
-            self.assertEqual(list(cleaned[0]), [*SOURCE_COLUMNS, *engine.PROVENANCE_COLUMNS])
+            # PC1: exactly the export's columns, in the export's order
+            self.assertEqual(list(cleaned[0]), list(SOURCE_COLUMNS))
             self.assertEqual(len(SOURCE_COLUMNS), 69)
             self.assertEqual([(r["STREET_ADDRESS"], r["YEAR"]) for r in cleaned],
                              [("20 Spruce St", "2021"), ("30 Oak St", "2022"),
