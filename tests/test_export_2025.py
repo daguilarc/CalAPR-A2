@@ -57,9 +57,8 @@ A missing file fails here; it is never skipped."""
 
 class ZeroRowDiagnosticTests(unittest.TestCase):
     def test_zero_row_diagnostics_have_header(self):
-        """An empty result still has the three published CSV schemas. The edge-case table is read whatever the export
-        holds: `edge_decision_matrix.csv` has one row per record of `edge_cases.json`, and `cleaning_summary.csv` follows
-        its header with the table's own rows (`edge_case_summary`)."""
+        """An empty result still has the published CSV schemas. The edge-case table is read whatever the export
+        holds: `edge_decision_matrix.csv` has one row per record of `edge_cases.json`."""
         import csv
 
         with tempfile.TemporaryDirectory() as directory:
@@ -70,11 +69,9 @@ class ZeroRowDiagnosticTests(unittest.TestCase):
                 cleaner.run_repair(root, out)
             engine = cleaner
             cases = engine.load_edge_cases()
-            summary = [[str(row[column]) for column in engine.SUMMARY_COLUMNS] for row in engine.edge_case_summary(cases)]
             expected = {
                 "tablea2_cleaned_parsefilter_repair.csv": [list([*HEADER69, *cleaner.PROVENANCE_COLUMNS])],
                 "possible_typos.csv": [list(engine.TYPO_COLUMNS)],
-                "cleaning_summary.csv": [list(engine.SUMMARY_COLUMNS), *summary],
             }
             self.assertEqual({path.name for path in out.iterdir()}, {*expected, "edge_decision_matrix.csv"})
             for name, rows in expected.items():

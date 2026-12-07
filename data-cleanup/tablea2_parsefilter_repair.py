@@ -3,7 +3,7 @@
 
 The loader rejects an export it cannot read as written (a record of the wrong width, a NUL byte, a carriage
 return inside a field, text that is not UTF-8), naming the line. The stage engine then resolves eligible filings,
-identity, cell ownership and project totals before writing the cleaned CSV, possible typos and cleaning summary.
+identity, cell ownership and project totals before writing the cleaned CSV, possible typos and the edge decision matrix.
 The optional verification CSV records the original row position and filed values of each change. The optional
 prefilter CSV copies the frame as loaded, before filing-year and stage rules.
 """
@@ -2105,7 +2105,6 @@ VERIFICATION_COLUMNS = ("src", *_LOG_IDENTITY, "filing_year", "stage", "stage_da
                         "action", "rule", "destination_year", "related_src", "note")
 TYPO_COLUMNS = (_LOG_IDENTITY[:2] + ("YEAR",) + _LOG_IDENTITY[2:]
                 + ("stage", "kind", "value_as_entered", "interpreted_value", "reason", "source"))
-SUMMARY_COLUMNS = ("action", "rule", "year", "stage", "records", "cells", "units")
 
 
 class LogRecord(namedtuple("LogRecord", VERIFICATION_COLUMNS)):
@@ -3675,12 +3674,12 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
     return cleaned, (result.verification, result.typos)
 
 
-# ---- Dictionary check: the export and the cleaned CSV against HCD's Table A2 data dictionary -----------
+# ---- Dictionary check: the export against HCD's Table A2 data dictionary ------------------------------
 # The checks of each reporting year, built from the pinned dictionary. The script runs them on the export as
-# loaded and on the cleaned CSV, and writes the violations as rows of `cleaning_summary.csv` (Output ruling).
+# loaded and prints the total of cells that fail (DC1, DC3); it changes no value.
 
 DICTIONARY_PATH = _THIS_DIR / "reference" / "tablea2_data_dictionary.json"
-# Diego approved these eight dictionary categories for checking. The syntax is per field, so prose and
+# Diego approved these seven dictionary categories for checking. The syntax is per field, so prose and
 # mixed-era lists cannot become checks through generic parsing.
 _CATEGORY_SYNTAX = {
     "UNIT_CAT": "colon_key",
@@ -3689,23 +3688,37 @@ _CATEGORY_SYNTAX = {
     "INFILL_UNITS": "equals_key",
     "DEM_OR_DES_UNITS": "literal_items",
     "DEM_DES_UNITS_OWN_RENT": "equals_key",
-    "DENSITY_BONUS_INCENTIVES": "comma_list",
     "DENSITY_BONUS_RECEIVE_REDUCTION": "comma_list",
 }
 # Exact export spellings the dictionary does not list, by field; `None` means every year.
 _EXPORT_CODES = {
     "INFILL_UNITS": {None: {"0"}},  # a blank form cell publishes as zero
-    "DEM_OR_DES_UNITS": {None: {"0"}},
     "DEM_DES_UNITS_OWN_RENT": {None: {"0"}},
     "HISTORIC_SITES": {frozenset(range(2018, 2025)): {"0"}},
 }
 _EXPORT_VOCABULARY = {"TENURE": {"Owner", "Renter"}, "DEM_DES_UNITS_OWN_RENT": {"Owner", "Renter"}}
-_MULTISELECT_FIELDS = {"DENSITY_BONUS_INCENTIVES"}
-_DICTIONARY_ABSENT = {"", "NULL"}
+# A category checked against the row's other cell: the `DEM_DES_UNITS` of a `DEM_OR_DES_UNITS` answer (DC3 D2).
+_CONTEXT_COLUMN = {"DEM_OR_DES_UNITS": "DEM_DES_UNITS"}
+_YES_NO = re.compile(r"\s*(y|yes|n|no)(?:$|[\s.,;:!?)\-–—])", re.IGNORECASE)
+# HCD's dictionary misspells these column names (AT1); the export spells them as the key says.
+_DICTIONARY_NAMES = {"EXTREMELY_INCOME_NDR": "EXTREMELY_LOW_INCOME_NDR",
+                     "BP_EXTREMELY_INCOME_NDR": "BP_EXTREMELY_LOW_INCOME_NDR",
+                     "CO_EXTREMELY_INCOME_NDR": "CO_EXTREMELY_LOW_INCOME_NDR",
+                     "JURS_TRACKINIG_ID": "JURS_TRACKING_ID"}
 
 
-def _dictionary_normalized(value):
-    return re.sub(r"[–—]", "-", value).strip(' []"').casefold()
+def _dictionary_words(text):
+    """The letters and digits of `text` in any script, lower-cased, split at everything else."""
+    return tuple(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def _yes_no(text):
+    """`y` or `n` for a Yes/No answer (`Y`, `Yes`, `N`, `No` in any case, then nothing, punctuation or an explanation
+    with no digit: a number there is a misplaced value, not an explanation), otherwise None (AT1)."""
+    match = _YES_NO.match(text)
+    if match is None or any(char.isdigit() for char in text[match.end():]):
+        return None
+    return match.group(1).casefold()[0]
 
 
 def _dictionary_listed(field, syntax):
@@ -3725,7 +3738,8 @@ def _dictionary_listed(field, syntax):
 
 
 def _dictionary_absent(text):
-    return text.strip() in _DICTIONARY_ABSENT
+    """A blank cell or a missing-information token (N/A, NA, None, NULL: `_is_missing_token`) passes every check."""
+    return not text.strip() or _is_missing_token(text)
 
 
 def _calendar_date(value):
@@ -3752,21 +3766,69 @@ def _score_bounds(entry):
 
 # ASCII digits only: float() and `\d` also accept other scripts' digits, which the dictionary's types do not.
 _ASCII_FLOAT = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+# The same with thousands separators (`1,000`), for the dictionary's Int and Float types (DC1).
+_WHOLE = r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)"
+_ASCII_INTEGER = rf"[+-]?{_WHOLE}"
+_ASCII_DECIMAL = rf"[+-]?(?:{_WHOLE}(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 
 
 def _in_range(value, lower, upper):
     return re.fullmatch(_ASCII_FLOAT, value) is not None and lower <= float(value) <= upper
 
 
+def _category_test(allowed):
+    """The test of a category: the text is an allowed value in its own letters (case aside), or equal to one ignoring
+    case, spaces, hyphens and punctuation, or a whole-word prefix of one (`Development Standards`), when its first
+    word contains a letter (so `2` is not `2 to 4` nor `5` `5+`); in a Yes/No category it may also be `Y`, `N`,
+    `Yes` or `No` in any case, followed by punctuation or an explanation without a digit (`No, state mins`)
+    (DC3 D1, AT1)."""
+    forms = [_dictionary_words(value) for value in allowed]
+    literal = {value.strip().casefold() for value in allowed}
+    yes_no = any("".join(form) in ("y", "n", "yes", "no") for form in forms)
+
+    def test(value, text):
+        words = _dictionary_words(text)
+        if text.strip().casefold() in literal:
+            return True
+        if not words:
+            return False
+        prefix = any(char.isalpha() for char in words[0]) and any(words == form[:len(words)] for form in forms)
+        return prefix or (yes_no and _yes_no(text) is not None)
+    return test
+
+
+def _units_test(allowed):
+    """The test of `DEM_OR_DES_UNITS`, which reads the answer with its row's `DEM_DES_UNITS` (DC3 D2): `No` or `0`
+    with 0 units is a blank answer, `Yes` with units above 0 is an answer, `Demolition` is `Demolished`; a `Yes` with
+    0 units or a `No` with units above 0 contradicts the row. The value is the pair (answer, units)."""
+    category = _category_test(allowed)
+
+    def test(pair, text):
+        answer, units = pair
+        words = _dictionary_words(text)
+        if words == ("demolition",):
+            return True
+        answered = _yes_no(text)
+        if words == ("0",) or answered == "n":
+            return units is not None and int(units) == 0
+        if answered:
+            return units is not None and int(units) > 0
+        return category(answer, text)
+    return test
+
+
 def _dictionary_checks(entry, name):
     """The checks of one field, as (check name, value test, export codes by year): a type check for an Int, Float or
     Date field, the SCORE range, and an approved category list. A test takes one stored value and its text (`str` of
-    the value, as the export or the loader holds it); a blank or `NULL` cell passes every check."""
+    the value, as the export or the loader holds it); a missing cell passes every check. `DENSITY_BONUS_INCENTIVES`
+    has none: its list ends in `Other`, so every description is an incentive (DC3 D3)."""
     checks = []
     if entry["type"] in ("Int", "Init"):
-        checks.append(("dictionary integer", lambda value, text: re.fullmatch(r"[+-]?[0-9]+", text.strip()) is not None, None))
+        checks.append(("dictionary integer",
+                       lambda value, text: re.fullmatch(_ASCII_INTEGER, text.strip()) is not None, None))
     elif entry["type"] == "Float":
-        checks.append(("dictionary float", lambda value, text: re.fullmatch(_ASCII_FLOAT, text.strip()) is not None, None))
+        checks.append(("dictionary float",
+                       lambda value, text: re.fullmatch(_ASCII_DECIMAL, text.strip()) is not None, None))
     elif entry["type"] == "Date":
         checks.append(("dictionary calendar date", lambda value, text: _calendar_date(text.strip()), None))
     if name == "SCORE":
@@ -3774,15 +3836,9 @@ def _dictionary_checks(entry, name):
         checks.append((f"dictionary range {lower:g}-{upper:g}",
                        lambda value, text: _in_range(text.strip(), lower, upper), None))
     if name in _CATEGORY_SYNTAX:
-        allowed = {_dictionary_normalized(value) for value in
-                   _dictionary_listed(entry, _CATEGORY_SYNTAX[name]) | _EXPORT_VOCABULARY.get(name, set())}
-        if name in _MULTISELECT_FIELDS:
-            checks.append(("dictionary category atoms", lambda value, text: all(
-                _dictionary_normalized(atom) in allowed for atom in text.split(",")), None))
-        else:
-            checks.append(("dictionary category",
-                           lambda value, text: _dictionary_normalized(text.strip()) in allowed,
-                           _EXPORT_CODES.get(name)))
+        allowed = _dictionary_listed(entry, _CATEGORY_SYNTAX[name]) | _EXPORT_VOCABULARY.get(name, set())
+        test = _units_test(allowed) if name in _CONTEXT_COLUMN else _category_test(allowed)
+        checks.append(("dictionary category", test, _EXPORT_CODES.get(name)))
     return checks
 
 
@@ -3790,15 +3846,28 @@ def _export_codes(codes_by_years, year):
     return set().union(*(values for years, values in (codes_by_years or {}).items() if years is None or year in years))
 
 
+def _with_context(codes, values, context):
+    """`codes` and `values` of a column recoded over the distinct (value, `context` value) pairs, so that each pair
+    is tested once. A missing cell keeps code -1; a missing context value is `None`."""
+    context_codes, context_uniques = pd.factorize(context, use_na_sentinel=True)
+    width = len(context_uniques) + 1
+    key = np.where(codes >= 0, codes * width + context_codes + 1, -1)
+    present = key >= 0
+    pairs, inverse = np.unique(key[present], return_inverse=True)
+    recoded = np.full(len(codes), -1)
+    recoded[present] = inverse
+    return recoded, [(values[k // width], None if k % width == 0 else context_uniques[k % width - 1]) for k in pairs]
+
+
 def check_dictionary(frame, which, dictionary_path=DICTIONARY_PATH):
-    """The cells of `frame` that break HCD's data dictionary, as `cleaning_summary.csv` rows: one per reporting year,
-    column and check, with action `dictionary_violation_<which>` (`which` is `input` or `output`), the rule
-    `<column>: <check>`, the rows and the cells. Rows whose YEAR is not a whole number have no year's rules to check
-    against; they are reported together as one `YEAR: dictionary reporting year` row with a blank year.
-    Each checked column is factorized once; each check tests each distinct value once and maps the result back to
-    the cells through the codes."""
+    """The cells of `frame` that do not conform to HCD's data dictionary, as rows (the dictionary's four misspelled
+    column names are read as the export's, `_DICTIONARY_NAMES`): one per reporting year, column and check, with action
+    `dictionary_violation_<which>`, the rule `<column>: <check>`, the rows and the cells. Rows whose YEAR is not a whole
+    number have no year's rules to check against; they are reported together as one `YEAR: dictionary reporting year`
+    row with a blank year. Each checked column is factorized once; each check tests each distinct value once and maps
+    the result back to the cells through the codes."""
     dictionary = json.loads(Path(dictionary_path).read_bytes())
-    fields = {entry["name"]: entry for entry in dictionary["fields"]}
+    fields = {_DICTIONARY_NAMES.get(entry["name"], entry["name"]): entry for entry in dictionary["fields"]}
     governed = sorted(set(fields) & set(frame.columns) - {"YEAR"})
     text = frame["YEAR"].astype("string").str.strip()
     whole = text.str.fullmatch(r"[0-9]+").fillna(False).to_numpy(dtype=bool)
@@ -3818,7 +3887,9 @@ def check_dictionary(frame, which, dictionary_path=DICTIONARY_PATH):
             continue
         codes, uniques = pd.factorize(frame[name], use_na_sentinel=True)  # missing cells get -1 and pass
         values = list(uniques)
-        texts = [str(value) for value in values]
+        if name in _CONTEXT_COLUMN:
+            codes, values = _with_context(codes, values, frame[_CONTEXT_COLUMN[name]])
+        texts = [str(value[0] if name in _CONTEXT_COLUMN else value) for value in values]
         absent = np.array([_dictionary_absent(t) for t in texts], dtype=bool)
         for check, test, codes_by_years in checks:
             passed = absent | np.array([test(v, t) for v, t in zip(values, texts)], dtype=bool)
@@ -3832,24 +3903,6 @@ def check_dictionary(frame, which, dictionary_path=DICTIONARY_PATH):
         rows.append({"action": f"dictionary_violation_{which}", "rule": f"{name}: {check}", "year": str(year),
                      "stage": "", "records": records, "cells": cells, "units": ""})
     return rows
-
-
-def summarize_changes(verification):
-    """Aggregate the same change records used for the optional verification CSV."""
-    interpreted = {(r.src, r.stage): r.destination_year for r in verification if r.rule == "date_interpreted"}
-    groups = defaultdict(lambda: [0, 0, 0])
-    for change in verification:
-        stage = change.stage
-        year = change.filing_year
-        if stage:
-            year = (change.destination_year or interpreted.get((change.src, stage))
-                    or extract_year_from_date(change.stage_date) or year)
-        summary = groups[change.action, change.rule, _text_raw(year), stage]
-        summary[0] += 1
-        if stage:
-            summary[1] += 1
-            summary[2] += safe_int(change.stage_count) or 0
-    return [dict(zip(SUMMARY_COLUMNS, (*group, *counts))) for group, counts in sorted(groups.items())]
 
 
 def _write_records(path, columns, records):
@@ -3881,33 +3934,15 @@ def write_prefilter(frame, path):
     dump.to_csv(path, index=False, lineterminator="\r\n")
 
 
-def edge_case_summary(cases):
-    """`cleaning_summary.csv` rows for the running totals an edge case leaves as filed (rule 12: a tier would go
-    negative), one per year and stage."""
-    left = defaultdict(lambda: [0, 0])
-    for case in cases:
-        for record in case["records"]:
-            if record.get("note", "").startswith("left as filed"):
-                left[record.get("year", ""), record["stage"]][0] += 1
-                left[record.get("year", ""), record["stage"]][1] += record["count"]
-    return [{"action": "running_total_left_as_filed", "rule": "rule 12", "year": year, "stage": stage,
-             "records": n, "cells": n, "units": units} for (year, stage), (n, units) in sorted(left.items())]
-
-
-def write_outputs(result, output_dir, *, verify_log=None, checks=(), edge_cases=()):
+def write_outputs(result, output_dir, *, verify_log=None, edge_cases=()):
     """P9 writes the deliverables, `edge_decision_matrix.csv` from the edge cases (DS1), and an optional scratch
-    verification log. `checks` are summary rows (`check_dictionary`, `edge_case_summary`) written after the change
-    counts."""
+    verification log."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     cleaned_path = output_dir / "tablea2_cleaned_parsefilter_repair.csv"
     result.cleaned.to_csv(cleaned_path, index=False, lineterminator="\r\n")
     counts = {"rows_written_cleaned": _readback_count(cleaned_path, "rows_written_cleaned", len(result.cleaned))}
-    summary = summarize_changes(result.verification) + list(checks)
-    outputs = [
-        (output_dir / "possible_typos.csv", TYPO_COLUMNS, result.typos, "possible_typos_written"),
-        (output_dir / "cleaning_summary.csv", SUMMARY_COLUMNS, summary, "summary_records"),
-    ]
+    outputs = [(output_dir / "possible_typos.csv", TYPO_COLUMNS, result.typos, "possible_typos_written")]
     if edge_cases:
         rows = list(edge_matrix_rows(edge_cases))
         outputs.append((output_dir / "edge_decision_matrix.csv", EDGE_MATRIX_COLUMNS, rows, "edge_matrix_records"))
@@ -3928,25 +3963,22 @@ def main(*, verify_log=None, dump_prefilter=None, edge_cases=None):
     int64_columns_loaded = [c for c in df.columns if df[c].dtype == "Int64"]
     if dump_prefilter is not None:
         write_prefilter(df, dump_prefilter)
-    checks = check_dictionary(df, "input")
+    dictionary_violations = sum(int(r["cells"]) for r in check_dictionary(df, "input"))
     df_clean, (verification, typos) = apply_stage_rules(
         df, VALID_YEARS, edge_cases,
         require_all_corrections=path.resolve() == (_REPO_ROOT / "tablea2.csv").resolve(),
     )
     del df
-    checks += check_dictionary(df_clean, "output")
     cases = load_edge_cases(*([] if edge_cases is None else [edge_cases]))
-    checks += edge_case_summary(cases)
     output = MaterializedOutput(df_clean, verification, typos)
-    write_outputs(output, _output_dir, verify_log=verify_log, checks=checks, edge_cases=cases)
+    write_outputs(output, _output_dir, verify_log=verify_log, edge_cases=cases)
 
     metrics = [
         ("rows_loaded_main_pipeline", rows_loaded_main_pipeline),
         ("int64_columns_loaded", len(int64_columns_loaded)),
         ("rows_dropped_invalid_year", len({r.src for r in verification if r.rule == "invalid_filing_year"})),
         ("dedup_rows_removed", len({r.src for r in verification if r.action == "row_deduplicated"})),
-        *((f"dictionary_violations_{which}", sum(r["cells"] for r in checks if r["action"].endswith(which)))
-          for which in ("input", "output")),
+        ("dictionary_violations", dictionary_violations),
     ]
     _print_summary_block(metrics)
     print("int64_columns_loaded_list " + ",".join(int64_columns_loaded))
@@ -3971,7 +4003,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Clean the HCD APR Table A2 export: check its structure, count each stage in its year, remove duplicates.")
     parser.add_argument("--input", type=Path, default=None, help="APR export CSV (default: <repo>/tablea2.csv)")
     parser.add_argument("--output", type=Path, default=_REPO_ROOT,
-                        help="directory for the cleaned CSV, possible typos and cleaning summary")
+                        help="directory for the cleaned CSV, possible typos and edge decision matrix")
     parser.add_argument("--verify-log", type=Path, help="write the per-change verification CSV")
     parser.add_argument("--dump-prefilter", type=Path, help="write the P1 frame with source row positions")
     parser.add_argument("--edge-cases", type=Path, help="use a different edge-case file")

@@ -3,8 +3,8 @@
 # Checks (G): the cleaner, run end to end on tablea2.csv under tools/guard.sh, still produces
 #   byte-identical outputs to the baseline, and stays within the memory target (MEM).
 # G passes only when RUN_DIR/guard_exit.txt is exactly "exit=0" AND the sha256 column of
-#   RUN_DIR/hashes.txt (5 lines: cleaned csv, verify_log, possible_typos, cleaning_summary,
-#   prefilter) equals the first column of ${G_BASELINE} (also 5 lines).
+#   RUN_DIR/hashes.txt (4 lines: cleaned csv, verify_log, possible_typos, prefilter) equals the first
+#   column of ${G_BASELINE} (also 4 lines).
 # MEM passes when the integer on the "peak memory footprint" line of RUN_DIR/guard.err is
 #   <= ${MEM_TARGET:-2514164092}; missing or non-integer fails.
 # H passes when tools/check_edge_cases.py finds every edge case of data-cleanup/reference/edge_cases.json holding in
@@ -22,7 +22,7 @@ mkdir -p "$run" || exit 2
 shasum -a 256 data-cleanup/tablea2_parsefilter_repair.py tablea2.csv data-cleanup/reference/*.json > "$run/inputs_sha.txt"
 tools/guard.sh "$run/guard.out" "$run/guard.err" python3 -E -P data-cleanup/tablea2_parsefilter_repair.py --output "$run/out" --verify-log "$run/verify_log.csv" --dump-prefilter "$run/prefilter.csv"
 echo "exit=$?" > "$run/guard_exit.txt"
-( cd "$run" && shasum -a 256 out/tablea2_cleaned_parsefilter_repair.csv verify_log.csv out/possible_typos.csv out/cleaning_summary.csv prefilter.csv > hashes.txt )
+( cd "$run" && shasum -a 256 out/tablea2_cleaned_parsefilter_repair.csv verify_log.csv out/possible_typos.csv prefilter.csv > hashes.txt )
 h=H_FAIL
 python3 -E -P tools/check_edge_cases.py "$run/verify_log.csv" > "$run/h.txt" 2>&1 && h=H_PASS
 u=UN1_FAIL
@@ -30,8 +30,8 @@ cmp -s "$run/out/edge_decision_matrix.csv" docs/data/edge_decision_matrix.csv &&
 
 g=G_FAIL
 if [ "$(cat "$run/guard_exit.txt")" = "exit=0" ] && [ -f "$baseline" ] \
-   && [ "$(wc -l < "$run/hashes.txt" | tr -d ' ')" = 5 ] \
-   && [ "$(wc -l < "$baseline" | tr -d ' ')" = 5 ] \
+   && [ "$(wc -l < "$run/hashes.txt" | tr -d ' ')" = 4 ] \
+   && [ "$(wc -l < "$baseline" | tr -d ' ')" = 4 ] \
    && [ "$(awk '{print $1}' "$run/hashes.txt")" = "$(awk '{print $1}' "$baseline")" ]; then
   g=G_PASS
 fi

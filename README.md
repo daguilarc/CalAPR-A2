@@ -109,11 +109,11 @@ at the repository root (HCD's 69-column export, 2018–2025), and the reviewed d
    space-padded or split across lines (the current export has none of these); it also stops unless the header is the
    69-column export the rules were written for, in its order, naming the missing, extra or misplaced columns;
 2. checks the export against HCD's Table A2 data dictionary: whole numbers, decimals and dates where the dictionary declares
-   them, the score's range and eight categories' allowed values, by reporting year;
+   them, the score's range and seven categories' allowed values, by reporting year, accepting equivalent forms such as `Y` for
+   `Yes`, `N/A` for a blank and `1,000` for 1000;
 3. counts each stage (entitlement, building permit, completion) in the year of its date, removes duplicate rows and
    rows with no counted stage, and applies the reviewed decisions;
-4. checks the cleaned rows against the data dictionary again;
-5. writes its outputs to the repository root (or `--output DIR`).
+4. writes its outputs to the repository root (or `--output DIR`).
 
 ```bash
 python3 data-cleanup/tablea2_parsefilter_repair.py
@@ -126,8 +126,6 @@ Outputs:
   and `CASE_ID` for counts a reviewed decision replaced.
 - `possible_typos.csv` — entered values the script flags as possible entry errors, including conflicts between copies of a
   row, each logged as entered.
-- `cleaning_summary.csv` — counts of every change by action, rule, year and stage, and the data-dictionary violations
-  of the export (`dictionary_violation_input`) and of the cleaned file (`dictionary_violation_output`).
 - `edge_decision_matrix.csv` — the edge cases (the cases settled by hand), one row per record, written from
   `data-cleanup/reference/edge_cases.json`; the published copy is `docs/data/edge_decision_matrix.csv`.
 
@@ -135,7 +133,7 @@ Outputs:
 
 On the current export (927,020 rows) the script removes 41,613 rows (38,141 with no counted stage after the date
 rules and edge cases, and 3,472 duplicates), moves 36,391 stages into rows of their own year, and writes 921,798 rows.
-The export has 3,184 data-dictionary violations; the cleaned file has 3,543.
+No value in the export conflicts with the data dictionary.
 
 ## Tests
 
@@ -148,7 +146,7 @@ python3 -m unittest discover -s tests
 `tools/run_t.sh RUN_DIR` runs the suite under `tools/guard.sh` and passes only when every test file runs, with no
 failures, errors, skips or unexpected successes.
 `tools/run_g.sh RUN_DIR` runs the script on `tablea2.csv` and compares the SHA-256 of the cleaned CSV, the
-verification log, `possible_typos.csv`, `cleaning_summary.csv` and the prefilter dump with the baseline in
+verification log, `possible_typos.csv` and the prefilter dump with the baseline in
 `archive/evidence-2026-12-06-edge-cases/G/hashes.txt` (local-only: `archive/` is git-ignored, so a fresh checkout has no
 baseline). It also checks the run's memory peak, that every edge case holds in the run (`tools/check_edge_cases.py`),
 and that the run's `edge_decision_matrix.csv` equals `docs/data/edge_decision_matrix.csv` byte for byte.

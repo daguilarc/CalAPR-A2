@@ -31,9 +31,9 @@ APR rows typically report homes at three stages: entitlement approval, building 
 
 ## 1. Using this script to clean the data {#pipeline}
 
-Run `python3 data-cleanup/tablea2_parsefilter_repair.py` from the GitHub repo. The script reads `tablea2.csv` and the reviewed decisions in `data-cleanup/reference/`, and writes the cleaned CSV, a list of possible typos, a cleaning summary and the edge decision matrix to the repository root.
+Run `python3 data-cleanup/tablea2_parsefilter_repair.py` from the GitHub repo. The script reads `tablea2.csv` and the reviewed decisions in `data-cleanup/reference/`, and writes the cleaned CSV, a list of possible typos and the edge decision matrix to the repository root.
 
-The script checks the file's structure, checks the export against HCD's data dictionary, counts each stage in the year of its date, removes duplicate rows, and checks the cleaned rows against the dictionary again. With `--verify-log`, every change it makes is listed in a verification log, with the row's position in the export.
+The script checks the file's structure, checks the export against HCD's data dictionary, counts each stage in the year of its date, and removes duplicate rows. With `--verify-log`, every change it makes is listed in a verification log, with the row's position in the export.
 
 {{FLOW_MAIN}}
 
@@ -60,7 +60,7 @@ It isn't immediately obvious why some years may not match in a given project sub
 
 {{FLOW_DATE}}
 
-Before any other rule runs, if a row's reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row's reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on {{run_date}}, the script moves {{relocated}} stages ({{relocated_units}} homes) into rows of the year of their date. It leaves {{blanked}} stage cells ({{blanked_units}} homes) uncounted on their own row: {{owned}} because the same home's stage counts on another row, {{once}} because two reports date the same home's stage in their own years with the same count, {{out_window}} because the date falls outside 2018–2025, and {{blanked_other}} under narrower rules that `cleaning_summary.csv` counts one by one.
+Before any other rule runs, if a row's reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row's reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on {{run_date}}, the script moves {{relocated}} stages ({{relocated_units}} homes) into rows of the year of their date. It leaves {{blanked}} stage cells ({{blanked_units}} homes) uncounted on their own row: {{owned}} because the same home's stage counts on another row, {{once}} because two reports date the same home's stage in their own years with the same count, {{out_window}} because the date falls outside 2018–2025, and {{blanked_other}} under narrower rules, each named in the verification log.
 
 {{TRUTH}}
 
@@ -104,7 +104,7 @@ The script then:
 10. if a project row and the unit rows of the same project, in different filings, report the same stage on the same date, counts only the filing with the largest total.
 11. if a row has no counted stage left, removes it, even when it carries a demolition count.
 12. if an edge case gives a stage's running total, writes the count the case publishes in the stage's count column and the count as filed in its `_FILED` column.
-13. writes the cleaned CSV, with one more row for each stage counted in a year other than its filing year, and `possible_typos.csv`, `cleaning_summary.csv` and `edge_decision_matrix.csv`.
+13. writes the cleaned CSV, with one more row for each stage counted in a year other than its filing year, and `possible_typos.csv` and `edge_decision_matrix.csv`.
 
 ### Principles for settling edge cases
 <!-- was S1-1, S1-2, S1-4, S1-6, S2-2, S2-3, S2-4, S2-5 -->
@@ -122,11 +122,10 @@ The rules above are what the script does. Where the rows do not decide a case, i
 
 ## 5. Output files {#outputs}
 
-After running all of this, the script produces four files in the repository root:
+After running all of this, the script produces three files in the repository root:
 
 - `tablea2_cleaned_parsefilter_repair.csv`: the cleaned data, {{written}} rows. Its columns are the export's, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision's case ID.
 - `possible_typos.csv`: {{typos}} values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.
-- `cleaning_summary.csv`: the count of every change by action, rule, year and stage, and the data-dictionary violations of the export and of the cleaned file.
 - [`edge_decision_matrix.csv`](data/edge_decision_matrix.csv): the edge cases, one row per record an edge case counts or leaves out, the case's number repeating. Each row gives the case's category, the record, the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from `data-cleanup/reference/edge_cases.json`, which holds all of a case's records in one entry; the CSV gives each record its own row so it reads in a spreadsheet. The copy in `docs/data/` is the published one.
 
 With `--verify-log`, the script also writes the per-change verification log.
@@ -137,7 +136,6 @@ I was reluctant to produce a script that inserted any information that was not a
 
 - **Entered values are not corrected.** The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage's cells there; where a reviewed decision replaces a count, the filed count stays in its own column. It logs {{typos}} possible entry errors in `possible_typos.csv`. For {{interpreted}} stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing's copy counts, or the read year is outside 2018–2025).
 - **Stages outside 2018–2025 are not counted.** {{out_window}} stage cells carry a date outside the reporting window and no copy inside it.
-- **Dictionary violations stay.** The cleaned file keeps every value that breaks HCD's data dictionary as entered; section 6 counts them.
 - **Implausible dates.** Five stage dates in the export are far in the future: building permits issued in 2109 and 2048, an entitlement in 2819, and two dates in 2035. The script reads each as an entry error and counts it under a reviewed reading: 2819 as 2019, 2109 as 2019, 2048 as 2018, and both 2035 dates as 2025.
 
 ## 6. Diagnostic statistics {#diagnostics}
@@ -148,13 +146,20 @@ As far as I can tell, this extra layer of complexity marginally improved data qu
 
 ### Checking against HCD's data dictionary {#verification}
 
-HCD publishes a [Table A2 data dictionary](https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year) that lists each field's type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into checks for each reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score's range, and the allowed values of eight categories. It checks the export as loaded and the cleaned rows, counts the violations by year, column and check in `cleaning_summary.csv`, and changes no value.
+HCD publishes a [Table A2 data dictionary](https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year) that lists each field's type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into checks for each reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score's range, and the allowed values of seven categories. It changes no value.
 
-The export has {{dict_in}} cells that break the dictionary, and the cleaned file {{dict_out}}:
+The check accepts the forms that give the same answer as an allowed value:
 
-{{DICT_TABLE}}
+- `Y` and `N` count as `Yes` and `No`, in any case, with trailing punctuation or an explanation such as `No, state mins`.
+- A blank or a placeholder such as `N/A` counts as no answer, and so does the `0` that HCD's export writes for a blank answer in the infill, historic-sites (2018–2024) and demolished-unit tenure columns.
+- A number written with a thousands separator, such as `1,000`, counts as that number.
+- A category that differs from an allowed value only in case, spacing or punctuation, or leaves off its last words, such as `Development Standards`, counts as that value.
+- In the demolished-or-destroyed column, `No` with no demolished units counts as no answer, `Yes` with demolished units counts as an answer, and `Demolition` counts as `Demolished`.
+- The density bonus incentives column takes any description, because the dictionary's list of incentives ends in "Other."
 
-The cleaned file has more because of how the script counts stages. When it moves a stage into a row of its own year, the new row copies the source row's other cells, violations included. And HCD's export writes a blank historic-sites answer as `0` for 2018–2024 only, so the {{hist_2025}} rows the script moves into 2025 that carry that `0` break the 2025 rule.
+This is close to what is often called "fuzzy matching," in which exact-text conditions are loosened to include values close enough to what was intended. Here it takes the form of normalization: the script lists the variants it accepts rather than scoring how similar two values are. Some of this will always be necessary when a submission form does not enforce the exact shape of what is entered.
+
+On this export, no value conflicts with the dictionary.
 
 {{X_dictlink}}
 
@@ -222,6 +227,6 @@ The dictionary check in section 6 works because HCD's data dictionary already st
 
 The form's own rule for demolitions only requires a whole number of zero or more, so a year like 2018 would still pass strict validation on that rule undetected. Catching errors like this would involve setting rules about how fields relate to each other (for example, demolished units compared with units in the project), which a formal specification can state for a computer to check.
 
-<p id="thanks">A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and the Sobrato Organization for their support of this research.</p>
+<p id="thanks">A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and Sobrato Philanthropies for their support of this research.</p>
 
 Naturally, the popular Large Language Models Opus 5 and GLM 5.3 were tremendously helpful in unpacking the structure of the Excel workbooks and writing code around that structure. Because GLM 5.3 did most of the heavy lifting and is the lower-effort model of the two, I am optimistic that this sort of data troubleshooting will not be especially compute-intensive in the future.

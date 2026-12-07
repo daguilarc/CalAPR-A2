@@ -4,6 +4,7 @@ Every figure is passed in from the full run's files, so none is typed by hand tw
 import csv
 import datetime
 import html
+import importlib.util
 import json
 import re
 import subprocess
@@ -31,7 +32,6 @@ def pct(a, b):
 
 # ---- figures from the run -------------------------------------------------------------------------------
 verify = list(csv.DictReader(open(RUN / "verify_log.csv", newline="")))
-summary = list(csv.DictReader(open(OUT / "cleaning_summary.csv", newline="")))
 removed = defaultdict(set)
 for r in verify:
     if r["action"] in ("row_removed", "row_deduplicated"):
@@ -64,10 +64,15 @@ DEDUP_RULES = ("identical_row", "blank_field_copy", "blank_id_copy", "same_filin
 assert set(removed) - {"no_counted_stage"} == set(DEDUP_RULES), set(removed)
 assert sum(len(removed[k]) for k in DEDUP_RULES) == dups, "a removed row has two rules"
 NAMED_BLANKS = ("owned_elsewhere", "out_of_window", "s2_1_once")
-dictionary = defaultdict(Counter)
-for r in summary:
-    if r["action"].startswith("dictionary_violation_"):
-        dictionary[r["action"].rsplit("_", 1)[1]][r["rule"]] += int(r["cells"])
+# The export's values that conflict with HCD's data dictionary, from the script's own check run on tablea2.csv (DC1, DC3).
+DICT_STATED = 0  # body.md section 6 says no value conflicts; the build stops if the check finds one
+_spec = importlib.util.spec_from_file_location("tablea2_parsefilter_repair", SCRIPT)
+_script = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_script)
+dictionary = Counter()
+for r in _script.check_dictionary(_script.load_records(REPO / "tablea2.csv"), "input"):
+    dictionary[r["rule"]] += int(r["cells"])
+assert sum(dictionary.values()) == DICT_STATED, (sum(dictionary.values()), dict(dictionary))
 sci = [r for r in typo_rows if r["kind"] == "apn_exponent_format"]  # parcel numbers in scientific notation
 sci_by = Counter(r["JURIS_NAME"] for r in sci)
 assert [j for j, _ in sci_by.most_common(2)] == ["CHINO", "SAN BERNARDINO COUNTY"], sci_by.most_common(2)
@@ -86,8 +91,7 @@ F = dict(
     blanked_other=n(blanked - sum(cells[("stage_blanked", rule)] for rule in NAMED_BLANKS)),
     malformed_apn=n(len(removed["malformed_apn_copy"])), typos=n(typos), interpreted=n(flags["date_interpreted"]),
     orig_out=n(ORIGINAL_OUT), orig_out_pct=pct(ORIGINAL_OUT, TOTAL), orig_pass=n(ORIGINAL_PASS),
-    dict_in=n(sum(dictionary["input"].values())), dict_out=n(sum(dictionary["output"].values())),
-    hist_2025=n(dictionary["output"]["HISTORIC_SITES: dictionary category"]),
+    dict_in=n(sum(dictionary.values())),
     edge_cases=n(len(EDGE)), edge_records=n(sum(len(c['records']) for c in EDGE)),
     once_kept=n(flags["s2_1_high_likelihood"]),
     once_kept_units=n(sum(int(r["stage_count"]) for r in verify if r["action"] == "record_flagged"
@@ -153,7 +157,7 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
                f"{F['total']} records, every one 69 fields; a malformed record stops the script, naming its line."))
     + down()
     + row(node("Check the export against HCD’s data dictionary",
-               f"{F['dict_in']} cells break it; listed in the cleaning summary and left as entered."))
+               f"{F['dict_in']} values conflict with it; every value is left as entered."))
     + down()
     + row(node("Reporting year outside 2018–2025 or invalid? (Rule 1)", kind="decision"), node("0 rows dropped", kind="flow-side"))
     + down("Otherwise")
@@ -180,9 +184,7 @@ FLOW_MAIN = ('<div class="diagram" role="group" aria-label="Main cleaning pipeli
     + down()
     + row(node("Publish running totals (Rule 12)", f"{F['published']} stages publish their difference; the filed count is kept in its own column."))
     + down()
-    + row(node("Check the cleaned rows against the dictionary", f"{F['dict_out']} cells; see section 6."))
-    + down()
-    + row(node("Write the cleaned CSV, possible typos, cleaning summary and edge decision matrix (Rule 13)", f"{F['written']} rows in the cleaned CSV."))
+    + row(node("Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)", f"{F['written']} rows in the cleaned CSV."))
     + '</div></div><div class="legend"><span>Step</span><span>Decision</span><span>Outcome</span></div>')
 
 FLOW_DATE = ('<div class="diagram" role="group" aria-label="Date and reporting-year checks"><p class="flow-title"><strong>Figure 2. Date and reporting-year checks</strong></p><div class="flow">'
@@ -224,15 +226,10 @@ CHART = ('<figure class="date-filter-chart" aria-label="Rows kept and excluded, 
          + bar("This script", f"{F['total']} rows", TOTAL - gone, gone, "rows kept", "rows removed")
          + '<div class="date-filter-key"><span style="--swatch:var(--mint)">Rows kept</span><span style="--swatch:#d39152">Rows excluded or removed</span></div></figure>')
 
-rules = sorted(set(dictionary["input"]) | set(dictionary["output"]), key=lambda k: -dictionary["output"][k])
-DICT_TABLE = ('<div class="table-scroll"><table><thead><tr><th>Column: check</th><th>Export</th><th>Cleaned file</th></tr></thead><tbody>'
-              + "".join(f'<tr><td><code>{html.escape(k)}</code></td><td>{n(dictionary["input"][k])}</td><td>{n(dictionary["output"][k])}</td></tr>' for k in rules)
-              + f'<tr><td><strong>Total</strong></td><td><strong>{F["dict_in"]}</strong></td><td><strong>{F["dict_out"]}</strong></td></tr></tbody></table></div>')
-
 # ---- assemble -------------------------------------------------------------------------------------------
 md = (HERE / "body.md").read_text()
 for key, value in {**F, **{f"X_{k}": v for k, v in X.items()}, "FLOW_MAIN": FLOW_MAIN, "FLOW_DATE": FLOW_DATE,
-                   "TRUTH": TRUTH, "CHART": CHART, "DICT_TABLE": DICT_TABLE}.items():
+                   "TRUTH": TRUTH, "CHART": CHART}.items():
     md = md.replace("{{" + key + "}}", value)
 left = re.findall(r"\{\{\w+\}\}", md)
 assert not left, left

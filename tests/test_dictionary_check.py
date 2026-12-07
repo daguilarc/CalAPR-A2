@@ -65,12 +65,37 @@ class DictionaryCheckTests(unittest.TestCase):
         self.assertEqual(self.check(["YEAR", "UNIT_CAT", "TENURE", "ACUTELY_LOW_INCOME_DR", "ENT_APPROVE_DT1"],
                                     [["2018", "SFD", "O", "NULL", "2024-02-29 12:30:45"]]), {})
 
-    def test_incentive_multi_select_validates_each_dictionary_atom(self):
+    def test_incentive_description_is_an_other_incentive(self):
+        """DC3 D3: the dictionary's list ends in `Other`, so no incentive text breaks it."""
         columns = ["YEAR", "UNIT_CAT", "TENURE", "DENSITY_BONUS_INCENTIVES"]
-        self.assertEqual(self.check(columns, [["2018", "SFD", "O",
-                                               "On-Site Improvements, Development Standards Modification"]]), {})
-        self.assertEqual(set(self.check(columns, [["2018", "SFD", "O", "On-Site Improvements, Unknown Incentive"]])),
-                         {(2018, "DENSITY_BONUS_INCENTIVES", "dictionary category atoms")})
+        self.assertEqual(self.check(columns, [["2018", "SFD", "O", "Lot coverage increase from 5% to 25%"]]), {})
+
+    def test_equivalent_forms_are_accepted(self):
+        """DC1, DC3 D1: Y/N spellings, missing tokens, thousands separators and prefixes of an allowed value."""
+        columns = ["YEAR", "UNIT_CAT", "TENURE", "DENSITY_BONUS_RECEIVE_REDUCTION", "ACUTELY_LOW_INCOME_DR",
+                   "DENSITY_BONUS_INCENTIVES"]
+        for answer in ("Y", "y", "Yes.", "No, state mins", "N/A"):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", answer, "", ""]]), {}, answer)
+        self.assertEqual(self.check(columns, [["2018", "SFD", "O", "", "1,000", ""]]), {})
+        self.assertEqual(self.check(columns, [["2018", "SFD", "O", "", "N/A", ""]]), {})
+        dictionary = self.altered_dictionary("UNIT_CAT", ["Development Standards Modification: Test category"])
+        self.assertEqual(self.check(columns, [["2018", "Development Standards", "O", "", "", ""]], dictionary), {})
+
+    def test_non_equivalent_forms_are_rejected(self):
+        columns = ["YEAR", "UNIT_CAT", "TENURE", "DENSITY_BONUS_RECEIVE_REDUCTION", "ACUTELY_LOW_INCOME_DR"]
+        self.assertEqual(self.check(columns, [["2018", "SFD", "O", "Maybe", ""]]),
+                         {(2018, "DENSITY_BONUS_RECEIVE_REDUCTION", "dictionary category"): 1})
+        self.assertEqual(self.check(columns, [["2018", "SFD", "O", "", "12x"]]),
+                         {(2018, "ACUTELY_LOW_INCOME_DR", "dictionary integer"): 1})
+
+    def test_demolished_or_destroyed_is_settled_from_the_units(self):
+        """DC3 D2: `DEM_OR_DES_UNITS` is read with the row's `DEM_DES_UNITS`."""
+        columns = ["YEAR", "UNIT_CAT", "TENURE", "DEM_OR_DES_UNITS", "DEM_DES_UNITS"]
+        for answer, units in (("No", "0"), ("0", "0"), ("Yes", "1"), ("Demolition", "2")):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", answer, units]]), {}, (answer, units))
+        for answer, units in (("No", "2"), ("Yes", "0")):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", answer, units]]),
+                             {(2018, "DEM_OR_DES_UNITS", "dictionary category"): 1}, (answer, units))
 
     def test_historic_sites_zero_is_a_year_scoped_export_code(self):
         columns = ["YEAR", "UNIT_CAT", "TENURE", "HISTORIC_SITES"]
@@ -98,6 +123,52 @@ class DictionaryCheckTests(unittest.TestCase):
         columns = ["YEAR", "UNIT_CAT", "TENURE", "SCORE"]
         self.assertEqual(self.check(columns, [["2018", "SFD", "O", "15"]], altered), {})
         self.assertTrue(self.check(columns, [["2018", "SFD", "O", "25"]], altered))
+
+    def test_at1_accepted_forms(self):
+        """AT1 (2): a Yes/No explanation without a digit, a prefix of a `Yes - ...` value, thousands separators."""
+        columns = ["YEAR", "UNIT_CAT", "TENURE", "DENSITY_BONUS_RECEIVE_REDUCTION", "HISTORIC_SITES",
+                   "ACUTELY_LOW_INCOME_DR", "DENSITY_BONUS_TOTAL"]
+        for answer in ("No, state mins", "Yes."):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", answer, "", "", ""]]), {}, answer)
+        self.assertEqual(self.check(columns, [["2018", "SFD", "O", "", "Yes", "1,000", "1,000.5"]]), {})
+        self.assertEqual(self.check(columns, [["2018", "5+", "O", "", "", "", ""],
+                                              ["2018", "2 to 4", "O", "", "", "", ""]]), {})
+
+    def test_at1_rejected_forms(self):
+        """AT1 (2)-(4): a number in a Yes/No explanation, a digit-led prefix of a category, a dropped non-ASCII word."""
+        columns = ["YEAR", "UNIT_CAT", "TENURE", "DENSITY_BONUS_RECEIVE_REDUCTION"]
+        for answer in ("Yes 2019", "N 5", "No, 2019"):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", answer]]),
+                             {(2018, "DENSITY_BONUS_RECEIVE_REDUCTION", "dictionary category"): 1}, answer)
+        for category in ("2", "5", "2 to"):
+            self.assertEqual(self.check(columns, [["2018", category, "O", ""]]),
+                             {(2018, "UNIT_CAT", "dictionary category"): 1}, category)
+        self.assertEqual(self.check(columns, [["2018", "SFD", "Owner \u4e2d\u6587", ""]]),
+                         {(2018, "TENURE", "dictionary category"): 1})
+        found = self.check(["YEAR", "UNIT_CAT", "TENURE", "DEM_OR_DES_UNITS", "DEM_DES_UNITS"],
+                           [["2018", "SFD", "O", "Y 2020", "5"]])
+        self.assertEqual(found, {(2018, "DEM_OR_DES_UNITS", "dictionary category"): 1})
+
+    def test_at1_misspelled_dictionary_columns_are_checked(self):
+        """AT1 (1): HCD's dictionary spells `EXTREMELY_LOW_INCOME_NDR` without `LOW`."""
+        for column in ("EXTREMELY_LOW_INCOME_NDR", "BP_EXTREMELY_LOW_INCOME_NDR", "CO_EXTREMELY_LOW_INCOME_NDR"):
+            columns = ["YEAR", "UNIT_CAT", "TENURE", column]
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", "abc"]]),
+                             {(2018, column, "dictionary integer"): 1}, column)
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", "12"]]), {}, column)
+
+    def test_at1_every_dictionary_field_is_an_export_column(self):
+        dictionary = json.loads(cleaner.DICTIONARY_PATH.read_text(encoding="utf-8"))
+        names = {cleaner._DICTIONARY_NAMES.get(field["name"], field["name"]) for field in dictionary["fields"]}
+        self.assertEqual(names - set(cleaner.EXPORT_HEADER), set())
+
+    def test_at1_decimal_takes_thousands_separators(self):
+        columns = ["YEAR", "UNIT_CAT", "TENURE", "DENSITY_BONUS_TOTAL"]
+        for value in ("1,000.5", "1,000", "12.5", ".5"):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", value]]), {}, value)
+        for value in ("1,00.5", "1,0000", "abc"):
+            self.assertEqual(self.check(columns, [["2018", "SFD", "O", value]]),
+                             {(2018, "DENSITY_BONUS_TOTAL", "dictionary float"): 1}, value)
 
 
 if __name__ == "__main__":

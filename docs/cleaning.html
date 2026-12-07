@@ -55,8 +55,8 @@ Data: HCD’s Table A2 export of November 19, 2026. Last run: December 7, 2026 �
 </p>
 <section id="pipeline" class="level2">
 <h2>1. Using this script to clean the data</h2>
-<p>Run <code>python3 data-cleanup/tablea2_parsefilter_repair.py</code> from the GitHub repo. The script reads <code>tablea2.csv</code> and the reviewed decisions in <code>data-cleanup/reference/</code>, and writes the cleaned CSV, a list of possible typos, a cleaning summary and the edge decision matrix to the repository root.</p>
-<p>The script checks the file’s structure, checks the export against HCD’s data dictionary, counts each stage in the year of its date, removes duplicate rows, and checks the cleaned rows against the dictionary again. With <code>--verify-log</code>, every change it makes is listed in a verification log, with the row’s position in the export.</p>
+<p>Run <code>python3 data-cleanup/tablea2_parsefilter_repair.py</code> from the GitHub repo. The script reads <code>tablea2.csv</code> and the reviewed decisions in <code>data-cleanup/reference/</code>, and writes the cleaned CSV, a list of possible typos and the edge decision matrix to the repository root.</p>
+<p>The script checks the file’s structure, checks the export against HCD’s data dictionary, counts each stage in the year of its date, and removes duplicate rows. With <code>--verify-log</code>, every change it makes is listed in a verification log, with the row’s position in the export.</p>
 <div class="diagram" role="group" aria-label="Main cleaning pipeline">
 <p class="flow-title">
 <strong>Figure 1. Main cleaning pipeline</strong>
@@ -78,7 +78,7 @@ Load the export and check its structure<small>927,020 records, every one 69 fiel
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Check the export against HCD’s data dictionary<small>3,184 cells break it; listed in the cleaning summary and left as entered.</small>
+Check the export against HCD’s data dictionary<small>0 values conflict with it; every value is left as entered.</small>
 </div>
 <div>
 
@@ -232,21 +232,7 @@ Publish running totals (Rule 12)<small>90 stages publish their difference; the f
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Check the cleaned rows against the dictionary<small>3,543 cells; see section 6.</small>
-</div>
-<div>
-
-</div>
-<div>
-
-</div>
-</div>
-<div class="flow-down" aria-hidden="true">
-<span></span>
-</div>
-<div class="flow-row">
-<div class="flow-node">
-Write the cleaned CSV, possible typos, cleaning summary and edge decision matrix (Rule 13)<small>921,798 rows in the cleaned CSV.</small>
+Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>921,798 rows in the cleaned CSV.</small>
 </div>
 <div>
 
@@ -261,7 +247,7 @@ Write the cleaned CSV, possible typos, cleaning summary and edge decision matrix
 <span>Step</span><span>Decision</span><span>Outcome</span>
 </div>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3922-L3953">Pipeline steps in main() ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3957-L3985">Pipeline steps in main() ↗</a>
 </p>
 <section class="level3">
 <h3>How the script reads the file</h3>
@@ -356,7 +342,7 @@ Remove rows with no counted stage<small>With <code>–verify-log</code>, each ch
 </div>
 </div>
 </div>
-<p>Before any other rule runs, if a row’s reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row’s reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on December 7, 2026, the script moves 36,391 stages (86,917 homes) into rows of the year of their date. It leaves 135,680 stage cells (340,189 homes) uncounted on their own row: 93,781 because the same home’s stage counts on another row, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date falls outside 2018–2025, and 18,689 under narrower rules that <code>cleaning_summary.csv</code> counts one by one.</p>
+<p>Before any other rule runs, if a row’s reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row’s reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on December 7, 2026, the script moves 36,391 stages (86,917 homes) into rows of the year of their date. It leaves 135,680 stage cells (340,189 homes) uncounted on their own row: 93,781 because the same home’s stage counts on another row, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date falls outside 2018–2025, and 18,689 under narrower rules, each named in the verification log.</p>
 <div class="table-scroll">
 <table>
 <caption style="text-align:left;color:#adb8b0;margin-bottom:12px">
@@ -457,15 +443,15 @@ Not counted (Rule 8); otherwise counted in the reporting year
 <p>A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p>
 <figure class="code">
 <figcaption>
-Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2233-L2233">Source L2233–2233 ↗</a>
+Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2232-L2232">Source L2232–2232 ↗</a>
 </figcaption>
-<pre><code data-source-start="2233" data-source-end="2233">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
+<pre><code data-source-start="2232" data-source-end="2232">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
 </figure>
 <figure class="code">
 <figcaption>
-Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2471-L2482">Source L2471–2482 ↗</a>
+Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2470-L2481">Source L2470–2481 ↗</a>
 </figcaption>
-<pre><code data-source-start="2471" data-source-end="2482">    for group in _exact_groups(frame, core_columns):
+<pre><code data-source-start="2470" data-source-end="2481">    for group in _exact_groups(frame, core_columns):
         sources = [positions[offset] for offset in group if positions[offset] not in removed and positions[offset] not in each_row]
         if len(sources) &lt; 2:
             continue
@@ -497,7 +483,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <li>if a project row and the unit rows of the same project, in different filings, report the same stage on the same date, counts only the filing with the largest total.</li>
 <li>if a row has no counted stage left, removes it, even when it carries a demolition count.</li>
 <li>if an edge case gives a stage’s running total, writes the count the case publishes in the stage’s count column and the count as filed in its <code>_FILED</code> column.</li>
-<li>writes the cleaned CSV, with one more row for each stage counted in a year other than its filing year, and <code>possible_typos.csv</code>, <code>cleaning_summary.csv</code> and <code>edge_decision_matrix.csv</code>.</li>
+<li>writes the cleaned CSV, with one more row for each stage counted in a year other than its filing year, and <code>possible_typos.csv</code> and <code>edge_decision_matrix.csv</code>.</li>
 </ol>
 <section class="level3">
 <h3>Principles for settling edge cases</h3>
@@ -517,11 +503,10 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 </section>
 <section id="outputs" class="level2">
 <h2>5. Output files</h2>
-<p>After running all of this, the script produces four files in the repository root:</p>
+<p>After running all of this, the script produces three files in the repository root:</p>
 <ul>
 <li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 921,798 rows. Its columns are the export’s, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision’s case ID.</li>
 <li><code>possible_typos.csv</code>: 17,594 values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.</li>
-<li><code>cleaning_summary.csv</code>: the count of every change by action, rule, year and stage, and the data-dictionary violations of the export and of the cleaned file.</li>
 <li><a href="data/edge_decision_matrix.csv"><code>edge_decision_matrix.csv</code></a>: the edge cases, one row per record an edge case counts or leaves out, the case’s number repeating. Each row gives the case’s category, the record, the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from <code>data-cleanup/reference/edge_cases.json</code>, which holds all of a case’s records in one entry; the CSV gives each record its own row so it reads in a spreadsheet. The copy in <code>docs/data/</code> is the published one.</li>
 </ul>
 <p>With <code>--verify-log</code>, the script also writes the per-change verification log.</p>
@@ -531,7 +516,6 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <ul>
 <li><strong>Entered values are not corrected.</strong> The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage’s cells there; where a reviewed decision replaces a count, the filed count stays in its own column. It logs 17,594 possible entry errors in <code>possible_typos.csv</code>. For 22 stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing’s copy counts, or the read year is outside 2018–2025).</li>
 <li><strong>Stages outside 2018–2025 are not counted.</strong> 14,443 stage cells carry a date outside the reporting window and no copy inside it.</li>
-<li><strong>Dictionary violations stay.</strong> The cleaned file keeps every value that breaks HCD’s data dictionary as entered; section 6 counts them.</li>
 <li><strong>Implausible dates.</strong> Five stage dates in the export are far in the future: building permits issued in 2109 and 2048, an entitlement in 2819, and two dates in 2035. The script reads each as an entry error and counts it under a reviewed reading: 2819 as 2019, 2109 as 2019, 2048 as 2018, and both 2035 dates as 2025.</li>
 </ul>
 </section>
@@ -574,96 +558,20 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 </figure>
 <section id="verification" class="level3">
 <h3>Checking against HCD’s data dictionary</h3>
-<p>HCD publishes a <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">Table A2 data dictionary</a> that lists each field’s type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into checks for each reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score’s range, and the allowed values of eight categories. It checks the export as loaded and the cleaned rows, counts the violations by year, column and check in <code>cleaning_summary.csv</code>, and changes no value.</p>
-<p>The export has 3,184 cells that break the dictionary, and the cleaned file 3,543:</p>
-<div class="table-scroll">
-<table>
-<thead>
-<tr>
-<th>
-Column: check
-</th>
-<th>
-Export
-</th>
-<th>
-Cleaned file
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<code>DENSITY_BONUS_RECEIVE_REDUCTION: dictionary category</code>
-</td>
-<td>
-1,915
-</td>
-<td>
-1,992
-</td>
-</tr>
-<tr>
-<td>
-<code>DEM_OR_DES_UNITS: dictionary category</code>
-</td>
-<td>
-516
-</td>
-<td>
-516
-</td>
-</tr>
-<tr>
-<td>
-<code>TERM_AFF_DR: dictionary integer</code>
-</td>
-<td>
-435
-</td>
-<td>
-434
-</td>
-</tr>
-<tr>
-<td>
-<code>DENSITY_BONUS_INCENTIVES: dictionary category atoms</code>
-</td>
-<td>
-318
-</td>
-<td>
-320
-</td>
-</tr>
-<tr>
-<td>
-<code>HISTORIC_SITES: dictionary category</code>
-</td>
-<td>
-0
-</td>
-<td>
-281
-</td>
-</tr>
-<tr>
-<td>
-<strong>Total</strong>
-</td>
-<td>
-<strong>3,184</strong>
-</td>
-<td>
-<strong>3,543</strong>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The cleaned file has more because of how the script counts stages. When it moves a stage into a row of its own year, the new row copies the source row’s other cells, violations included. And HCD’s export writes a blank historic-sites answer as <code>0</code> for 2018–2024 only, so the 281 rows the script moves into 2025 that carry that <code>0</code> break the 2025 rule.</p>
+<p>HCD publishes a <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">Table A2 data dictionary</a> that lists each field’s type and, for some fields, its allowed values. The script turns the parts of it that a computer can read unambiguously into checks for each reporting year: whole numbers, decimals and calendar dates where the dictionary declares them, the score’s range, and the allowed values of seven categories. It changes no value.</p>
+<p>The check accepts the forms that give the same answer as an allowed value:</p>
+<ul>
+<li><code>Y</code> and <code>N</code> count as <code>Yes</code> and <code>No</code>, in any case, with trailing punctuation or an explanation such as <code>No, state mins</code>.</li>
+<li>A blank or a placeholder such as <code>N/A</code> counts as no answer, and so does the <code>0</code> that HCD’s export writes for a blank answer in the infill, historic-sites (2018–2024) and demolished-unit tenure columns.</li>
+<li>A number written with a thousands separator, such as <code>1,000</code>, counts as that number.</li>
+<li>A category that differs from an allowed value only in case, spacing or punctuation, or leaves off its last words, such as <code>Development Standards</code>, counts as that value.</li>
+<li>In the demolished-or-destroyed column, <code>No</code> with no demolished units counts as no answer, <code>Yes</code> with demolished units counts as an answer, and <code>Demolition</code> counts as <code>Demolished</code>.</li>
+<li>The density bonus incentives column takes any description, because the dictionary’s list of incentives ends in “Other.”</li>
+</ul>
+<p>This is close to what is often called “fuzzy matching,” in which exact-text conditions are loosened to include values close enough to what was intended. Here it takes the form of normalization: the script lists the variants it accepts rather than scoring how similar two values are. Some of this will always be necessary when a submission form does not enforce the exact shape of what is entered.</p>
+<p>On this export, no value conflicts with the dictionary.</p>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3793-L3834">Dictionary check ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3862-L3905">Dictionary check ↗</a>
 </p>
 </section>
 </section>
@@ -746,7 +654,7 @@ Check each release against the specification before publishing it, including tha
 </ol>
 <p>The form’s own rule for demolitions only requires a whole number of zero or more, so a year like 2018 would still pass strict validation on that rule undetected. Catching errors like this would involve setting rules about how fields relate to each other (for example, demolished units compared with units in the project), which a formal specification can state for a computer to check.</p>
 <p id="thanks">
-A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and the Sobrato Organization for their support of this research.
+A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and Sobrato Philanthropies for their support of this research.
 </p>
 <p>Naturally, the popular Large Language Models Opus 5 and GLM 5.3 were tremendously helpful in unpacking the structure of the Excel workbooks and writing code around that structure. Because GLM 5.3 did most of the heavy lifting and is the lower-effort model of the two, I am optimistic that this sort of data troubleshooting will not be especially compute-intensive in the future.</p>
 </section>
