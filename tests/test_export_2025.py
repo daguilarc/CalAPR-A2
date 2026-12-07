@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
+NO_EDGE_CASES = REPO / "tests" / "fixtures" / "no_edge_cases.json"
 _spec = importlib.util.spec_from_file_location("export_2025_cleaner", REPO / "data-cleanup/tablea2_parsefilter_repair.py")
 cleaner = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cleaner)
@@ -23,7 +24,7 @@ def sha256_file(path):
     return digest.hexdigest()
 
 NEW_EXPORT_PATH = REPO / "tablea2.csv"
-NEW_EXPORT_SHA256 = "a90e8f5bfbac253eca43c7ec98db25095c5ffa8ac9b59529042a6377886f2a5e"
+NEW_EXPORT_SHA256 = "873ab447bd712103fd1f4f62e6a4d66db65ea5d21cf26ec0b99e322372301281"
 
 HEADER69 = pd.read_csv(NEW_EXPORT_PATH, nrows=0).columns.tolist()
 NEW_TIER_COLUMNS = [f"{p}{t}_INCOME_{d}" for p in ("", "BP_", "CO_") for t in ("ACUTELY_LOW", "EXTREMELY_LOW")
@@ -58,7 +59,8 @@ A missing file fails here; it is never skipped."""
 class ZeroRowDiagnosticTests(unittest.TestCase):
     def test_zero_row_diagnostics_have_header(self):
         """An empty result still has the published CSV schemas. The edge-case table is read whatever the export
-        holds: `edge_decision_matrix.csv` has one row per record of `edge_cases.json`."""
+        holds: with no edge cases, `edge_decision_matrix.csv` is its header alone; the shipped edge cases name rows an
+        empty export lacks, so the run stops naming the first of them (RK1)."""
         import csv
 
         with tempfile.TemporaryDirectory() as directory:
@@ -66,9 +68,10 @@ class ZeroRowDiagnosticTests(unittest.TestCase):
             (root / "tablea2.csv").write_text(text69([]), encoding="utf-8")
             out = root / "out"
             with contextlib.redirect_stdout(io.StringIO()):
-                cleaner.run_repair(root, out)
+                with self.assertRaisesRegex(ValueError, "edge case 1:"):
+                    cleaner.run_repair(root, root / "stopped")
+                cleaner.run_repair(root, out, edge_cases=NO_EDGE_CASES)
             engine = cleaner
-            cases = engine.load_edge_cases()
             expected = {
                 "tablea2_cleaned_parsefilter_repair.csv": [list([*HEADER69, *cleaner.PROVENANCE_COLUMNS])],
                 "possible_typos.csv": [list(engine.TYPO_COLUMNS)],
@@ -79,8 +82,7 @@ class ZeroRowDiagnosticTests(unittest.TestCase):
                     self.assertEqual(list(csv.reader(stream)), rows, name)
             with (out / "edge_decision_matrix.csv").open(newline="", encoding="utf-8") as stream:
                 matrix = list(csv.reader(stream))
-            self.assertEqual(matrix[0], list(engine.EDGE_MATRIX_COLUMNS))
-            self.assertEqual(len(matrix) - 1, sum(len(case["records"]) for case in cases))
+            self.assertEqual(matrix, [["Row # (tablea2.csv)" if c == "record" else c for c in engine.EDGE_MATRIX_COLUMNS]])
 
 
 class YearTests(unittest.TestCase):
@@ -88,7 +90,7 @@ class YearTests(unittest.TestCase):
         """Three unrelated filings dated in 2025 remain in the output."""
         frame = pd.DataFrame({"YEAR": ["2025"] * 3, "JURIS_NAME": ["A", "B", "C"],
                               "NO_BUILDING_PERMITS": ["1"] * 3, "BP_ISSUE_DT1": ["2025-04-03"] * 3})
-        kept, (verification, _) = cleaner.apply_stage_rules(frame)
+        kept, (verification, _) = cleaner.apply_stage_rules(frame, edge_cases=NO_EDGE_CASES)
         self.assertEqual(list(kept["JURIS_NAME"]), ["A", "B", "C"])
         self.assertEqual(list(kept["YEAR"]), ["2025"] * 3)
         self.assertEqual(verification, [])
@@ -135,11 +137,11 @@ class TierSumNewExportTests(unittest.TestCase):
     def test_tier_sums_new_export(self):
         """§10.1 failure caught: the asserted behavior “tier sums new export” regresses; Diego, who publishes the 2025 cleaned CSV and its counts, could receive an incorrect result for that case.
 
-m5: each stage total equals the sum of its 11 tier columns on all 927,020 rows."""
+m5: each stage total equals the sum of its 11 tier columns on all 928,492 rows."""
         stage_cols = cleaner.stage_tier_cols(HEADER69)
         self.assertTrue(all(len(cols) == 11 for cols in stage_cols.values()))
         bad, other, rows = tier_sum_violation_counts(NEW_EXPORT_PATH, lambda p: stage_cols[p])
-        self.assertEqual(rows, 927020)
+        self.assertEqual(rows, 928492)
         self.assertEqual(other, 0)
         self.assertEqual(bad, dict.fromkeys(STAGE_TOTALS.values(), 0))
 

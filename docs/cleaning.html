@@ -38,20 +38,20 @@ Background
 </div>
 <div class="snapshot">
 <div class="stat">
-<strong>927,020</strong><span>rows in HCD’s export</span>
+<strong>928,492</strong><span>rows in HCD’s export</span>
 </div>
 <div class="stat">
-<strong>−41,613</strong><span>rows removed: duplicates and rows with no stage left to count</span>
+<strong>−41,621</strong><span>rows removed: duplicates and rows with no stage left to count</span>
 </div>
 <div class="stat">
-<strong>+36,391</strong><span>rows added for stages counted in another year</span>
+<strong>+36,483</strong><span>rows added for stages counted in another year</span>
 </div>
 <div class="stat">
-<strong>921,798</strong><span>rows in the cleaned file</span>
+<strong>923,354</strong><span>rows in the cleaned file</span>
 </div>
 </div>
 <p class="snapshot-note">
-Data: HCD’s Table A2 export of November 19, 2026. Last run: December 7, 2026 · This is a work in progress; I cannot guarantee accuracy of any output.
+Data: HCD’s Table A2 export of December 5, 2026. Last run: December 7, 2026 · This is a work in progress; I cannot guarantee accuracy of any output.
 </p>
 <section id="pipeline" class="level2">
 <h2>1. Using this script to clean the data</h2>
@@ -64,7 +64,7 @@ Data: HCD’s Table A2 export of November 19, 2026. Last run: December 7, 2026 �
 <div class="flow">
 <div class="flow-row">
 <div class="flow-node">
-Load the export and check its structure<small>927,020 records, every one 69 fields; a malformed record stops the script, naming its line.</small>
+Load the export and check its structure<small>928,492 records, every one 69 fields; a malformed record stops the script, naming its line.</small>
 </div>
 <div>
 
@@ -106,7 +106,7 @@ Reporting year outside 2018–2025 or invalid? (Rule 1)
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Read impossible stage dates as the reviewed date file gives them (Rule 2)<small>22 dates later than the export; each cell keeps its date as entered.</small>
+Read impossible stage dates as the reviewed date file gives them (Rule 2)<small>23 dates later than the export; each cell keeps its date as entered.</small>
 </div>
 <div>
 
@@ -154,7 +154,7 @@ A repeat of another row? (Rules 5 to 7)
 →
 </div>
 <div class="flow-node flow-side">
-3,472 rows removed: identical, a copy with one value missing, or one stage date apart in one filing
+3,462 rows removed: identical, a copy with one value missing, or one stage date apart in one filing
 </div>
 </div>
 <div class="flow-down" aria-hidden="true">
@@ -168,7 +168,7 @@ Which year does each stage count in? (Rules 8 and 9)
 →
 </div>
 <div class="flow-node flow-side">
-Counted in the year of its date (36,391 stages moved), once per home, or not at all
+Counted in the year of its date (36,483 stages moved), once per home, or not at all
 </div>
 </div>
 <div class="flow-down" aria-hidden="true">
@@ -196,7 +196,7 @@ A project row and its unit rows? (Rule 10)
 →
 </div>
 <div class="flow-node flow-side">
-The filing with the largest total counts; 1,237 cells of the others are not counted
+The filing with the largest total counts; 1,236 cells of the others are not counted
 </div>
 </div>
 <div class="flow-down" aria-hidden="true">
@@ -204,7 +204,7 @@ The filing with the largest total counts; 1,237 cells of the others are not coun
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Remove rows with no counted stage (Rule 11)<small>38,141 rows</small>
+Remove rows with no counted stage (Rule 11)<small>38,159 rows</small>
 </div>
 <div>
 
@@ -232,7 +232,7 @@ Publish running totals (Rule 12)<small>90 stages publish their difference; the f
 </div>
 <div class="flow-row">
 <div class="flow-node">
-Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>921,798 rows in the cleaned CSV.</small>
+Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>923,354 rows in the cleaned CSV.</small>
 </div>
 <div>
 
@@ -247,7 +247,7 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 <span>Step</span><span>Decision</span><span>Outcome</span>
 </div>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3957-L3985">Pipeline steps in main() ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4060-L4088">Pipeline steps in main() ↗</a>
 </p>
 <section class="level3">
 <h3>How the script reads the file</h3>
@@ -261,7 +261,7 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 <p>For each stage that reports new residences, the script compares its date with the row’s reporting year. However, a stage dated outside the row’s reporting year is not counted on that row if the same home’s stage is counted from another row; otherwise it is counted on its own in the year of its date if that year is 2018–2025, or excluded if it falls outside of that range. A stage dated in its reporting year is counted there; when two reports each date the same home’s stage in their own year with the same count, it is counted once. A stage with a missing date, or a date from which the script cannot extract a year, is counted in the reporting year unless another year’s report dates the same home’s stage with the same count.</p>
 <p>To be clear, I think HCD’s initial recommendation to filter by matching stage dates to the reporting year is sound. Cities and counties are not giving us useful information about permitting and construction of new housing if they count a project stuck for several years between entitlement and permitting as a new entitlement during each of those years.</p>
 <p>Many jurisdictions’ reports repeat permits and occupancy certificates from earlier years again. The pattern is general rather than a feature of any one city. Counting each residence for a particular stage only in the year that stage was initially recorded keeps the same permit from being double-counted in a later year’s report. HCD’s instructions allow activity from earlier years to be listed again, but tell jurisdictions to leave a stage’s date blank when it falls outside the reporting year (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-instructions.pdf">HCD, APR instructions</a>, pages 14, 16 and 17), and a unit reported in a later year’s APR does not count toward that year (<a href="https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-faq.pdf">HCD, APR FAQ</a>, page 15).</p>
-<p>It isn’t immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent (<a href="#history">section 7</a>), the records behind the 1,754 edge cases, through permit records and listings online (<a href="#deduplication">section 3</a>), and the 22 stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those 22 dates is read as the date the reviewed file gives, and each edge case sets the year its records’ stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.</p>
+<p>It isn’t immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent (<a href="#history">section 7</a>), the records behind the 1,754 edge cases, through permit records and listings online (<a href="#deduplication">section 3</a>), and the 23 stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those 23 dates is read as the date the reviewed file gives, and each edge case sets the year its records’ stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.</p>
 <div class="diagram" role="group" aria-label="Date and reporting-year checks">
 <p class="flow-title">
 <strong>Figure 2. Date and reporting-year checks</strong>
@@ -342,7 +342,7 @@ Remove rows with no counted stage<small>With <code>–verify-log</code>, each ch
 </div>
 </div>
 </div>
-<p>Before any other rule runs, if a row’s reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row’s reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on December 7, 2026, the script moves 36,391 stages (86,917 homes) into rows of the year of their date. It leaves 135,680 stage cells (340,189 homes) uncounted on their own row: 93,781 because the same home’s stage counts on another row, 8,767 because two reports date the same home’s stage in their own years with the same count, 14,443 because the date falls outside 2018–2025, and 18,689 under narrower rules, each named in the verification log.</p>
+<p>Before any other rule runs, if a row’s reporting year is not a whole number from 2018 to 2025, the script removes the row; on this export it removed none. The script needs each row’s reporting year: an undated stage counts in it, and two rows are compared as filings of the same year or of different years. As of my latest run on December 7, 2026, the script moves 36,483 stages (87,048 homes) into rows of the year of their date. It leaves 135,834 stage cells (340,576 homes) uncounted on their own row: 93,812 because the same home’s stage counts on another row, 8,775 because two reports date the same home’s stage in their own years with the same count, 14,514 because the date falls outside 2018–2025, and 18,733 under narrower rules, each named in the verification log.</p>
 <div class="table-scroll">
 <table>
 <caption style="text-align:left;color:#adb8b0;margin-bottom:12px">
@@ -436,22 +436,22 @@ Not counted (Rule 8); otherwise counted in the reporting year
 <section id="deduplication" class="level2">
 <h2>3. Removing duplicate rows</h2>
 <p>Deduplication was tricky to sort out because various jurisdictions provide duplicates or potential/likely-duplicates in a variety of ways, contradicting HCD’s guidance in some way or another. There were too many edge-cases to fully systematize without heuristics, or educated guesses about the reasons for similarities between duplicate rows.</p>
-<p>First, the script compares whole rows and removes a row that equals another in every column except latitude, longitude, standardized address and score (2,916 rows). If a row equals another in every column but one, those four columns aside, and the row’s value in that one column is missing (blank or a token such as <code>N/A</code>), the script removes the row as a copy (52 rows: 47 with a missing field and 5 with a missing tracking ID). It merges two rows describing the same home in the same reporting year that differ only in one stage date (401 rows, plus 102 where the two dates differ by one character, a likely typo). It also removes 1 reviewed Hemet row whose APN, <code>22197</code>, is malformed; the row is a copy of a row whose APN is the intact <code>460-410-004</code>. This is a typo the copy rule above does not catch: that rule removes a copy only when its differing value is missing, and <code>22197</code> is not missing. A reviewed ruling for this one row removes it instead. However, if rows are identical in every column, those four columns aside, but carry no permit number and no street address with a house number, the script keeps and counts all of them, because nothing shows they are one home: two identical rows could be two accessory dwelling units. The script pairs each such row only with the rows identical to it, and flags each for review (2,794 rows). When several rows carry the same home’s stage with the same count, the script counts it once.</p>
+<p>First, the script compares whole rows and removes a row that equals another in every column except latitude, longitude, standardized address and score (2,906 rows). If a row equals another in every column but one, those four columns aside, and the row’s value in that one column is missing (blank or a token such as <code>N/A</code>), the script removes the row as a copy (52 rows: 47 with a missing field and 5 with a missing tracking ID). It merges two rows describing the same home in the same reporting year that differ only in one stage date (401 rows, plus 102 where the two dates differ by one character, a likely typo). It also removes 1 reviewed Hemet row whose APN, <code>22197</code>, is malformed; the row is a copy of a row whose APN is the intact <code>460-410-004</code>. This is a typo the copy rule above does not catch: that rule removes a copy only when its differing value is missing, and <code>22197</code> is not missing. A reviewed ruling for this one row removes it instead. However, if rows are identical in every column, those four columns aside, but carry no permit number and no street address with a house number, the script keeps and counts all of them, because nothing shows they are one home: two identical rows could be two accessory dwelling units. The script pairs each such row only with the rows identical to it, and flags each for review (2,794 rows). When several rows carry the same home’s stage with the same count, the script counts it once.</p>
 <p>Rows that differ in any compared column stay apart. Two accessory dwelling unit permits on one San Diego lot, PMT-3201619 and PMT-3201620, each for 2 homes issued 2023-11-20, stay two rows because their tracking IDs differ.</p>
 <p>The script treats an Assessor’s Parcel Number (APN) or tracking ID that reads N/A, NA, None or NULL, in any case or punctuation, as missing information rather than an identifier. That text stays in the cleaned file. The script removes a row with a missing ID only when every other compared column equals an identified row’s.</p>
 <p>A project that is genuinely entitled, permitted, and completed in the same year (a miracle, perhaps, but one can hope!) would be counted as such.</p>
 <p>A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p>
 <figure class="code">
 <figcaption>
-Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2232-L2232">Source L2232–2232 ↗</a>
+Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2331-L2331">Source L2331–2331 ↗</a>
 </figcaption>
-<pre><code data-source-start="2232" data-source-end="2232">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
+<pre><code data-source-start="2331" data-source-end="2331">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
 </figure>
 <figure class="code">
 <figcaption>
-Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2470-L2481">Source L2470–2481 ↗</a>
+Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2569-L2580">Source L2569–2580 ↗</a>
 </figcaption>
-<pre><code data-source-start="2470" data-source-end="2481">    for group in _exact_groups(frame, core_columns):
+<pre><code data-source-start="2569" data-source-end="2580">    for group in _exact_groups(frame, core_columns):
         sources = [positions[offset] for offset in group if positions[offset] not in removed and positions[offset] not in each_row]
         if len(sources) &lt; 2:
             continue
@@ -505,51 +505,51 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <h2>5. Output files</h2>
 <p>After running all of this, the script produces three files in the repository root:</p>
 <ul>
-<li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 921,798 rows. Its columns are the export’s, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision’s case ID.</li>
-<li><code>possible_typos.csv</code>: 17,594 values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.</li>
-<li><a href="data/edge_decision_matrix.csv"><code>edge_decision_matrix.csv</code></a>: the edge cases, one row per record an edge case counts or leaves out, the case’s number repeating. Each row gives the case’s category, the record, the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from <code>data-cleanup/reference/edge_cases.json</code>, which holds all of a case’s records in one entry; the CSV gives each record its own row so it reads in a spreadsheet. The copy in <code>docs/data/</code> is the published one.</li>
+<li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 923,354 rows. Its columns are the export’s, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision’s case ID.</li>
+<li><code>possible_typos.csv</code>: 17,610 values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.</li>
+<li><a href="data/edge_decision_matrix.csv"><code>edge_decision_matrix.csv</code></a>: the edge cases, one row per record an edge case counts or leaves out, the case’s number repeating. Each row gives the case’s category, the line in the export CSV named in the column header (for example <code>Row # (Dec 5 Export)</code>) where the record starts, as a text editor numbers it (line 1 is the header), the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from <code>data-cleanup/reference/edge_cases.json</code>, which holds all of a case’s records in one entry and finds each record by its row’s contents, so a reordered export still matches; the CSV gives each record its own row so it reads in a spreadsheet. The copy in <code>docs/data/</code> is the published one.</li>
 </ul>
 <p>With <code>--verify-log</code>, the script also writes the per-change verification log.</p>
 <section class="level3">
 <h3>What this script can and cannot fix</h3>
 <p>I was reluctant to produce a script that inserted any information that was not already in the original Table A2 CSV, so some data is necessarily lost.</p>
 <ul>
-<li><strong>Entered values are not corrected.</strong> The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage’s cells there; where a reviewed decision replaces a count, the filed count stays in its own column. It logs 17,594 possible entry errors in <code>possible_typos.csv</code>. For 22 stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing’s copy counts, or the read year is outside 2018–2025).</li>
-<li><strong>Stages outside 2018–2025 are not counted.</strong> 14,443 stage cells carry a date outside the reporting window and no copy inside it.</li>
+<li><strong>Entered values are not corrected.</strong> The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage’s cells there; where a reviewed decision replaces a count, the filed count stays in its own column. It logs 17,610 possible entry errors in <code>possible_typos.csv</code>. For 23 stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing’s copy counts, or the read year is outside 2018–2025).</li>
+<li><strong>Stages outside 2018–2025 are not counted.</strong> 14,514 stage cells carry a date outside the reporting window and no copy inside it.</li>
 <li><strong>Implausible dates.</strong> Five stage dates in the export are far in the future: building permits issued in 2109 and 2048, an entitlement in 2819, and two dates in 2035. The script reads each as an entry error and counts it under a reviewed reading: 2819 as 2019, 2109 as 2019, 2048 as 2018, and both 2035 dates as 2025.</li>
 </ul>
 </section>
 </section>
 <section id="diagnostics" class="level2">
 <h2>6. Diagnostic statistics</h2>
-<p>As far as I can tell, this extra layer of complexity marginally improved data quality over the originally recommended method. The original date filter method involved checking the first parseable date in permit, entitlement and completion order against the reporting year, excluding rows with no parseable date. On this export it excludes 99,398 of 927,020 rows (10.7223%). The script removes 41,613 rows (4.4889%): 38,141 with no stage left to count after the date rules and 3,472 duplicates. Where a stage is dated in another year, it counts the stage in the year of its date instead of dropping its row (36,391 stages moved into rows of their own year).</p>
+<p>As far as I can tell, this extra layer of complexity marginally improved data quality over the originally recommended method. The original date filter method involved checking the first parseable date in permit, entitlement and completion order against the reporting year, excluding rows with no parseable date. On this export it excludes 99,512 of 928,492 rows (10.7176%). The script removes 41,621 rows (4.4826%): 38,159 with no stage left to count after the date rules and 3,462 duplicates. Where a stage is dated in another year, it counts the stage in the year of its date instead of dropping its row (36,483 stages moved into rows of their own year).</p>
 <figure class="date-filter-chart" aria-label="Rows kept and excluded, original method and this script">
 <div class="date-filter-row">
 <div class="date-filter-label">
-<strong>HCD’s original date filter method</strong><span>927,020 rows</span>
+<strong>HCD’s original date filter method</strong><span>928,492 rows</span>
 </div>
-<div class="date-filter-track" role="img" aria-label="HCD’s original date filter method: 827,622 rows kept (89.2777%); 99,398 rows excluded (10.7223%)">
-<span class="date-filter-segment date-filter-mint" style="width:89.27768548682876%"></span><span class="date-filter-segment date-filter-orange" style="width:10.722314513171236%"></span>
+<div class="date-filter-track" role="img" aria-label="HCD’s original date filter method: 828,980 rows kept (89.2824%); 99,512 rows excluded (10.7176%)">
+<span class="date-filter-segment date-filter-mint" style="width:89.28240631044748%"></span><span class="date-filter-segment date-filter-orange" style="width:10.717593689552523%"></span>
 </div>
 <div class="date-filter-axis" aria-hidden="true">
 <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
 </div>
 <p class="date-filter-summary">
-<span class="mint-count">827,622 rows kept (89.2777%)</span> · <span class="orange-count">99,398 rows excluded (10.7223%)</span>
+<span class="mint-count">828,980 rows kept (89.2824%)</span> · <span class="orange-count">99,512 rows excluded (10.7176%)</span>
 </p>
 </div>
 <div class="date-filter-row">
 <div class="date-filter-label">
-<strong>This script</strong><span>927,020 rows</span>
+<strong>This script</strong><span>928,492 rows</span>
 </div>
-<div class="date-filter-track" role="img" aria-label="This script: 885,407 rows kept (95.5111%); 41,613 rows removed (4.4889%)">
-<span class="date-filter-segment date-filter-mint" style="width:95.51110008414058%"></span><span class="date-filter-segment date-filter-orange" style="width:4.48889991585942%"></span>
+<div class="date-filter-track" role="img" aria-label="This script: 886,871 rows kept (95.5174%); 41,621 rows removed (4.4826%)">
+<span class="date-filter-segment date-filter-mint" style="width:95.51735502298351%"></span><span class="date-filter-segment date-filter-orange" style="width:4.482644977016496%"></span>
 </div>
 <div class="date-filter-axis" aria-hidden="true">
 <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
 </div>
 <p class="date-filter-summary">
-<span class="mint-count">885,407 rows kept (95.5111%)</span> · <span class="orange-count">41,613 rows removed (4.4889%)</span>
+<span class="mint-count">886,871 rows kept (95.5174%)</span> · <span class="orange-count">41,621 rows removed (4.4826%)</span>
 </p>
 </div>
 <div class="date-filter-key">
@@ -571,7 +571,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <p>This is close to what is often called “fuzzy matching,” in which exact-text conditions are loosened to include values close enough to what was intended. Here it takes the form of normalization: the script lists the variants it accepts rather than scoring how similar two values are. Some of this will always be necessary when a submission form does not enforce the exact shape of what is entered.</p>
 <p>On this export, no value conflicts with the dictionary.</p>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3862-L3905">Dictionary check ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3963-L4006">Dictionary check ↗</a>
 </p>
 </section>
 </section>

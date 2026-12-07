@@ -31,6 +31,14 @@ def pct(a, b):
 
 
 # ---- figures from the run -------------------------------------------------------------------------------
+_spec = importlib.util.spec_from_file_location("tablea2_parsefilter_repair", SCRIPT)
+_script = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_script)
+_script_year = _script.extract_year_from_date
+# The export's date, from data-cleanup/reference/export.json, only when tablea2.csv is that export (MX1).
+_header = _script.record_header(REPO / "tablea2.csv")
+assert _header.endswith(" Export)"), f"tablea2.csv is not the export named in export.json: {_header}"
+EXPORT_DATE = datetime.datetime.strptime(json.loads(_script.EXPORT_PATH.read_text())["date"], "%Y-%m-%d")
 verify = list(csv.DictReader(open(RUN / "verify_log.csv", newline="")))
 removed = defaultdict(set)
 for r in verify:
@@ -53,7 +61,18 @@ far = {(r["stage"], r["value_as_entered"], r["interpreted_value"]) for r in typo
 assert far == FAR_FUTURE, far
 with open(OUT / "tablea2_cleaned_parsefilter_repair.csv", newline="", encoding="utf-8") as fh:
     written = sum(1 for _ in csv.reader(fh)) - 1
-TOTAL = 927_020
+# The export's rows, and HCD's original date filter on it: a row passes when its first parseable date (permit, then
+# entitlement, then completion) falls in its reporting year; a row with no parseable date is excluded.
+ORIGINAL_PASS = ORIGINAL_OUT = 0
+with open(REPO / "tablea2.csv", newline="", encoding="utf-8") as fh:
+    for r in csv.DictReader(fh):
+        first = next((y for y in (_script_year(r[c]) for c in ("BP_ISSUE_DT1", "ENT_APPROVE_DT1", "CO_ISSUE_DT1"))
+                      if y is not None), None)
+        if first is not None and str(first) == r["YEAR"]:
+            ORIGINAL_PASS += 1
+        else:
+            ORIGINAL_OUT += 1
+TOTAL = ORIGINAL_PASS + ORIGINAL_OUT
 no_stage = len(removed["no_counted_stage"])
 dups = len(set().union(*(v for k, v in removed.items() if k != "no_counted_stage")))
 gone = no_stage + dups
@@ -66,9 +85,6 @@ assert sum(len(removed[k]) for k in DEDUP_RULES) == dups, "a removed row has two
 NAMED_BLANKS = ("owned_elsewhere", "out_of_window", "s2_1_once")
 # The export's values that conflict with HCD's data dictionary, from the script's own check run on tablea2.csv (DC1, DC3).
 DICT_STATED = 0  # body.md section 6 says no value conflicts; the build stops if the check finds one
-_spec = importlib.util.spec_from_file_location("tablea2_parsefilter_repair", SCRIPT)
-_script = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_script)
 dictionary = Counter()
 for r in _script.check_dictionary(_script.load_records(REPO / "tablea2.csv"), "input"):
     dictionary[r["rule"]] += int(r["cells"])
@@ -77,8 +93,6 @@ sci = [r for r in typo_rows if r["kind"] == "apn_exponent_format"]  # parcel num
 sci_by = Counter(r["JURIS_NAME"] for r in sci)
 assert [j for j, _ in sci_by.most_common(2)] == ["CHINO", "SAN BERNARDINO COUNTY"], sci_by.most_common(2)
 sci_years = sorted({r["YEAR"] for r in sci})
-ORIGINAL_PASS, ORIGINAL_OUT = 827_622, 99_398  # HCD's method on tablea2.csv (scratchpad run, 2026-12-05)
-assert ORIGINAL_PASS + ORIGINAL_OUT == TOTAL
 F = dict(
     total=n(TOTAL), written=n(written), gone=n(gone), gone_pct=pct(gone, TOTAL), no_stage=n(no_stage), dups=n(dups),
     identical=n(len(removed["identical_row"])), blank_field=n(len(removed["blank_field_copy"])),
@@ -102,6 +116,7 @@ F = dict(
     published=n(sum(1 for r in verify if r["action"] == "stage_count_published")),
     apn_sci=n(len(sci)), apn_chino=n(sci_by["CHINO"]), apn_sbc=n(sci_by["SAN BERNARDINO COUNTY"]),
     apn_first=sci_years[0], apn_last=sci_years[-1],
+    export_date=f"{EXPORT_DATE:%B} {EXPORT_DATE.day}, {EXPORT_DATE.year}",
     run_date=datetime.date.fromtimestamp((RUN / "verify_log.csv").stat().st_mtime).strftime("%B %-d, %Y"),
 )
 

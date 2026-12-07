@@ -17,18 +17,19 @@ FIELDS = {
     "reason", "source",
 }
 STAGES = {"entitlement", "permit", "completion"}
-# The three entries whose interpreted year is not the filing year: (JURIS_NAME, stage, interpreted_date).
+# The four entries whose interpreted year is not the filing year: (JURIS_NAME, stage, interpreted_date).
 # Ruled by the coordinator: Diego approved these dates, so the data is right and the earlier "2" was a miscount.
 OFF_YEAR = {
     ("HUGHSON", "entitlement", "2017-11-27"),
     ("PLACENTIA", "entitlement", "2018-07-10"),
     ("ROCKLIN", "completion", "2019-02-06"),
+    ("WILLIAMS", "entitlement", "2017-08-28"),  # not Diego's: settled by precedent under HL (rulings WD3, 2026-12-07)
 }
 
 
 def check_t0d7(entries):
     """T0d-7 assertions. Raises AssertionError naming the failing condition."""
-    assert len(entries) == 22, "entry count is %d, expected 22" % len(entries)
+    assert len(entries) == 23, "entry count is %d, expected 23" % len(entries)
     for e in entries:
         assert set(e) == FIELDS, "fields differ for %r: %r" % (e.get("JURIS_NAME"), sorted(set(e) ^ FIELDS))
         assert e["stage"] in STAGES, "stage not canonical: %r" % e["stage"]
@@ -51,7 +52,7 @@ def read_entries(path=JSON_PATH):
 
 class DateCorrectionsTest(unittest.TestCase):
     def test_t0d7_date_corrections(self):
-        """T0d-7: 22 entries, 19 interpreted in the filing year, the 3 named off-year entries, non-empty reason and source."""
+        """T0d-7: 23 entries, 19 interpreted in the filing year, the 4 named off-year entries, non-empty reason and source."""
         check_t0d7(read_entries())
 
 

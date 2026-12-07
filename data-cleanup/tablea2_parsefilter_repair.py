@@ -10,6 +10,7 @@ prefilter CSV copies the frame as loaded, before filing-year and stage rules.
 
 import csv
 import functools
+import hashlib
 import json
 from array import array
 from datetime import datetime
@@ -141,21 +142,29 @@ def _stage_active_cells(df, date_col, count_col, year_ok):
 
 # ---- Edge cases: reading edge_cases.json and writing edge_decision_matrix.csv ---------------------------
 # The cases the rows do not decide, settled by hand (high likelihood, research or as reported). One entry per edge
-# case, its counted records under `records`; each record names its stage, the count it publishes and the year it
-# counts in (count 0: the record's cell at that stage is not counted). The script applies them after the rules and
-# writes `edge_decision_matrix.csv` from this file, one row per record, the edge case's id repeating.
+# case, its counted records under `records`; each record names its row, its stage, the count it publishes and the year
+# it counts in (count 0: the record's cell at that stage is not counted). A row is named by its content, never its
+# position (RK1): `row_key`, the SHA-256 of its cells outside the geocoder columns (`row_keys`), and `copy`, which of the
+# rows with that key it is (1 is the first in export order; copies are interchangeable, so the number only tells them
+# apart). `resolve_edge_cases` turns each into the row's position in the export, `src`. The script applies the cases
+# after the rules and writes `edge_decision_matrix.csv` from this file, one row per record, the edge case's id repeating;
+# the matrix's `record` column holds the line in the export CSV where the record starts, as a text editor numbers it
+# (line 1 is the header; `record_start_lines`), headed `Row # (<Mon D> Export)` (`record_header`; MX1).
 
 EDGE_CASES_PATH = _THIS_DIR / "reference" / "edge_cases.json"
 EDGE_STAGES = ("entitlement", "permit", "completion")
 EDGE_RECORD_FIELDS = ("jurisdiction", "street_address", "apn", "tracking_id", "project_name")
-EDGE_MATRIX_COLUMNS = ("edge_case", "old_ids", "category", *EDGE_RECORD_FIELDS, "record", "stage", "count", "year",
-                       "filed_count", "note", "decision", "evidence", "url")
+EDGE_MATRIX_COLUMNS = ("edge_case", "old_ids", "category", *EDGE_RECORD_FIELDS, "record", "stage", "count",
+                       "year", "filed_count", "note", "decision", "evidence", "url")
+EXPORT_PATH = _THIS_DIR / "reference" / "export.json"
+_ROW_KEY_PATTERN = re.compile(r"[0-9a-f]{64}")
+_ROW_KEY_CHUNK = 50_000  # rows joined at a time, which bounds the text held while keys are made
 
 
 def load_edge_cases(path=EDGE_CASES_PATH):
-    """The edge cases of `path`, checked: every record names a stage, a count of 0 or more and, when counted, its year;
-    a `filed_count` (a running total, published count below the filed one) comes with `tiers`; and no record's stage
-    appears twice in the file, so no two edge cases can decide one cell differently."""
+    """The edge cases of `path`, checked: every record names its row (`row_key` and `copy`), a stage, a count of 0 or more
+    and, when counted, its year; a `filed_count` (a running total, published count below the filed one) comes with
+    `tiers`; and no row's stage appears twice in the file, so no two edge cases can decide one cell differently."""
     with open(path, encoding="utf-8") as f:
         cases = json.load(f)["edge_cases"]
     seen = {}
@@ -163,7 +172,12 @@ def load_edge_cases(path=EDGE_CASES_PATH):
         if not case.get("id") or not case.get("records") or not case.get("decision"):
             raise ValueError(f"edge case {case.get('id')!r} lacks an id, a decision or records")
         for record in case["records"]:
-            where = f"edge case {case['id']} record {record.get('record')!r}"
+            where = f"edge case {case['id']} record {record.get('row_key')!r} copy {record.get('copy')!r}"
+            if not (isinstance(record.get("row_key"), str) and _ROW_KEY_PATTERN.fullmatch(record["row_key"])):
+                raise ValueError(f"{where}: row_key must be 64 lowercase hex digits")
+            copy = record.get("copy")
+            if not isinstance(copy, int) or isinstance(copy, bool) or copy < 1:
+                raise ValueError(f"{where}: copy must be 1 or more")
             if record.get("stage") not in EDGE_STAGES:
                 raise ValueError(f"{where}: unknown stage {record.get('stage')!r}")
             count = record.get("count")
@@ -173,17 +187,61 @@ def load_edge_cases(path=EDGE_CASES_PATH):
                 raise ValueError(f"{where}: a counted record needs its year")
             if "filed_count" in record and not (count and record["filed_count"] > count and "tiers" in record):
                 raise ValueError(f"{where}: a running total publishes less than it filed, with its tiers")
-            key = record["record"], record["stage"]
+            key = record["row_key"], record["copy"], record["stage"]
             if key in seen:
                 raise ValueError(f"{where}: its {record['stage']} is also decided by edge case {seen[key]}")
             seen[key] = case["id"]
     return cases
 
 
+def row_keys(frame):
+    """The row key of every row of `frame`, in order: the SHA-256 (hex) of the row's cells outside
+    `IDENTITY_IGNORED_COLUMNS`, in column order. A cell is its text as entered (a blank or `NULL` cell, which the loader
+    reads alike, is empty), written as its length in characters, a colon and the text, so no two rows with different
+    cells join to the same text."""
+    columns = []
+    for name in frame:
+        if name in IDENTITY_IGNORED_COLUMNS:
+            continue
+        cells = pa.chunked_array([pa.Array.from_pandas(frame[name])])
+        columns.append(cells if pa.types.is_string(cells.type) else cells.cast(pa.string()))
+    keys = []
+    for start in range(0, len(frame), _ROW_KEY_CHUNK):
+        parts = []
+        for cells in columns:
+            part = cells.slice(start, _ROW_KEY_CHUNK).combine_chunks().fill_null("")
+            parts.append(pc.binary_join_element_wise(pc.cast(pc.utf8_length(part), pa.string()), part, ":"))
+        joined = pc.binary_join_element_wise(*parts, "")
+        keys.extend(hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest() for text in joined.to_pylist())
+    return keys
+
+
+def resolve_edge_cases(cases, frame):
+    """`cases` with every record's row found in `frame`: each record gains `src`, the 1-based position of its row (the
+    `copy`-th row of the frame with its `row_key`, in frame order). A record whose key no row has, or whose copy the
+    frame lacks, stops the run naming its edge case; a run never skips a case silently."""
+    wanted = {record["row_key"] for case in cases for record in case["records"]}
+    rows = {}
+    for position, key in enumerate(row_keys(frame), 1):
+        if key in wanted:
+            rows.setdefault(key, []).append(position)
+    resolved = []
+    for case in cases:
+        records = []
+        for record in case["records"]:
+            found = rows.get(record["row_key"], [])
+            if len(found) < record["copy"]:
+                raise ValueError(f"edge case {case['id']}: the export has {len(found)} row(s) with row_key "
+                                 f"{record['row_key']}, but the case names copy {record['copy']}")
+            records.append({**record, "src": found[record["copy"] - 1]})
+        resolved.append({**case, "records": records})
+    return resolved
+
+
 def edge_case_counts(cases, positions):
-    """The edge cases' records among `positions`, as the `stage_counts` entries `apply_cell_decisions` applies:
-    one entry per edge case and stage, rows (src, entered count, year, the record counted at that stage when this one
-    is not), and the running totals it publishes."""
+    """The resolved edge cases' records (`resolve_edge_cases`) among `positions`, as the `stage_counts` entries
+    `apply_cell_decisions` applies: one entry per edge case and stage, rows (src, entered count, year, the record
+    counted at that stage when this one is not), and the running totals it publishes."""
     wanted = set(int(p) for p in positions)
     entries = {}
     for case in cases:
@@ -191,28 +249,69 @@ def edge_case_counts(cases, positions):
         counted = {}
         for record in case["records"]:
             if record["count"]:
-                counted.setdefault(record["stage"], record["record"])
+                counted.setdefault(record["stage"], record["src"])
         for record in case["records"]:
-            if record["record"] not in wanted:
+            if record["src"] not in wanted:
                 continue
             entry = entries.setdefault((case["id"], record["stage"]), {
                 "stage": record["stage"], "case_id": case["id"], "rows": [], "published": [], "source": case["id"]})
             entered = record.get("filed_count", record["count"])
             counted_on = None if record["count"] else counted.get(record["stage"])
-            entry["rows"].append((record["record"], entered, record.get("year"), counted_on))
+            entry["rows"].append((record["src"], entered, record.get("year"), counted_on))
             if "filed_count" in record:
-                entry["published"].append((record["record"], record["stage"], record["count"], record["tiers"],
+                entry["published"].append((record["src"], record["stage"], record["count"], record["tiers"],
                                             case["id"]))
     return tuple(entries.values())
 
 
-def edge_matrix_rows(cases):
-    """`edge_decision_matrix.csv`'s rows: one per record, the edge case's id repeating (DS1)."""
+def record_header(input_path):
+    """The header of the matrix's record column for the export at `input_path`: `Row # (<Mon D> Export)` when the file's
+    SHA-256 is the one in `export.json` (with its `date`), else `Row # (<file name>)`, so line numbers are never labelled
+    with the date of another export. The column holds the line in the export CSV where the record starts, as a text
+    editor numbers it (line 1 is the header) (MX1)."""
+    known = json.loads(EXPORT_PATH.read_text(encoding="utf-8"))
+    digest = hashlib.sha256()
+    with open(input_path, "rb") as f:
+        while block := f.read(1 << 20):
+            digest.update(block)
+    if digest.hexdigest() != known["sha256"]:
+        return f"Row # ({Path(input_path).name})"
+    date = datetime.strptime(known["date"], "%Y-%m-%d")
+    return f"Row # ({date:%b} {date.day} Export)"
+
+
+def record_start_lines(path, positions):
+    """{position: line} for each of `positions` (1-based data-row positions as the loader counts them: blank lines hold
+    no record and are skipped, as in `_check_structure`): the 1-based physical line of the file at `path` on which that
+    record starts, as a text editor numbers it (line 1 is the header; a quoted field with line breaks spans several
+    lines). One pass; a position the file lacks stops the run."""
+    wanted = set(positions)
+    found = {}
+    with open(path, encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh, strict=True)
+        next(reader)
+        position, start = 0, reader.line_num + 1
+        for fields in reader:
+            if fields:
+                position += 1
+                if position in wanted:
+                    found[position] = start
+            start = reader.line_num + 1
+    if missing := wanted - found.keys():
+        raise ValueError(f"{path} has no record at position {min(missing)}")
+    return found
+
+
+def edge_matrix_rows(cases, header, lines):
+    """`edge_decision_matrix.csv`'s rows: one per record, the edge case's id repeating (DS1). `cases` are resolved
+    (`resolve_edge_cases`); `header` is the record column's (`record_header`); `lines` maps each record's `src` to the
+    line of the export where it starts (`record_start_lines`)."""
     for case in cases:
         for record in case["records"]:
             yield {"edge_case": case["id"], "old_ids": " ".join(case.get("old_ids", ())),
                    "category": case.get("category", ""), **{k: record.get(k, "") for k in EDGE_RECORD_FIELDS},
-                   "record": record["record"], "stage": record["stage"], "count": record["count"],
+                   header: lines[record["src"]], "stage": record["stage"],
+                   "count": record["count"],
                    "year": record.get("year", ""), "filed_count": record.get("filed_count", ""),
                    "note": record.get("note", ""), "decision": case["decision"], "evidence": case.get("evidence", ""),
                    "url": " ".join(case.get("url", ()))}
@@ -3577,15 +3676,18 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
     return MaterializedOutput(cleaned, verification, typos)
 
 
-def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, require_all_corrections=False):
+def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, require_all_corrections=False, cases=None):
     """Apply P2–P8, returning the cleaned frame and (verification records, typo records).
 
-    `edge_cases`: the edge-case file to apply (default `EDGE_CASES_PATH`). A case names its records by position in the
-    full input (`record`), so a frame of a few records, which puts them at other positions, needs its own file.
+    `edge_cases`: the edge-case file to apply (default `EDGE_CASES_PATH`). A case names its records by row content
+    (`row_key`, `copy`), resolved against `frame` here; a record the frame does not hold stops the run, so a frame of a
+    few records needs a file of the cases it holds. `cases`: those cases already resolved against `frame`.
 
     Consumes `frame`: its columns are deleted while the output is built, so the caller must not
     read it afterwards (pass `frame.copy()` to keep it).
     """
+    if cases is None:
+        cases = resolve_edge_cases(load_edge_cases(*([] if edge_cases is None else [edge_cases])), frame)
     columns = frame.columns
     valid_years = tuple(valid_years)
     years, known_years = _safe_int_array(frame["YEAR"])
@@ -3621,7 +3723,6 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
     memberships = _per_distinct_value(accepted["JURIS_NAME"], _norm_str)
     by_jurisdiction = accepted.groupby(memberships, sort=False).indices
     cell_columns = ["src", "stage", "date", "filing_year", "undated"]
-    cases = load_edge_cases(*([] if edge_cases is None else [edge_cases]))
     cell_parts, row_dispositions, copy_typos, dispositions = [], {}, [], {}
     published_all = []
     ordinary_kept = np.zeros(len(work), dtype=bool)
@@ -3934,7 +4035,8 @@ def write_prefilter(frame, path):
     dump.to_csv(path, index=False, lineterminator="\r\n")
 
 
-def write_outputs(result, output_dir, *, verify_log=None, edge_cases=()):
+def write_outputs(result, output_dir, *, verify_log=None, edge_cases=None, record_column="record",
+                  record_lines=None):
     """P9 writes the deliverables, `edge_decision_matrix.csv` from the edge cases (DS1), and an optional scratch
     verification log."""
     output_dir = Path(output_dir)
@@ -3943,9 +4045,10 @@ def write_outputs(result, output_dir, *, verify_log=None, edge_cases=()):
     result.cleaned.to_csv(cleaned_path, index=False, lineterminator="\r\n")
     counts = {"rows_written_cleaned": _readback_count(cleaned_path, "rows_written_cleaned", len(result.cleaned))}
     outputs = [(output_dir / "possible_typos.csv", TYPO_COLUMNS, result.typos, "possible_typos_written")]
-    if edge_cases:
-        rows = list(edge_matrix_rows(edge_cases))
-        outputs.append((output_dir / "edge_decision_matrix.csv", EDGE_MATRIX_COLUMNS, rows, "edge_matrix_records"))
+    if edge_cases is not None:
+        rows = list(edge_matrix_rows(edge_cases, record_column, record_lines))
+        columns = tuple(record_column if name == "record" else name for name in EDGE_MATRIX_COLUMNS)
+        outputs.append((output_dir / "edge_decision_matrix.csv", columns, rows, "edge_matrix_records"))
     if verify_log is not None:
         outputs.append((Path(verify_log), VERIFICATION_COLUMNS, result.verification, "verify_log_records"))
     for path, columns, records, metric in outputs:
@@ -3964,14 +4067,14 @@ def main(*, verify_log=None, dump_prefilter=None, edge_cases=None):
     if dump_prefilter is not None:
         write_prefilter(df, dump_prefilter)
     dictionary_violations = sum(int(r["cells"]) for r in check_dictionary(df, "input"))
+    cases = resolve_edge_cases(load_edge_cases(*([] if edge_cases is None else [edge_cases])), df)
     df_clean, (verification, typos) = apply_stage_rules(
-        df, VALID_YEARS, edge_cases,
-        require_all_corrections=path.resolve() == (_REPO_ROOT / "tablea2.csv").resolve(),
-    )
+        df, VALID_YEARS, require_all_corrections=path.resolve() == (_REPO_ROOT / "tablea2.csv").resolve(),
+        cases=cases)
     del df
-    cases = load_edge_cases(*([] if edge_cases is None else [edge_cases]))
     output = MaterializedOutput(df_clean, verification, typos)
-    write_outputs(output, _output_dir, verify_log=verify_log, edge_cases=cases)
+    write_outputs(output, _output_dir, verify_log=verify_log, edge_cases=cases, record_column=record_header(path),
+                  record_lines=record_start_lines(path, [r["src"] for case in cases for r in case["records"]]))
 
     metrics = [
         ("rows_loaded_main_pipeline", rows_loaded_main_pipeline),

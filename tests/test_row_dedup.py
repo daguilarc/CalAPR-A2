@@ -68,7 +68,7 @@ class DedupCoercionTests(unittest.TestCase):
             valid_layout_row(APN="A", DEM_DES_UNITS="N", NO_ENTITLEMENTS="", **active),
             valid_layout_row(APN="B", DEM_DES_UNITS="2", **active),
         ]
-        out, (verification, _) = cleaner.apply_stage_rules(frame_of(rows))
+        out, (verification, _) = cleaner.apply_stage_rules(frame_of(rows), edge_cases=NO_EDGE_CASES)
         self.assertEqual(verification, [])
         self.assertEqual(list(out["DEM_DES_UNITS"]), ["N", "2"])
         self.assertEqual(out["NO_ENTITLEMENTS"].iloc[0], "")
@@ -83,17 +83,17 @@ class DedupKeyTests(unittest.TestCase):
         return frame_of([row(**{**self.BASE, **a}), row(**{**self.BASE, **b})])
 
     def test_pairs_reported(self):
-        out, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {"CO_ISSUE_DT1": "2023-02-02"}))
+        out, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {"CO_ISSUE_DT1": "2023-02-02"}), edge_cases=NO_EDGE_CASES)
         self.assertEqual(list(out["CO_ISSUE_DT1"]), ["2023-01-01"])
         self.assertEqual([(r["src"], r["related_src"], r["stage_date"], r["stage_count"])
                           for r in changes if r["action"] == "row_deduplicated"], [(2, 1, "2023-02-02", "1")])
 
     def test_pairs_name_their_kind(self):
-        _, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {"CO_ISSUE_DT1": "2023-02-02"}))
+        _, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {"CO_ISSUE_DT1": "2023-02-02"}), edge_cases=NO_EDGE_CASES)
         self.assertEqual([r["rule"] for r in changes], ["same_filing_one_date"])
 
     def test_blank_id_removal_listed(self):
-        out, (changes, typos) = cleaner.apply_stage_rules(self.pair({"JURS_TRACKING_ID": ""}, {}))
+        out, (changes, typos) = cleaner.apply_stage_rules(self.pair({"JURS_TRACKING_ID": ""}, {}), edge_cases=NO_EDGE_CASES)
         self.assertEqual(list(out["JURS_TRACKING_ID"]), ["T1"])
         self.assertEqual([(r["rule"], r["JURS_TRACKING_ID"], r["related_src"]) for r in changes],
                          [("blank_id_copy", "", 2)])
@@ -102,7 +102,7 @@ class DedupKeyTests(unittest.TestCase):
 
     def test_missing_values_shown_blank_not_nul(self):
         missing = {"APN": pd.NA, "PROJECT_NAME": pd.NA}
-        out, (changes, typos) = cleaner.apply_stage_rules(self.pair(missing, missing))
+        out, (changes, typos) = cleaner.apply_stage_rules(self.pair(missing, missing), edge_cases=NO_EDGE_CASES)
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
             root = Path(directory)
             log = root / "verify.csv"
@@ -115,7 +115,7 @@ class DedupKeyTests(unittest.TestCase):
 
     def test_identical_pair_not_reported(self):
         """The replacement audit records an identical pair explicitly."""
-        out, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {}))
+        out, (changes, _) = cleaner.apply_stage_rules(self.pair({}, {}), edge_cases=NO_EDGE_CASES)
         self.assertEqual(len(out), 1)
         self.assertEqual([(r["action"], r["rule"], r["src"], r["related_src"]) for r in changes],
                          [("row_deduplicated", "identical_row", 2, 1)])

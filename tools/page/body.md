@@ -27,7 +27,7 @@ APR rows typically report homes at three stages: entitlement approval, building 
 </div>
 
 <div class="snapshot"><div class="stat"><strong>{{total}}</strong><span>rows in HCD's export</span></div><div class="stat"><strong>−{{gone}}</strong><span>rows removed: duplicates and rows with no stage left to count</span></div><div class="stat"><strong>+{{relocated}}</strong><span>rows added for stages counted in another year</span></div><div class="stat"><strong>{{written}}</strong><span>rows in the cleaned file</span></div></div>
-<p class="snapshot-note">Data: HCD's Table A2 export of November 19, 2026. Last run: {{run_date}} · This is a work in progress; I cannot guarantee accuracy of any output.</p>
+<p class="snapshot-note">Data: HCD's Table A2 export of {{export_date}}. Last run: {{run_date}} · This is a work in progress; I cannot guarantee accuracy of any output.</p>
 
 ## 1. Using this script to clean the data {#pipeline}
 
@@ -126,7 +126,7 @@ After running all of this, the script produces three files in the repository roo
 
 - `tablea2_cleaned_parsefilter_repair.csv`: the cleaned data, {{written}} rows. Its columns are the export's, plus three columns that keep the filed count where a reviewed decision replaced it, and the decision's case ID.
 - `possible_typos.csv`: {{typos}} values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.
-- [`edge_decision_matrix.csv`](data/edge_decision_matrix.csv): the edge cases, one row per record an edge case counts or leaves out, the case's number repeating. Each row gives the case's category, the record, the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from `data-cleanup/reference/edge_cases.json`, which holds all of a case's records in one entry; the CSV gives each record its own row so it reads in a spreadsheet. The copy in `docs/data/` is the published one.
+- [`edge_decision_matrix.csv`](data/edge_decision_matrix.csv): the edge cases, one row per record an edge case counts or leaves out, the case's number repeating. Each row gives the case's category, the line in the export CSV named in the column header (for example `Row # (Dec 5 Export)`) where the record starts, as a text editor numbers it (line 1 is the header), the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from `data-cleanup/reference/edge_cases.json`, which holds all of a case's records in one entry and finds each record by its row's contents, so a reordered export still matches; the CSV gives each record its own row so it reads in a spreadsheet. The copy in `docs/data/` is the published one.
 
 With `--verify-log`, the script also writes the per-change verification log.
 

@@ -1,22 +1,32 @@
 """H: every edge case holds in a run. For each record of data-cleanup/reference/edge_cases.json, the run publishes the
-record's stage exactly as the edge case says: count 0 means the cell is not counted; a counted record counts in its
+record's stage exactly as the edge case says (a record is a row named by its content, resolved against the input with the
+cleaning script's `resolve_edge_cases`, so the checker and the run find the same rows): count 0 means the cell is not counted; a counted record counts in its
 year; a running total (a record with `filed_count`) keeps its entered count in the year and logs the published count.
 
-What a run publishes for a record's stage is read from its verification log (`--verify-log`) and the input file: a
+What a run publishes for a record's stage is read from its verification log (`--verify-log`) and the input file, whose rows
+are numbered as the script loads them (blank lines skipped; row 1 is the first data row under the header), after checking
+that the log's identity fields for each row it uses match the input's row: a
 stage counts unless the log blanks it or removes its row; a relocated stage counts in its destination year; a stage the
 log does not touch counts its entered count in the filing year.
 
 Run from the repo root:  python3 -E -P tools/check_edge_cases.py VERIFY_LOG [INPUT_CSV]   (exit 0: every case holds)
 """
 import csv
-import json
+import importlib.util
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("cleaner", REPO / "data-cleanup/tablea2_parsefilter_repair.py")
+cleaner = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cleaner)
 STAGE_COLS = {"entitlement": ("ENT_APPROVE_DT1", "NO_ENTITLEMENTS"), "permit": ("BP_ISSUE_DT1", "NO_BUILDING_PERMITS"),
               "completion": ("CO_ISSUE_DT1", "NO_OTHER_FORMS_OF_READINESS")}
 REMOVED = {"row_removed", "row_deduplicated"}
+
+
+class LogMismatch(Exception):
+    """The verification log was not written from this input."""
 
 
 def _int(value):
@@ -26,26 +36,38 @@ def _int(value):
         return 0
 
 
-def published(log_path, input_path, records):
-    """{(src, stage): (count, year)} the run publishes for `records`, and {(src, stage): published count} of the
-    running totals it logs."""
+def input_rows(frame, records):
+    """{row number: {column: text}} of the rows of `frame` (the script's own reading of the input, so blank lines are
+    skipped as the script skips them) whose row number is in `records`. Row 1 is the first data row under the header."""
+    columns = [*cleaner._LOG_IDENTITY, "YEAR", *(c for pair in STAGE_COLS.values() for c in pair)]
+    return {src: {c: cleaner._text_raw(frame[c].iat[src - 1]) for c in columns} for src in sorted(records)}
+
+
+def published(log_path, rows, records):
+    """{(row, stage): (count, year)} the run publishes for `records` (rows from `input_rows`), and {(row, stage):
+    published count} of the running totals it logs. Stops with LogMismatch when a logged row's identity fields differ
+    from the input's row (a running-total record carries none, so it is not compared)."""
     csv.field_size_limit(10 ** 9)
     filed = {}
-    with open(input_path, newline="") as f:
-        rows = csv.reader(f)
-        header = next(rows)
-        at = {name: i for i, name in enumerate(header)}
-        for src, row in enumerate(rows, 1):
-            if src in records:
-                for stage, (date, count) in STAGE_COLS.items():
-                    if row[at[date]].strip() and _int(row[at[count]]) > 0:
-                        filed[src, stage] = (_int(row[at[count]]), row[at["YEAR"]])
+    for src, row in rows.items():
+        for stage, (date, count) in STAGE_COLS.items():
+            if row[date].strip() and _int(row[count]) > 0:
+                filed[src, stage] = (_int(row[count]), cleaner._norm_key("YEAR", row["YEAR"]))
     out, totals = dict(filed), {}
     with open(log_path, newline="") as f:
         for r in csv.DictReader(f):
             src = int(r["src"])
             if src not in records:
                 continue
+            if r["action"] != "stage_count_published":
+                for field in (*cleaner._LOG_IDENTITY, "YEAR"):
+                    logged = r["filing_year"] if field == "YEAR" else r[field]
+                    entered = rows[src][field]
+                    if field == "YEAR":
+                        logged, entered = cleaner._norm_key("YEAR", logged), cleaner._norm_key("YEAR", entered)
+                    if logged != entered:
+                        raise LogMismatch(f"the verification log is not from this input: row {src}, field "
+                                          f"{'filing_year' if field == 'YEAR' else field}: log has {logged!r}, input has {entered!r}")
             if r["action"] in REMOVED:
                 for stage in STAGE_COLS:
                     if (src, stage) in out and out[src, stage][1] == filed.get((src, stage), (0, None))[1]:
@@ -60,13 +82,20 @@ def published(log_path, input_path, records):
 
 
 def main(log_path, input_path=REPO / "tablea2.csv"):
-    cases = json.load(open(REPO / "data-cleanup/reference/edge_cases.json", encoding="utf-8"))["edge_cases"]
-    records = {r["record"] for c in cases for r in c["records"]}
-    out, totals = published(log_path, input_path, records)
+    frame = cleaner.load_records(input_path)
+    cases = cleaner.resolve_edge_cases(cleaner.load_edge_cases(), frame)
+    records = {r["src"] for c in cases for r in c["records"]}
+    rows = input_rows(frame, records)
+    del frame
+    try:
+        out, totals = published(log_path, rows, records)
+    except LogMismatch as stop:
+        print(f"H: stopped: {stop}", file=sys.stderr)
+        return 2
     failed = []
     for case in cases:
         for r in case["records"]:
-            key = r["record"], r["stage"]
+            key = r["src"], r["stage"]
             want = (r.get("filed_count", r["count"]), str(r.get("year", ""))) if r["count"] else (0, "")
             got = out.get(key, (0, ""))
             if got != want or ("filed_count" in r and totals.get(key) != r["count"]):

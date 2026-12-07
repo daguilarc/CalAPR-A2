@@ -29,7 +29,7 @@ class FreshInterpreterTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])
         edge_cases, corrections, fields = map(int, done.stdout.split())
         self.assertGreater(edge_cases, 0)
-        self.assertEqual(corrections, 22)
+        self.assertEqual(corrections, 23)
         self.assertGreater(fields, 0)
 
 

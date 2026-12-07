@@ -9,6 +9,7 @@ from hypothesis import example, given, settings, strategies as st
 
 REPO = Path(__file__).resolve().parents[1]
 CLEANER_PATH = REPO / "data-cleanup" / "tablea2_parsefilter_repair.py"
+NO_EDGE_CASES = REPO / "tests" / "fixtures" / "no_edge_cases.json"  # these frames hold none of the edge cases' rows
 spec = importlib.util.spec_from_file_location("hypothesis_cleaner", CLEANER_PATH)
 cleaner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cleaner)
@@ -41,7 +42,7 @@ class DedupProperties(unittest.TestCase):
         row = permit_row(NO_BUILDING_PERMITS=str(count))
         if not named:
             row.update(JURS_TRACKING_ID="", STREET_ADDRESS="")
-        kept, (verification, _) = cleaner.apply_stage_rules(pd.DataFrame([row, row]))
+        kept, (verification, _) = cleaner.apply_stage_rules(pd.DataFrame([row, row]), edge_cases=NO_EDGE_CASES)
         self.assertEqual(sum(map(int, kept["NO_BUILDING_PERMITS"])), count if named else 2 * count)
         actions = [entry["action"] for entry in verification]
         self.assertEqual(actions.count("row_deduplicated"), int(named))
@@ -57,7 +58,7 @@ class DedupProperties(unittest.TestCase):
         right = permit_row(LATITUDE="33.8")
         if changed:
             right[field] = {"BP_ISSUE_DT1": "2024-04-06", "PROJECT_NAME": "Alternate", "TENURE": "Renter"}[field]
-        kept, (verification, _) = cleaner.apply_stage_rules(pd.DataFrame([left, right]))
+        kept, (verification, _) = cleaner.apply_stage_rules(pd.DataFrame([left, right]), edge_cases=NO_EDGE_CASES)
         copy = not changed  # rule 6 (reworded 2026-11-29): `N/A` is as missing as blank
         self.assertEqual(len(kept), 1 if copy else 2)
         self.assertEqual([entry["src"] for entry in verification if entry["rule"] == "blank_id_copy"],
@@ -89,7 +90,7 @@ class YearProperties(unittest.TestCase):
         """Failure caught: YEAR filtering retains an unsupported year or drops a supported year; Diego publishes the cleaned CSV.
         The reporting years are written out here (rule 1: 2018-2025), not read from the constant under test."""
         frame = pd.DataFrame([permit_row(YEAR=str(year), BP_ISSUE_DT1="2024-03-05")])
-        clean, (verification, _) = cleaner.apply_stage_rules(frame)
+        clean, (verification, _) = cleaner.apply_stage_rules(frame, edge_cases=NO_EDGE_CASES)
         if 2018 <= year <= 2025:
             self.assertEqual(list(map(str, clean["YEAR"])), ["2024"])
             self.assertNotIn("invalid_filing_year", [entry["rule"] for entry in verification])

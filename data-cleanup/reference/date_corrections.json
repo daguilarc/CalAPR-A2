@@ -350,5 +350,21 @@
     "interpreted_date": "2025-08-28",
     "reason": "8 for 5; after the row permit 2025-04-15",
     "source": "impossible_years/year_typos_for_review.csv, approved (Diego, 2026-11-25)"
+  },
+  {
+    "JURIS_NAME": "WILLIAMS",
+    "CNTY_NAME": "Colusa",
+    "YEAR": "2020",
+    "APN": "005-390-025",
+    "STREET_ADDRESS": "841 White Oak Dr",
+    "JURS_TRACKING_ID": "19-0706",
+    "PROJECT_NAME": "",
+    "UNIT_CAT": "SFD",
+    "TENURE": "Owner",
+    "stage": "entitlement",
+    "date_as_entered": "2027-08-28",
+    "interpreted_date": "2017-08-28",
+    "reason": "2 for 1; entitlement must precede the row permit 2019-07-15 (falls outside 2018-2025)",
+    "source": "precedent: the 2022 entitlement 2027-11-27 read as 2017-11-27; settled under HL (WD3, 2026-12-07)"
   }
 ]

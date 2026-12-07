@@ -1,7 +1,7 @@
 """Date interpretations and the cell table (T2): `data-cleanup/tablea2_parsefilter_repair.py`.
 
 Reader: Diego, who publishes the cleaned CSV, and the later engine tasks (T3-T7), which read the cell table
-built here. Story: a stage counts in the year of its own date (rule 9); 22 entered dates are typos, read under an
+built here. Story: a stage counts in the year of its own date (rule 9); 23 entered dates are typos, read under an
 interpretation for counting only, and the cell keeps its entered value (Diego, 2026-11-25: log entry errors,
 never rewrite them).
 
@@ -202,7 +202,7 @@ class InterpretationTests(unittest.TestCase):
         self.assertIn("matches 2 cells", str(caught.exception))
 
     def test_t2_5_the_shipped_entries_all_have_a_stage_the_engine_reads(self):
-        self.assertEqual(len(CORRECTIONS), 22)
+        self.assertEqual(len(CORRECTIONS), 23)
         self.assertEqual({e["stage"] for e in CORRECTIONS}, set(STAGE_COLS))
 
     def test_t2_6_no_date_is_rewritten(self):

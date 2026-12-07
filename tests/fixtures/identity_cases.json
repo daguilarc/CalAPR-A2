@@ -1,6 +1,6 @@
 {
- "description": "T0c identity fixture. Expected verdicts written by hand from the rulings and the identity function of openspec/changes/archive/2026-11-25-stage-level-cleaning/2026-11-25-stage-level-cleaning-openspec.md; no engine was run. Records are copied as written from tablea2.csv (csv.reader).",
- "source_csv": "tablea2.csv",
+ "description": "T0c identity fixture. Expected verdicts written by hand from the rulings and the identity function of openspec/changes/archive/2026-11-25-stage-level-cleaning/2026-11-25-stage-level-cleaning-openspec.md; no engine was run. Records are copied as written from HCD's export of 2026-11-19, kept as tablea2_2026-11-19.csv (csv.reader).",
+ "source_csv": "tablea2_2026-11-19.csv",
  "source_sha256": "a90e8f5bfbac253eca43c7ec98db25095c5ffa8ac9b59529042a6377886f2a5e",
  "source_records": 927020,
  "verdict_classes": [

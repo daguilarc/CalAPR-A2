@@ -8,9 +8,9 @@ reproduced from those records (`archive/evidence-2026-11-30/f2b/reproduce.out`) 
 never read off an engine run. A count is read from the cleaned frame: the sum of a stage's count over the rows that
 carry the stage date.
 
-An edge case names its records by `record`, the record's position in the full input. A frame of a few records puts
-them at other positions, so `edge_case_file` keeps the records of each shipped edge case that are in the frame, remapped
-to the frame's positions, as the full run applies a case to the records it holds.
+An edge case names its records by row content (`row_key`, `copy`), and a record the export lacks stops the run, so
+`edge_case_file` keeps the records of each shipped edge case that are rows of the frame (the copy among its copies), as
+the full run applies a case to the records it holds.
 
 Tests marked `expectedFailure` hold a value the records give and the engine does not yet produce; each names the rule it
 lacks. They turn into an unexpected success, and fail the suite, once the engine delivers.
@@ -50,13 +50,13 @@ def frame_of(case):
     return srcs, pd.DataFrame([{c: RECORDS[str(s)].get(c, "") for c in COLUMNS} for s in srcs], dtype="string")
 
 
-def edge_case_file(srcs):
-    """The records of the shipped edge cases that are among `srcs` (full-input positions), each `record` remapped to the
-    record's position in the frame of `srcs`, written to a scratch file; a case with none of them is left out."""
-    position = {s: i + 1 for i, s in enumerate(srcs)}
+def edge_case_file(frame):
+    """The records of the shipped edge cases that are rows of `frame` (by row key, and copy among the frame's copies),
+    written to a scratch file; a case with none of them is left out."""
+    keys = engine.row_keys(frame)
+    copies = {key: keys.count(key) for key in set(keys)}
     kept = [{**case, "records": here} for case in SHIPPED
-            if (here := [{**record, "record": position[record["record"]]} for record in case["records"]
-                         if record["record"] in position])]
+            if (here := [r for r in case["records"] if r["copy"] <= copies.get(r["row_key"], 0)])]
     handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
     json.dump({"edge_cases": kept}, handle)
     handle.close()
@@ -66,7 +66,7 @@ def edge_case_file(srcs):
 def run(case):
     """`apply_stage_rules` over the named case's records; returns (cleaned, typos)."""
     srcs, frame = frame_of(case)
-    path = edge_case_file(srcs)
+    path = edge_case_file(frame)
     try:
         cleaned, (_, typos) = engine.apply_stage_rules(frame.copy(), edge_cases=path)
     finally:

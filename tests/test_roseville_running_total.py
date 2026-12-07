@@ -6,8 +6,8 @@ The 2025 row enters buildings 2-12 as one completion of 330 homes; buildings 2 a
 33 / 48 / 185 / 0 / 4 (the 15 moderate homes of the 2024 rows taken from the low tier). The row below is the
 raw record 697007 from the archived pre-filter frame (archive/evidence-2026-12-02/s4_task1/engine_run15/prefilter.csv),
 copied as literals. The edge case is read from the repository's reference/edge_cases.json and written alone to a
-scratch file with the record's position set to this frame's row 1: the case's other records are rows this one-record
-frame does not hold, and 697007 is the record's position only in the full frame."""
+scratch file with the record's row key set to this frame's row: the case's other records are rows this one-record
+frame does not hold, and the shipped key names the full export's row, whose other columns this frame does not carry."""
 import json
 from pathlib import Path
 from runpy import run_path
@@ -51,9 +51,9 @@ class RosevilleRunningTotalTests(unittest.TestCase):
         frame = engine._arrow_frame(engine._whole_number_table(pa.Table.from_pandas(frame, preserve_index=False),
                                                                SOURCE_COLUMNS))
         case, = [c for c in json.loads(CASE_FILE.read_text(encoding="utf-8"))["edge_cases"] if "Q-0751" in c["old_ids"]]
-        # a record's position is its place in the full frame; here the one record is row 1
-        case["records"] = [{**r, "record": 1} for r in case["records"] if r["record"] == 697007]
-        self.assertEqual(len(case["records"]), 1)
+        # a record is named by its row's content; here the one record is this frame's row
+        here, = [r for r in case["records"] if "filed_count" in r]  # record 697007, the running total
+        case["records"] = [{**here, "row_key": engine.row_keys(frame)[0], "copy": 1}]
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch) / "cases.json"
             path.write_text(json.dumps({"edge_cases": [case]}), encoding="utf-8")

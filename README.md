@@ -28,7 +28,7 @@ column names, and labels. It never runs the cleaning itself: if the cleaned CSV 
 missing it stops and says to run the cleaning script first. The source CSV is not committed or fetched by the page. The builder
 writes `docs/data/releases/2018-2025/` for `maps.geojson`, `map_data.json`, and
 `provenance.json`. The checked-in page uses the 2018–2025 release in that
-directory, built from the current cleaned file (921,798 rows); `provenance.json` records the input's SHA-256.
+directory, built from the current cleaned file (923,354 rows); `provenance.json` records the input's SHA-256.
 
 Geometry, feature IDs, and population remain the historical reference in
 `maps/reference/jurisdictions.geojson` (source revision `62fea25`, population:
@@ -101,8 +101,9 @@ Place the raw HCD export, `tablea2.csv`, at the repository root before running t
 
 `data-cleanup/tablea2_parsefilter_repair.py` is the one cleaning script. Its input is the raw export, `tablea2.csv`
 at the repository root (HCD's 69-column export, 2018–2025), and the reviewed decisions in `data-cleanup/reference/`:
-`edge_cases.json` (the edge cases, each with its counted records), `date_corrections.json`, `planning_prefixes.json` and
-`tablea2_data_dictionary.json`. It:
+`edge_cases.json` (the edge cases, each with its counted records, found by row content), `date_corrections.json`,
+`planning_prefixes.json`, `tablea2_data_dictionary.json` and `export.json` (the date and SHA-256 of the export the
+published edge decision matrix's line numbers refer to: the line in the export CSV where the record starts, as a text editor numbers it, line 1 being the header). It:
 
 1. checks the file's structure and stops with the line number if any record has the wrong number of fields, a NUL
    byte, a carriage return inside a field, or text that is not UTF-8, or if a header name is blank, repeated,
@@ -131,8 +132,9 @@ Outputs:
 
 `--verify-log PATH` also writes one record per change, with the row's position in the export.
 
-On the current export (927,020 rows) the script removes 41,613 rows (38,141 with no counted stage after the date
-rules and edge cases, and 3,472 duplicates), moves 36,391 stages into rows of their own year, and writes 921,798 rows.
+On the current export (HCD's export of December 5, 2026, 928,492 rows) the script removes 41,621 rows (38,159 with
+no counted stage after the date rules and edge cases, and 3,462 duplicates), moves 36,483 stages into rows of their own
+year, and writes 923,354 rows.
 No value in the export conflicts with the data dictionary.
 
 ## Tests
