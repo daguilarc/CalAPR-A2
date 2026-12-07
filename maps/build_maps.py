@@ -155,7 +155,7 @@ MEASURES = {'net': None, 'low_dr': [('LOW', 'dr')], 'vlow_dr': [('VLOW', 'dr')],
             'nonrestricted': [('VLOW', 'ndr'), ('LOW', 'ndr'), ('MOD', 'ndr'), ('ABOVE_MOD', None)]}
 PRIMITIVES = [f"{stage['key']}_{measure}" for stage in STAGE_METADATA
               for measure in MEASURES]
-NET_POLICY = 'Shared chart raw stage net, including negative corrections; no clipping.'
+NET_POLICY = 'Stage counts net of demolitions, including negative corrections; no clipping.'
 TIER_POLICY = 'Reported income-tier units; VLI+ folds VLOW, EXTREMELY_LOW and ACUTELY_LOW. Demolition allocation unavailable; DR excludes NDR and stage-less ELI.'
 UNRESTRICTED_POLICY = 'Reported VLI+, LOW and MOD non-deed-restricted units plus above-moderate units; no demolition allocation or stage-less ELI.'
 ELI_POLICY = 'Extremely low-income units sum reported EXTREMELY_LOW deed-restricted columns only; excludes non-deed-restricted units, ACUTELY_LOW and stage-less ELI.'

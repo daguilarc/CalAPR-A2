@@ -40,7 +40,7 @@ Selection definitions:
 
 - Housing types use the unit categories in `maps/build_maps.py`: Single Family Detached, Single Family
   Attached, Mobile Home, Accessory dwelling units, Two to four units, and Five or
-  more units. All housing also includes unknown/malformed source types.
+  more units, defaulting to Five or more units. All housing also includes unknown/malformed source types.
 - All-unit Entitlements, Building permits, and Certificates of occupancy are
   **net of demolitions**, using `maps/build_maps.py`'s stage assignment and signed
   `ent_net`, `bp_net`, `co_net` values. Negative corrections are retained. Stage
@@ -53,23 +53,17 @@ Selection definitions:
   unclassified tenure. Provenance reports the excluded rows and units.
 - All projects includes ordinary/missing program values. Density bonus includes
   rows reporting DB; Non-bonus inclusionary includes INC without DB.
-- Income Restrictions choices include separate Low and VLI+ selections and the
-  combined **Low + VLI+** option. VLI+ folds reported VLOW, EXTREMELY_LOW, and
-  ACUTELY_LOW columns; the map build stops if the cleaned CSV lacks any of them.
-  The Low, VLI+, and Moderate deed-restricted selections use reported deed-
-  restricted columns; they exclude non-deed-restricted units and the earlier
-  undifferentiated ELI field. Deed-restricted units sum Low, VLI+ and Moderate.
-  Demolition allocation is unavailable for
-  income tiers. Housing defaults to Five or more units. All choices apply
-  independently of housing type/program. The default is **All Income + No Deed Restriction**.
-  **Extremely low (Deed-restricted)** separately sums reported EXTREMELY_LOW
-  deed-restricted columns for the selected stage; it excludes non-deed-restricted
-  units, ACUTELY_LOW, and stage-less ELI. **Acutely low (Deed-restricted)** does the same
-  for the ACUTELY_LOW deed-restricted columns, excluding EXTREMELY_LOW. **All Income + No Deed Restriction**
-  retains the existing net-of-demolitions measure. **None (No Deed Restrictions)**
-  sums reported VLI+, Low and Moderate non-deed-restricted columns plus above-moderate
-  units separately for each stage. It excludes stage-less ELI and uses reported counts
-  without demolition allocation.
+- Income Restrictions defaults to **All Income + No Deed Restriction**:
+  - **All Income + No Deed Restriction**: every home at the stage, net of demolitions.
+  - **None (No Deed Restrictions)**: homes with no deed restriction (the non-deed-restricted VLI+, Low and Moderate
+    columns plus above-moderate homes).
+  - **Deed-restricted units**: deed-restricted Low, VLI+ and Moderate homes together.
+  - **Low**, **VLI+**, **Low + VLI+** and **Moderate-income deed-restricted units**: the deed-restricted homes of
+    that tier. VLI+ combines very low, extremely low and acutely low.
+  - **Extremely low (Deed-restricted)** and **Acutely low (Deed-restricted)**: each of those tiers on its own.
+
+  Every choice but the first uses the counts as reported: demolitions are not recorded by income, so only the first
+  subtracts them. The map build stops if the cleaned CSV lacks an income column it needs.
 
 - Year defaults to **All Years**, with separate 2018–2025 choices. This is the
   year of the stage date: each stage counts in the year it happened, not the filing year.
@@ -93,7 +87,7 @@ Clean the raw HCD export, then build the housing map from the cleaned data.
 | **Data cleaning** | `python3 data-cleanup/tablea2_parsefilter_repair.py` |
 | **Housing map release** | `python3 -m maps.build_maps --input tablea2_cleaned_parsefilter_repair.csv` |
 
-Place the raw HCD export, `tablea2.csv`, at the repository root before running the cleaning pipeline; a fresh checkout does not include this input.
+Place the raw HCD export, `tablea2.csv`, at the repository root before running the cleaning pipeline.
 
 ## Data cleaning
 
