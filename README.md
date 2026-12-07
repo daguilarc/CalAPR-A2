@@ -126,7 +126,6 @@ Outputs:
 On the current export (HCD's export of December 5, 2026, 928,492 rows) the script removes 41,621 rows (38,159 with
 no counted stage after the date rules and edge cases, and 3,462 duplicates), moves 36,483 stages into rows of their own
 year, and writes 923,354 rows.
-No value in the export conflicts with the data dictionary.
 
 ## Tests
 
