@@ -1,6 +1,6 @@
 # CalAPR-A2
 
-California HCD [Annual Progress Report (APR)](https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year) Table A2 cleaning, maps and charts.
+California HCD [Annual Progress Report (APR)](https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year) Table A2 cleaning and maps.
 
 Project pages: [Housing map](https://daguilarc.github.io/CalAPR-A2/) · [Data-cleaning methods](https://daguilarc.github.io/CalAPR-A2/cleaning.html).
 
@@ -38,18 +38,18 @@ actual build timestamp, row/year coverage, and policies from reference provenanc
 
 Selection definitions:
 
-- Housing types use the chart dictionary: Single Family Detached, Single Family
+- Housing types use the unit categories in `data-cleanup/apr_data.py`: Single Family Detached, Single Family
   Attached, Mobile Home, Accessory dwelling units, Two to four units, and Five or
   more units. All housing also includes unknown/malformed source types.
 - All-unit Entitlements, Building permits, and Certificates of occupancy are
-  **net of demolitions**, using the chart's existing stage assignment and signed
+  **net of demolitions**, using `apr_data.py`'s stage assignment and signed
   `ent_net`, `bp_net`, `co_net` values. Negative corrections are retained. Stage
   choices/title use Entitlements, Building Permits, and Certificates of Occupancy,
   appending exactly “, Net of Demolitions” only for All Income + No Deed Restriction. Selecting a
   reported income category uses the base stage names with nothing appended. Stage and
   tenure selections are preserved. Tenure/program/geography changes do not
   control the suffix.
-- Owner (for sale) and Renter use the chart flags; Both is their union, excluding
+- Owner (for sale) and Renter use `apr_data.py`'s tenure flags; Both is their union, excluding
   unclassified tenure. Provenance reports the excluded rows and units.
 - All projects includes ordinary/missing program values. Density bonus includes
   rows reporting DB; Non-bonus inclusionary includes INC without DB.
@@ -87,15 +87,13 @@ with **GitHub Actions** as its source. A local rebuild does not publish the site
 ## Pipeline
 
 Clean the raw HCD export, then build the housing map from the cleaned data.
-Archived charts are optional and local-only.
 
 | Step | Command |
 |------|---------|
 | **Data cleaning** | `python3 data-cleanup/tablea2_parsefilter_repair.py` |
 | **Housing map release** | `python3 -m maps.build_maps --input tablea2_cleaned_parsefilter_repair.csv` |
-| **Optional archived charts** | `cd archive/charts && python3 basic_apr_charts.py` |
 
-Place the raw HCD export, `tablea2.csv`, at the repository root before running the cleaning pipeline; a fresh checkout does not include this input. The chart script runs cleaning automatically when its default cleaned CSV is missing. An explicit existing cleaned CSV input is read without another cleaning pass.
+Place the raw HCD export, `tablea2.csv`, at the repository root before running the cleaning pipeline; a fresh checkout does not include this input.
 
 ## Data cleaning
 
@@ -122,7 +120,7 @@ python3 data-cleanup/tablea2_parsefilter_repair.py
 
 Outputs:
 
-- `tablea2_cleaned_parsefilter_repair.csv` — the cleaned data the maps and charts read, with the same 69 columns as
+- `tablea2_cleaned_parsefilter_repair.csv` — the cleaned data the maps read, with the same 69 columns as
   HCD's export.
 - `possible_typos.csv` — entered values the script flags as possible entry errors, including conflicts between copies of a
   row, each logged as entered.
@@ -152,26 +150,18 @@ verification log, `possible_typos.csv` and the prefilter dump with the baseline 
 baseline). It also checks the run's memory peak, that every edge case holds in the run (`tools/check_edge_cases.py`),
 and that the run's `edge_decision_matrix.csv` equals `docs/data/edge_decision_matrix.csv` byte for byte.
 
-## Charts
-
-The local-only, git-ignored `archive/charts/basic_apr_charts.py` generates the matplotlib PNGs from the cleaned APR data, written beside the script in `archive/charts/`. Color scheme is colorblind-friendly (blue, orange, purple, gray).
-
 ## Layout
 
-- **`data-cleanup/`** — `tablea2_parsefilter_repair.py`, the cleaning script; `apr_data.py`, the shared loading code the maps use; and `reference/`, the reviewed decisions and HCD's data dictionary.
-- **`archive/charts/`** — local-only archived `basic_apr_charts.py` and its PNG output (both are git-ignored; available only in this checkout).
-- **`maps/`** — `build_maps.py`, the map exporter, and `reference/jurisdictions.geojson`, the historical geometry and population reference.
-- **`docs/`** — `index.html` (housing map), `cleaning.html` (methods guide), guide images in `assets/`, the edge cases in `data/edge_decision_matrix.csv`, and
-  generated map data in `data/releases/2018-2025/`.
-- **`tests/`** — the unittest suite and its fixtures.
-- **`tools/`** — `guard.sh` (runs a command under a memory limit); `run_t.sh`, `run_g.sh` and `check_edge_cases.py` (the
-  checks above); and `page/` (`build_page.py` and `body.md`, which generate `docs/cleaning.html` from a `run_g.sh` run).
+- **`data-cleanup/`** — the cleaning script and its reviewed decisions.
+- **`maps/`** — the map builder and its geometry and population reference.
+- **`docs/`** — the published site: the housing map, the cleaning guide and the edge decision matrix.
+- **`tests/`** — the test suite.
+- **`tools/`** — the scripts that run the tests and checks, and the builder for the cleaning guide.
 - **`.github/workflows/maps-pages.yml`** — publishes `docs/` to GitHub Pages.
-- **`tablea2.csv`** — raw HCD APR export (git-ignored input); place it at the repo root.
 
 ## Dependencies
 
-`requirements.txt` installs the project's Python dependencies: **pandas**, **numpy** and **pyarrow** for data work; **hypothesis** for property checks; and **matplotlib** for charts. Everything else it uses is in the Python standard library.
+`requirements.txt` installs the project's Python dependencies: **pandas**, **numpy** and **pyarrow** for data work, and **hypothesis** for property checks. Everything else it uses is in the Python standard library.
 
 ```bash
 pip install -r requirements.txt

@@ -4,8 +4,5 @@ numpy>=1.24
 pyarrow>=18
 hypothesis>=6.100
 
-# archive/charts/basic_apr_charts.py (local-only)
-matplotlib>=3.7
-
 # All other modules used (csv, io, re, warnings, collections, pathlib, sys)
 # are part of Python's standard library.
