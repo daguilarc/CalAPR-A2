@@ -29,3 +29,6 @@ archive/
 
 # Local planning notes (the spec/proposal workflow files)
 openspec/
+
+# Local drafts (not published)
+drafts/

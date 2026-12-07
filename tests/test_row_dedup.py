@@ -219,5 +219,42 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(build_maps.YEARS, (min(cleaner.VALID_YEARS), max(cleaner.VALID_YEARS)))
 
 
+
+class GeocoderColumnsTests(unittest.TestCase):
+    """R-1: "identical" ignores HCD's geocoder columns. Failure caught: two records that differ only in LATITUDE,
+    LONGITUDE, STD_ADDRESS or SCORE order differently in the triangle step, so which link drops (and which row
+    survives) depends on the geocoder's output."""
+
+    def test_the_row_text_that_orders_records_leaves_out_the_geocoder_columns(self):
+        base = dict(JURIS_NAME="TOWN", CNTY_NAME="Kern", YEAR="2024", STREET_ADDRESS="12 MAIN ST",
+                    UNIT_CAT="SFD", NO_BUILDING_PERMITS="1", BP_ISSUE_DT1="2024-04-02")
+        rows = [[{**base, "LATITUDE": lat, "SCORE": score}.get(c, "") for c in HEADER]
+                for lat, score in (("35.1", "100"), ("36.9", "80"))]
+        evidence = cleaner.build_row_identity(frame_of(rows), source_positions=[1, 2])
+        first, second = evidence.content_of(1), evidence.content_of(2)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), len(HEADER) - len(cleaner.IDENTITY_IGNORED_COLUMNS))
+
+
+class ExportHeaderTests(unittest.TestCase):
+    """Failure caught: an export with a changed layout is cleaned anyway, and the rulings that read a missing column
+    (it reads as blank) or compare whole rows (they compare other columns) change without a word."""
+
+    def test_the_export_header_passes(self):
+        cleaner.check_export_header(HEADER)
+
+    def test_a_changed_layout_stops_naming_what_changed(self):
+        cases = {
+            "missing": ([c for c in HEADER if c != "SCORE"], "missing ['SCORE']"),
+            "extra": ([*HEADER, "NEW_FIELD"], "extra ['NEW_FIELD']"),
+            "reordered": ([HEADER[1], HEADER[0], *HEADER[2:]], f"column 1 is {HEADER[1]}"),
+        }
+        for label, (header, message) in cases.items():
+            with self.subTest(label=label):
+                with self.assertRaises(cleaner.InputStructureError) as raised:
+                    cleaner.check_export_header(header)
+                self.assertIn(message, str(raised.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

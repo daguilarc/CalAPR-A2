@@ -9,6 +9,10 @@
 out=$1; err=$2; shift 2
 limit=${GUARD_LIMIT_BYTES:-6000000000}
 enumerator=${GUARD_PS_CMD:-ps}
+# Job control puts the timed job in its own process group, so terminate_tree can kill the group. Where the sandbox
+# refuses setpgid, bash prints "child setpgid (...): Operation not permitted" and the job stays in this script's
+# group; the group kill then finds nothing and the per-PID kill of the last snapshot does the work (checked
+# 2026-12-06: a 300 MB limit killed a growing process at 307 MB within a second).
 set -m
 
 # Do not start the command at all when the system process listing is unavailable.

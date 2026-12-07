@@ -107,9 +107,10 @@ at the repository root (HCD's 69-column export, 2018–2025), and the reviewed d
 
 1. checks the file's structure and stops with the line number if any record has the wrong number of fields, a NUL
    byte, a carriage return inside a field, or text that is not UTF-8, or if a header name is blank, repeated,
-   space-padded or split across lines (the current export has none of these);
+   space-padded or split across lines (the current export has none of these); it also stops unless the header is the
+   69-column export the rules were written for, in its order, naming the missing, extra or misplaced columns;
 2. checks the export against HCD's Table A2 data dictionary: whole numbers, decimals and dates where the dictionary declares
-   them, the score's range and eight categories' allowed values (one Pandera schema per reporting year);
+   them, the score's range and eight categories' allowed values, by reporting year;
 3. counts each stage (entitlement, building permit, completion) in the year of its date, removes duplicate rows and
    rows with no counted stage, and applies the reviewed decisions;
 4. checks the cleaned rows against the data dictionary again;
@@ -172,7 +173,7 @@ The local-only, git-ignored `archive/charts/basic_apr_charts.py` generates the m
 
 ## Dependencies
 
-`requirements.txt` installs the project's Python dependencies: **pandas**, **numpy** and **pyarrow** for data work; **pandera** for the data-dictionary check; **hypothesis** for property checks; and **matplotlib** for charts. Everything else it uses is in the Python standard library.
+`requirements.txt` installs the project's Python dependencies: **pandas**, **numpy** and **pyarrow** for data work; **hypothesis** for property checks; and **matplotlib** for charts. Everything else it uses is in the Python standard library.
 
 ```bash
 pip install -r requirements.txt

@@ -15,7 +15,7 @@ from array import array
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import re
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -26,7 +26,6 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.csv as pacsv
-import pandera.pandas as pandera
 
 # Freed Arrow buffers go back to the OS at once; the default pool (mimalloc) keeps ~300 MB of them.
 pa.set_memory_pool(pa.system_memory_pool())
@@ -245,6 +244,7 @@ _MISSING_ID_TOKENS = frozenset({"NA", "NONE", "NULL"})
 _WEAK_ID_COLS = ("APN", "JURS_TRACKING_ID")
 
 
+@functools.lru_cache(maxsize=None, typed=True)  # pair checks re-read both records; cleared per jurisdiction
 def _is_missing_token(text):
     """True when `text` is a missing-information token (N/A, NA, None, NULL, any case or punctuation)."""
     return re.sub(r"[^A-Z0-9]", "", str(text).upper()) in _MISSING_ID_TOKENS
@@ -516,6 +516,7 @@ _APN_DESIGNATOR_WORD = re.compile(r"\b(?:TBDLOT|LOT|TBD|BLDG|APT|UNIT|STE|SP|SPA
 _APN_LETTER_WORD = re.compile(r"[A-Z]{3,}")
 
 
+@functools.lru_cache(maxsize=None, typed=True)  # pair checks re-read both records; cleared per jurisdiction
 def _apn_digits(text):
     return re.sub(r"\D", "", text).lstrip("0")
 
@@ -525,6 +526,7 @@ def apn_has_exponent_text(apn):
     return _EXCEL_SCIENTIFIC.search(_text_stripped(apn).upper()) is not None
 
 
+@functools.lru_cache(maxsize=None, typed=True)  # pair checks re-read both records; cleared per jurisdiction
 def parcel_state(apn):
     """Read the entered APN as usable, missing (digitless, all-zero or placeholder), or damaged."""
     text = _text_stripped(apn).upper()
@@ -1757,7 +1759,7 @@ class IdentityEvidence:
     record_of: object = None  # source position -> record mapping, to relate a pair on demand
     unrelated: frozenset = frozenset()  # pairs that were compared and read UNRELATED (the table keeps no others)
     positions: tuple = ()  # every eligible source position
-    content_of: object = None  # source position -> the whole row as a tuple of texts, in column order
+    content_of: object = None  # source position -> the row but the geocoder columns, as a tuple of texts, in column order
     stage_counts: tuple = ()  # the edge cases' records among `positions` (`edge_case_counts`), set by apply_stage_rules
 
 
@@ -1893,8 +1895,9 @@ def build_row_identity(frame, *, source_positions=None, interpreted=None):
     for src in sources:
         groups[sets.find(src)].append(source_positions[src - 1])
     by_position = {position: src for src, position in zip(sources, source_positions)}
-    all_columns = [frame[name].to_numpy(copy=False) for name in frame]
-    contents = []  # every row's cells as stripped text, built on the first call
+    # R-1: the geocoder columns do not decide identity, so they do not order records either
+    all_columns = [frame[name].to_numpy(copy=False) for name in frame if name not in IDENTITY_IGNORED_COLUMNS]
+    contents = []  # every row's cells but the geocoder columns, as stripped text, built on the first call
 
     def content_of(position):
         if not contents:
@@ -1945,21 +1948,58 @@ def _whole_number_cols(header):
 _CANONICAL_INTEGER = r"0|-?[1-9][0-9]*"
 
 
-def _to_int64_columns(df, header):
-    """YEAR and other whole-number columns that round-trip become Int64.
+def _whole_number_table(table, header):
+    """`table` with YEAR and the other whole-number columns as int64 where they round-trip.
 
     A column round-trips when every present cell is the canonical text of an int64-sized integer
     (no sign other than a leading minus, no leading zeros, at most 18 characters): the same cells
     for which `str(int(cell)) == cell`, tested on the text with one anchored match.
     """
     for col in _whole_number_cols(header):
-        cells = df[col].array
-        if cells._str_fullmatch(_CANONICAL_INTEGER).all() and (cells._str_len() <= 18).all():
-            df[col] = pd.Series(pd.arrays.ArrowExtensionArray(pc.cast(cells._pa_array, pa.int64()))).astype("Int64")
+        index = table.schema.get_field_index(col)
+        cells = table.column(index)
+        canonical = pc.all(pc.match_substring_regex(cells, f"^(?:{_CANONICAL_INTEGER})$"), min_count=0).as_py()
+        if canonical and pc.all(pc.less_equal(pc.utf8_length(cells), 18), min_count=0).as_py():
+            table = table.set_column(index, col, pc.cast(cells, pa.int64()))
+    return table
 
 
 class InputStructureError(ValueError):
     """The export is not a CSV the cleaning can read as written."""
+
+
+# The 69-column export every ruling, edge case and the Hemet ruling were made on, in its order. `main` stops on any
+# other header: a column the rules read that is missing would otherwise read as blank, and a whole-row comparison
+# over other columns would quietly compare something else.
+EXPORT_HEADER = ("JURIS_NAME", "CNTY_NAME", "YEAR", "PRIOR_APN", "APN", "STREET_ADDRESS", "PROJECT_NAME",
+    "JURS_TRACKING_ID", "UNIT_CAT", "TENURE", "ACUTELY_LOW_INCOME_DR", "ACUTELY_LOW_INCOME_NDR",
+    "EXTREMELY_LOW_INCOME_DR", "EXTREMELY_LOW_INCOME_NDR", "VLOW_INCOME_DR", "VLOW_INCOME_NDR", "LOW_INCOME_DR",
+    "LOW_INCOME_NDR", "MOD_INCOME_DR", "MOD_INCOME_NDR", "ABOVE_MOD_INCOME", "ENT_APPROVE_DT1", "NO_ENTITLEMENTS",
+    "BP_ACUTELY_LOW_INCOME_DR", "BP_ACUTELY_LOW_INCOME_NDR", "BP_EXTREMELY_LOW_INCOME_DR",
+    "BP_EXTREMELY_LOW_INCOME_NDR", "BP_VLOW_INCOME_DR", "BP_VLOW_INCOME_NDR", "BP_LOW_INCOME_DR",
+    "BP_LOW_INCOME_NDR", "BP_MOD_INCOME_DR", "BP_MOD_INCOME_NDR", "BP_ABOVE_MOD_INCOME", "BP_ISSUE_DT1",
+    "NO_BUILDING_PERMITS", "CO_ACUTELY_LOW_INCOME_DR", "CO_ACUTELY_LOW_INCOME_NDR", "CO_EXTREMELY_LOW_INCOME_DR",
+    "CO_EXTREMELY_LOW_INCOME_NDR", "CO_VLOW_INCOME_DR", "CO_VLOW_INCOME_NDR", "CO_LOW_INCOME_DR",
+    "CO_LOW_INCOME_NDR", "CO_MOD_INCOME_DR", "CO_MOD_INCOME_NDR", "CO_ABOVE_MOD_INCOME", "CO_ISSUE_DT1",
+    "NO_OTHER_FORMS_OF_READINESS", "EXTR_LOW_INCOME_UNITS", "APPROVE_SB35", "HISTORIC_SITES", "INFILL_UNITS",
+    "FIN_ASSIST_NAME", "DR_TYPE", "NO_FA_DR", "TERM_AFF_DR", "DEM_DES_UNITS", "DEM_OR_DES_UNITS",
+    "DEM_DES_UNITS_OWN_RENT", "DENSITY_BONUS_TOTAL", "DENSITY_BONUS_NUMBER_OTHER_INCENTIVES",
+    "DENSITY_BONUS_INCENTIVES", "DENSITY_BONUS_RECEIVE_REDUCTION", "NOTES", "LATITUDE", "LONGITUDE", "STD_ADDRESS",
+    "SCORE")
+
+
+def check_export_header(header):
+    """Stop unless `header` is `EXPORT_HEADER`, naming the missing and extra columns, or the first out of order."""
+    header = tuple(header)
+    if header == EXPORT_HEADER:
+        return
+    missing = [name for name in EXPORT_HEADER if name not in header]
+    extra = [name for name in header if name not in EXPORT_HEADER]
+    if missing or extra:
+        raise InputStructureError(f"the export's columns are not the {len(EXPORT_HEADER)}-column layout the rulings "
+                                  f"were made on: missing {missing or 'none'}; extra {extra or 'none'}")
+    first = next(i for i, (a, b) in enumerate(zip(header, EXPORT_HEADER)) if a != b)
+    raise InputStructureError(f"the export's column {first + 1} is {header[first]}, expected {EXPORT_HEADER[first]}")
 
 
 def _check_structure(path):
@@ -1967,7 +2007,7 @@ def _check_structure(path):
     not: the text must be UTF-8 without a NUL byte (pandas and pyarrow would drop or reject it), every record must have
     the header's field count, and no field may hold a carriage return (csv.reader and pyarrow read one differently).
     Each header name must be unique, non-blank, without surrounding spaces and on one line, so every name the
-    script looks up matches exactly one column. A leading byte order mark is dropped, as `_read_text_frame` drops it.
+    script looks up matches exactly one column. A leading byte order mark is dropped, as `_read_records` drops it.
     Blank lines hold no record and are skipped, as pyarrow skips them. Returns the header."""
     line = 0
 
@@ -2009,11 +2049,13 @@ def _check_structure(path):
     return header
 
 
-def _read_text_frame(path):
-    """The CSV at `path` as an all-text frame of pyarrow strings, once `_check_structure` has passed.
+def _read_records(path, header):
+    """The CSV at `path` as a frame, once `_check_structure` has passed: a blank cell and the export's `NULL` marker are
+    missing, the whole-number columns that round-trip are Int64, and every other column is `string[pyarrow]`, with no
+    Python object per cell.
 
-    pyarrow reads every column as text (no null values, so a blank cell and the `NULL` marker stay text)
-    and the table becomes a frame with `string[pyarrow]` columns, with no Python object per cell.
+    pyarrow reads every column as text. Only a blank cell and `NULL` are missing: default NA parsing would blank a
+    literal "N/A", "n/a", "NA", "None" or "null" that the source file actually holds.
     """
     # utf-8-sig drops a BOM and csv.reader on the open file keeps a quoted newline in a header name,
     # so the names match the ones pyarrow reads.
@@ -2024,21 +2066,19 @@ def _read_text_frame(path):
         read_options=pacsv.ReadOptions(),
         parse_options=pacsv.ParseOptions(newlines_in_values=True),
         convert_options=pacsv.ConvertOptions(column_types={name: pa.string() for name in names},
-                                             strings_can_be_null=False, null_values=[]))
-    return table.to_pandas(types_mapper=lambda _: pd.StringDtype("pyarrow"), self_destruct=True)
+                                             strings_can_be_null=True, null_values=["", NULL_TOKEN]))
+    return _arrow_frame(_whole_number_table(table, header))
+
+
+def _arrow_frame(table):
+    """`table` as a frame: int64 columns Int64, text columns `string[pyarrow]`."""
+    return table.to_pandas(types_mapper={pa.string(): pd.StringDtype("pyarrow"), pa.large_string(): pd.StringDtype("pyarrow"),
+                                         pa.int64(): pd.Int64Dtype()}.get, self_destruct=True)
 
 
 def load_records(path):
-    """The export at `path` as an all-text frame: `_check_structure`, then `_read_text_frame`; a blank cell and the
-    export's `NULL` marker become missing, and the whole-number columns become Int64."""
-    header = _check_structure(path)
-    df = _read_text_frame(path)
-    # Only a blank cell and the export's NULL marker are missing. Default NA parsing would blank
-    # a literal "N/A", "n/a", "NA", "None" or "null" that the source file actually holds.
-    for col in df.columns:
-        df[col] = df[col].mask(df[col].isin(["", NULL_TOKEN]))
-    _to_int64_columns(df, header)
-    return df
+    """The export at `path` as a frame: `_check_structure`, then `_read_records`."""
+    return _read_records(path, _check_structure(path))
 
 
 def _print_summary_block(metrics):
@@ -2066,6 +2106,15 @@ VERIFICATION_COLUMNS = ("src", *_LOG_IDENTITY, "filing_year", "stage", "stage_da
 TYPO_COLUMNS = (_LOG_IDENTITY[:2] + ("YEAR",) + _LOG_IDENTITY[2:]
                 + ("stage", "kind", "value_as_entered", "interpreted_value", "reason", "source"))
 SUMMARY_COLUMNS = ("action", "rule", "year", "stage", "records", "cells", "units")
+
+
+class LogRecord(namedtuple("LogRecord", VERIFICATION_COLUMNS)):
+    """One verification-log record: a tuple in `VERIFICATION_COLUMNS` order (a dict per record held 243k dicts of 18
+    keys until the end of the run). A field also reads by name, `record["src"]`, as the log's consumers read it."""
+    __slots__ = ()
+
+    def __getitem__(self, key):
+        return getattr(self, key) if isinstance(key, str) else tuple.__getitem__(self, key)
 
 
 def load_date_corrections(path=DATE_CORRECTIONS_PATH):
@@ -2179,7 +2228,8 @@ def build_cells(df, overrides=None, *, valid_years=VALID_YEARS):
     return cells.sort_values(["src", "_order"], kind="stable").drop(columns="_order").reset_index(drop=True)
 
 
-# Diego's R-1 and rule 7 rulings. The ignored columns affect whole-row comparisons only.
+# Diego's R-1 and rule 7 rulings: "identical" ignores HCD's geocoder columns. They are left out of every whole-row
+# comparison and of the row text that orders records in the triangle step; they are carried to the output unchanged.
 IDENTITY_IGNORED_COLUMNS = frozenset({"LATITUDE", "LONGITUDE", "STD_ADDRESS", "SCORE"})
 SAME_FILING_ONE_DATE_DIFFERS = "one_unit_unless_evidence"
 
@@ -2239,6 +2289,7 @@ def _values_conflict(name, first, second):
     return " ".join(first.casefold().split()) != " ".join(second.casefold().split())
 
 
+@functools.lru_cache(maxsize=None, typed=True)  # pair checks re-read both records; cleared per jurisdiction
 def _missing_value(name, value):
     """Identity item 1 for one cell: blank or a missing token (`N/A`, `NA`, `NONE`, `NULL`); for the
     identifier columns also a value with no digit, a tracking-id placeholder or a placeholder or all-zero APN."""
@@ -2266,8 +2317,9 @@ def _missing_cells(column, name):
 
 
 def _hemet_copy_pairs(frame):
-    """Find the uniquely matched malformed and intact rows in the ruled 69-column case."""
-    if len(frame.columns) != 69:
+    """Find the uniquely matched malformed and intact rows in the ruled 69-column case. `main` stops on any other
+    export (`check_export_header`); a frame of other columns (a test's) holds no ruled case."""
+    if tuple(frame.columns) != EXPORT_HEADER:
         return
     scope = np.ones(len(frame), dtype=bool)
     for name, value in _HEMET_COPY_SCOPE.items():
@@ -2638,8 +2690,10 @@ def _triangle_dropped_links(relations, live, evidence=None, interpreted=None):
     def two_projects(p, q):
         key = pair_key(p, q)
         relation = relations.get(key)
-        if relation is None:  # never compared by blocking: relate the pair on demand
-            if key not in related:
+        if relation is None:
+            if unrelated is not None and key in unrelated:  # compared by blocking and UNRELATED: two projects
+                return True
+            if key not in related:  # never compared by blocking: relate the pair on demand
                 related[key] = (record_of is None or relate(
                     record(key[0]), record(key[1]), evidence.context))
             relation = related[key]
@@ -2673,7 +2727,7 @@ def _triangle_dropped_links(relations, live, evidence=None, interpreted=None):
     def content(src):
         if content_of is not None:
             return content_of(src)
-        return tuple(str(v) for v in record(src).values())
+        return tuple(str(v) for k, v in record(src).items() if k not in IDENTITY_IGNORED_COLUMNS)
 
     dropped = set()
     order = sorted(nb, key=lambda src: (year_of(src), content(src), src))
@@ -3292,33 +3346,39 @@ def _materialize_rows(frame, kept, blanked, relocated):
     relocated.sort(key=lambda cell: (cell[0], stage_order[cell[1]]))
     srcs, names, years = zip(*relocated) if relocated else ((), (), ())
     offsets = np.concatenate((base_offsets, np.asarray(srcs, dtype=np.int64) - 1))
+    stage_names = np.asarray(names, dtype=object)
+    # The cells a stage loses (blanked on a kept row, or another stage's relocated row), and the base rows whose
+    # stage count is inactive once blanked: an inactive cell cannot carry tiers. Both are known before any column is
+    # taken, so each output column is blanked as it is taken and never copied a second time.
+    removed = {stage: np.concatenate((blanked[stage][base_offsets], stage_names != stage)) for stage in stages}
+    inactive = {}
+    for stage, (_, count_col, *_) in stages.items():
+        count, valid = _safe_int_array(frame[count_col].iloc[base_offsets])
+        inactive[stage] = np.flatnonzero(~valid | (count <= 0) | removed[stage][:base_count])
+    stage_of = {column: stage for stage, columns in stages.items() for column in columns}
+    tier_stage = {tier: stage for stage, (_, _, *tiers) in stages.items() for tier in tiers}
     taken = []
     for column in dtypes.index:
         series = frame[column].iloc[offsets]
         series.index = pd.RangeIndex(len(series))
-        taken.append(series)
         del frame[column]
-    output = pd.concat(taken, axis=1, copy=False)
-    del taken
-    stage_names = np.asarray(names, dtype=object)
-
-    for stage, columns in stages.items():
-        removed_cells = np.concatenate((blanked[stage][base_offsets], stage_names != stage))
-        output.loc[removed_cells, columns] = pd.NA
-        _, count_col, *tiers = columns
-        count, valid = _safe_int_array(output[count_col].iloc[:base_count])
-        inactive = np.flatnonzero(~valid | (count <= 0))
-        for tier in tiers:
-            entered = output.loc[inactive, tier]
-            # Leave existing zero encodings and blanks alone. An inactive cell cannot carry tiers.
-            # The text of each distinct value is tested once (the column is never converted whole).
+        if column in stage_of:
+            series = series.mask(removed[stage_of[column]])
+        if column in tier_stage:
+            entered = series.iloc[inactive[tier_stage[column]]]
+            # Leave existing zero encodings and blanks alone. The text of each distinct value is tested once (the
+            # column is never converted whole).
             codes, uniques = pd.factorize(entered)
             nonzero = np.fromiter((_ZERO_ENCODING.fullmatch(str(value)) is None for value in uniques),
                                   dtype=bool, count=len(uniques))
-            stranded = np.zeros(len(entered), dtype=bool)
-            stranded[codes >= 0] = nonzero[codes[codes >= 0]]
+            stranded = np.zeros(len(series), dtype=bool)
+            stranded[entered.index[codes >= 0]] = nonzero[codes[codes >= 0]]
             if stranded.any():
-                output.loc[entered.index[stranded], tier] = pd.NA
+                series = series.mask(stranded)
+        taken.append(series)
+    output = pd.concat(taken, axis=1, copy=False)
+    del taken
+
     if not relocated:
         return output
 
@@ -3345,18 +3405,16 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
     flags = {}
 
     def event(src, action, rule, *, stage="", date="", count="", year=None, peer=None, note=""):
-        return {"src": src, **{name: _text_raw(source[name].iat[src - 1]) for name in _LOG_IDENTITY},
-                "filing_year": _text_raw(source["YEAR"].iat[src - 1]), "stage": stage, "stage_date": date,
-                "stage_count": count, "action": action, "rule": rule, "destination_year": year,
-                "related_src": peer, "note": note}
+        return LogRecord(src, *(_text_raw(source[name].iat[src - 1]) for name in _LOG_IDENTITY),
+                         _text_raw(source["YEAR"].iat[src - 1]), stage, date, count, action, rule, year, peer, note)
 
     def flag(record):
         key = record["src"], record["stage"], record["rule"]  # rule 13: every flag is kept
         existing = flags.get(key)
         if existing is None:
             flags[key] = record
-        elif record["note"] and record["note"] != existing["note"]:
-            existing["note"] = "; ".join(filter(None, (existing["note"], record["note"])))
+        elif record.note and record.note != existing.note:
+            flags[key] = existing._replace(note="; ".join(filter(None, (existing.note, record.note))))
 
     def typo(src, kind, *, stage="", entered="", interpreted="", reason="", **fields):
         identity = {name: _text_raw(source[name].iat[src - 1]) for name in _LOG_IDENTITY}
@@ -3366,8 +3424,8 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
 
     for record, entry in zip(interpretations, correction_entries, strict=True):
         interpreted = entry["interpreted_date"]
-        flag({**record, "rule": "date_interpreted",
-              "destination_year": extract_year_from_date(interpreted)})
+        flag(LogRecord(**{**record, "rule": "date_interpreted",
+                          "destination_year": extract_year_from_date(interpreted)}))
         typo(record["src"], "date_interpreted", stage=record["stage"], entered=entry["date_as_entered"],
              interpreted=interpreted, reason=entry["reason"])
 
@@ -3513,11 +3571,8 @@ def materialize(frame, cells, row_rules, dispositions, *, interpretations=(), co
                 cleaned.at[pos, tier] = int(tiers[tier])
         cleaned.at[pos, count_col + "_FILED"] = filed
         case_ids[pos].add(case_id)
-        verification.append({**{k: "" for k in ("JURIS_NAME", "CNTY_NAME", "STREET_ADDRESS", "APN", "JURS_TRACKING_ID",
-                                                  "PROJECT_NAME", "UNIT_CAT", "TENURE")},
-                              "src": src, "filing_year": "", "stage": stage, "stage_date": "", "stage_count": str(count),
-                              "action": "stage_count_published", "rule": "running_total", "destination_year": None,
-                              "related_src": None, "note": f"{case_id}; filed {filed}"})
+        verification.append(LogRecord(src, *("",) * len(_LOG_IDENTITY), "", stage, "", str(count),
+                                      "stage_count_published", "running_total", None, None, f"{case_id}; filed {filed}"))
     for pos, ids in case_ids.items():
         cleaned.at[pos, "CASE_ID"] = sorted(ids)[0] if len(ids) == 1 else json.dumps(sorted(ids))
     return MaterializedOutput(cleaned, verification, typos)
@@ -3607,8 +3662,8 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
         del local, cells, evidence, rows, p6, p7
         # The parse caches hold one jurisdiction's addresses and permits; a record's pairs are all within its
         # jurisdiction, so clearing here keeps the hits and holds the peak to one jurisdiction's entries.
-        _parse_address_text.cache_clear()
-        _token_forms.cache_clear()
+        for cached in (_parse_address_text, _token_forms, _is_missing_token, _apn_digits, parcel_state, _missing_value):
+            cached.cache_clear()
 
     del accepted, by_jurisdiction, memberships
     cells = pd.concat(cell_parts, ignore_index=True) if cell_parts else pd.DataFrame(columns=cell_columns)
@@ -3621,7 +3676,7 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, requir
 
 
 # ---- Dictionary check: the export and the cleaned CSV against HCD's Table A2 data dictionary -----------
-# One Pandera schema per reporting year, built from the pinned dictionary. The script runs it on the export as
+# The checks of each reporting year, built from the pinned dictionary. The script runs them on the export as
 # loaded and on the cleaned CSV, and writes the violations as rows of `cleaning_summary.csv` (Output ruling).
 
 DICTIONARY_PATH = _THIS_DIR / "reference" / "tablea2_data_dictionary.json"
@@ -3669,8 +3724,8 @@ def _dictionary_listed(field, syntax):
     return values
 
 
-def _dictionary_absent(series):
-    return series.isna() | series.astype(str).str.strip().isin(_DICTIONARY_ABSENT)
+def _dictionary_absent(text):
+    return text.strip() in _DICTIONARY_ABSENT
 
 
 def _calendar_date(value):
@@ -3703,97 +3758,108 @@ def _in_range(value, lower, upper):
     return re.fullmatch(_ASCII_FLOAT, value) is not None and lower <= float(value) <= upper
 
 
-def dictionary_schema(dictionary, header, year):
-    """The Pandera schema of one reporting year: a type check for each Int, Float and Date field the header has, the
-    SCORE range, and the approved category lists with that year's export spellings. Columns are checked by value,
-    not dtype (the loader makes whole-number columns Int64)."""
-    fields = {entry["name"]: entry for entry in dictionary["fields"]}
-    Check = pandera.Check
-    columns = {}
-    for name in sorted(set(fields) & set(header) - {"YEAR"}):
-        entry, checks = fields[name], []
-        if entry["type"] in ("Int", "Init"):
-            checks.append(Check(lambda s: _dictionary_absent(s) | s.astype(str).str.strip().str.fullmatch(r"[+-]?[0-9]+"),
-                                name="dictionary integer"))
-        elif entry["type"] == "Float":
-            checks.append(Check(lambda s: _dictionary_absent(s) | s.astype(str).str.strip().str.fullmatch(
-                _ASCII_FLOAT), name="dictionary float"))
-        elif entry["type"] == "Date":
-            checks.append(Check(lambda s: _dictionary_absent(s) | s.astype(str).str.strip().map(_calendar_date),
-                                name="dictionary calendar date"))
-        if name == "SCORE":
-            lower, upper = _score_bounds(entry)
-            checks.append(Check(lambda s, lower=lower, upper=upper: _dictionary_absent(s) | s.astype(str).str.strip().map(
-                lambda value: _in_range(value, lower, upper)), name=f"dictionary range {lower:g}-{upper:g}"))
-        if name in _CATEGORY_SYNTAX:
-            allowed = {_dictionary_normalized(value) for value in
-                       _dictionary_listed(entry, _CATEGORY_SYNTAX[name]) | _EXPORT_VOCABULARY.get(name, set())}
-            codes = set().union(*(values for years, values in _EXPORT_CODES.get(name, {}).items()
-                                  if years is None or year in years))
-            if name in _MULTISELECT_FIELDS:
-                checks.append(Check(lambda s, allowed=allowed: _dictionary_absent(s) | s.astype(str).str.split(",").map(
-                    lambda atoms: all(_dictionary_normalized(atom) in allowed for atom in atoms)),
-                    name="dictionary category atoms"))
-            else:
-                checks.append(Check(lambda s, allowed=allowed, codes=codes: _dictionary_absent(s) | s.astype(str).str.strip().map(
-                    _dictionary_normalized).isin(allowed) | s.isin(codes), name="dictionary category"))
-        if checks:
-            columns[name] = pandera.Column(None, checks=checks, nullable=True, required=True)
-    return pandera.DataFrameSchema(columns, strict=False)
+def _dictionary_checks(entry, name):
+    """The checks of one field, as (check name, value test, export codes by year): a type check for an Int, Float or
+    Date field, the SCORE range, and an approved category list. A test takes one stored value and its text (`str` of
+    the value, as the export or the loader holds it); a blank or `NULL` cell passes every check."""
+    checks = []
+    if entry["type"] in ("Int", "Init"):
+        checks.append(("dictionary integer", lambda value, text: re.fullmatch(r"[+-]?[0-9]+", text.strip()) is not None, None))
+    elif entry["type"] == "Float":
+        checks.append(("dictionary float", lambda value, text: re.fullmatch(_ASCII_FLOAT, text.strip()) is not None, None))
+    elif entry["type"] == "Date":
+        checks.append(("dictionary calendar date", lambda value, text: _calendar_date(text.strip()), None))
+    if name == "SCORE":
+        lower, upper = _score_bounds(entry)
+        checks.append((f"dictionary range {lower:g}-{upper:g}",
+                       lambda value, text: _in_range(text.strip(), lower, upper), None))
+    if name in _CATEGORY_SYNTAX:
+        allowed = {_dictionary_normalized(value) for value in
+                   _dictionary_listed(entry, _CATEGORY_SYNTAX[name]) | _EXPORT_VOCABULARY.get(name, set())}
+        if name in _MULTISELECT_FIELDS:
+            checks.append(("dictionary category atoms", lambda value, text: all(
+                _dictionary_normalized(atom) in allowed for atom in text.split(",")), None))
+        else:
+            checks.append(("dictionary category",
+                           lambda value, text: _dictionary_normalized(text.strip()) in allowed,
+                           _EXPORT_CODES.get(name)))
+    return checks
+
+
+def _export_codes(codes_by_years, year):
+    return set().union(*(values for years, values in (codes_by_years or {}).items() if years is None or year in years))
 
 
 def check_dictionary(frame, which, dictionary_path=DICTIONARY_PATH):
     """The cells of `frame` that break HCD's data dictionary, as `cleaning_summary.csv` rows: one per reporting year,
     column and check, with action `dictionary_violation_<which>` (`which` is `input` or `output`), the rule
     `<column>: <check>`, the rows and the cells. Rows whose YEAR is not a whole number have no year's rules to check
-    against; they are reported together as one `YEAR: dictionary reporting year` row with a blank year."""
+    against; they are reported together as one `YEAR: dictionary reporting year` row with a blank year.
+    Each checked column is factorized once; each check tests each distinct value once and maps the result back to
+    the cells through the codes."""
     dictionary = json.loads(Path(dictionary_path).read_bytes())
-    header = list(frame.columns)
-    governed = sorted({entry["name"] for entry in dictionary["fields"]} & set(header) - {"YEAR"})
+    fields = {entry["name"]: entry for entry in dictionary["fields"]}
+    governed = sorted(set(fields) & set(frame.columns) - {"YEAR"})
     text = frame["YEAR"].astype("string").str.strip()
     whole = text.str.fullmatch(r"[0-9]+").fillna(False).to_numpy(dtype=bool)
-    years = pd.Series(pd.NA, index=frame.index, dtype="Int64")
-    years[whole] = text[whole].astype("Int64")
     rows = []
     if (~whole).any():
         rows.append({"action": f"dictionary_violation_{which}", "rule": "YEAR: dictionary reporting year", "year": "",
                      "stage": "", "records": int((~whole).sum()), "cells": int((~whole).sum()), "units": ""})
-    for year in sorted(int(y) for y in years.dropna().unique()):
-        part = frame.loc[years.eq(year).fillna(False).to_numpy(dtype=bool), governed]
-        try:
-            dictionary_schema(dictionary, header, year).validate(part, lazy=True)
+    year_of = pd.Series(pd.NA, index=frame.index, dtype="Int64")
+    year_of[whole] = text[whole].astype("Int64")
+    years = sorted(int(y) for y in year_of.dropna().unique())
+    positions = {year: np.flatnonzero(year_of.eq(year).fillna(False).to_numpy(dtype=bool)) for year in years}
+    labels = frame.index.to_numpy()
+    found = []
+    for name in governed:
+        checks = _dictionary_checks(fields[name], name)
+        if not checks:
             continue
-        except pandera.errors.SchemaErrors as error:
-            failures = error.failure_cases
-        for (column, check), group in failures.groupby(["column", "check"], sort=True):
-            rows.append({"action": f"dictionary_violation_{which}", "rule": f"{column}: {check}", "year": str(year),
-                         "stage": "", "records": int(group["index"].nunique()), "cells": len(group), "units": ""})
+        codes, uniques = pd.factorize(frame[name], use_na_sentinel=True)  # missing cells get -1 and pass
+        values = list(uniques)
+        texts = [str(value) for value in values]
+        absent = np.array([_dictionary_absent(t) for t in texts], dtype=bool)
+        for check, test, codes_by_years in checks:
+            passed = absent | np.array([test(v, t) for v, t in zip(values, texts)], dtype=bool)
+            for year in years:
+                extra = _export_codes(codes_by_years, year)
+                ok = passed | np.array([v in extra for v in values], dtype=bool) if extra else passed
+                failing = positions[year][~np.append(ok, True)[codes[positions[year]]]]
+                if failing.size:
+                    found.append((year, name, check, int(pd.unique(labels[failing]).size), int(failing.size)))
+    for year, name, check, records, cells in sorted(found):
+        rows.append({"action": f"dictionary_violation_{which}", "rule": f"{name}: {check}", "year": str(year),
+                     "stage": "", "records": records, "cells": cells, "units": ""})
     return rows
 
 
 def summarize_changes(verification):
     """Aggregate the same change records used for the optional verification CSV."""
-    interpreted = {(r["src"], r["stage"]): r["destination_year"]
-                   for r in verification if r["rule"] == "date_interpreted"}
+    interpreted = {(r.src, r.stage): r.destination_year for r in verification if r.rule == "date_interpreted"}
     groups = defaultdict(lambda: [0, 0, 0])
     for change in verification:
-        stage = change.get("stage", "")
-        year = change.get("filing_year", "")
+        stage = change.stage
+        year = change.filing_year
         if stage:
-            year = (change.get("destination_year") or interpreted.get((change.get("src"), stage))
-                    or extract_year_from_date(change.get("stage_date", "")) or year)
-        summary = groups[change["action"], change["rule"], _text_raw(year), stage]
+            year = (change.destination_year or interpreted.get((change.src, stage))
+                    or extract_year_from_date(change.stage_date) or year)
+        summary = groups[change.action, change.rule, _text_raw(year), stage]
         summary[0] += 1
         if stage:
             summary[1] += 1
-            summary[2] += safe_int(change.get("stage_count")) or 0
+            summary[2] += safe_int(change.stage_count) or 0
     return [dict(zip(SUMMARY_COLUMNS, (*group, *counts))) for group, counts in sorted(groups.items())]
 
 
 def _write_records(path, columns, records):
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=columns)
-        writer.writeheader()
+        if records and isinstance(records[0], LogRecord):
+            writer = csv.writer(stream)
+            writer.writerow(columns)
+        else:
+            writer = csv.DictWriter(stream, fieldnames=columns)
+            writer.writeheader()
         writer.writerows(records)
 
 
@@ -3857,6 +3923,7 @@ def main(*, verify_log=None, dump_prefilter=None, edge_cases=None):
     path = apr_path
     print(f"Loading: {path}")
     df = load_records(path)
+    check_export_header(df.columns)
     rows_loaded_main_pipeline = len(df)
     int64_columns_loaded = [c for c in df.columns if df[c].dtype == "Int64"]
     if dump_prefilter is not None:
@@ -3876,8 +3943,8 @@ def main(*, verify_log=None, dump_prefilter=None, edge_cases=None):
     metrics = [
         ("rows_loaded_main_pipeline", rows_loaded_main_pipeline),
         ("int64_columns_loaded", len(int64_columns_loaded)),
-        ("rows_dropped_invalid_year", len({r["src"] for r in verification if r["rule"] == "invalid_filing_year"})),
-        ("dedup_rows_removed", len({r["src"] for r in verification if r["action"] == "row_deduplicated"})),
+        ("rows_dropped_invalid_year", len({r.src for r in verification if r.rule == "invalid_filing_year"})),
+        ("dedup_rows_removed", len({r.src for r in verification if r.action == "row_deduplicated"})),
         *((f"dictionary_violations_{which}", sum(r["cells"] for r in checks if r["action"].endswith(which)))
           for which in ("input", "output")),
     ]

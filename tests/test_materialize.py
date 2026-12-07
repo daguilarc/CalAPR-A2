@@ -188,6 +188,10 @@ class MaterializeTests(unittest.TestCase):
                       {(r["action"], r["rule"], r["stage"], r["src"]) for r in result.verification})
         self.assertIn(("stage_blanked", "out_of_window", hughson["date_as_entered"]),
                       {(r["action"], r["rule"], r["stage_date"]) for r in result.verification})
+        # the summary reads every record, the date interpretation's included (it stopped the run when that record
+        # was stored as a dict among the tuples)
+        summary = engine.summarize_changes(result.verification)
+        self.assertIn(("record_flagged", "date_interpreted"), {(r["action"], r["rule"]) for r in summary})
         self.assertTrue(any("undated_counted_in_filing_year" in r["note"] for r in result.verification))
 
     def test_t6_readback_catches_a_truncated_output(self):

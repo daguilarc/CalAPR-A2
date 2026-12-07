@@ -27,6 +27,20 @@ class LoadStructureTests(unittest.TestCase):
         self.assertEqual(df["NOTES"].iloc[0], "two\nlines")
         self.assertEqual(str(df["YEAR"].dtype), "Int64")
 
+    def test_a_whole_number_column_becomes_int64_only_when_every_cell_round_trips(self):
+        """Failure caught: "012" loads as 12 (the entered value is rewritten) or "x5" stops the load, because the
+        whole-number test anchored only its first and last alternatives."""
+        header = "JURIS_NAME,YEAR,DEM_DES_UNITS\n"
+        df = load_bytes((header + "A,2023,0\nB,2023,-14\nC,2023,\nD,2023,NULL\n").encode())
+        self.assertEqual(str(df["DEM_DES_UNITS"].dtype), "Int64")
+        self.assertEqual(df["DEM_DES_UNITS"].tolist()[:2], [0, -14])
+        self.assertEqual(int(df["DEM_DES_UNITS"].isna().sum()), 2)
+        for entered in ("012", "x5", "5x", "-0"):
+            with self.subTest(entered=entered):
+                df = load_bytes((header + f"A,2023,1\nB,2023,{entered}\n").encode())
+                self.assertNotEqual(str(df["DEM_DES_UNITS"].dtype), "Int64")
+                self.assertEqual(df["DEM_DES_UNITS"].iloc[1], entered)
+
     def test_each_malformed_record_is_rejected_naming_its_line(self):
         cases = {
             "short record": (HEADER + "TOWN,Alameda,2023,a\nCITY,Kern,2024\n", "line 3"),

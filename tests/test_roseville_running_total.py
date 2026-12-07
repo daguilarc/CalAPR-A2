@@ -15,6 +15,7 @@ import tempfile
 import unittest
 
 import pandas as pd
+import pyarrow as pa
 
 helpers = run_path(str(Path(__file__).with_name("test_materialize.py")))
 engine, source, SOURCE_COLUMNS = (helpers[name] for name in ("engine", "source", "SOURCE_COLUMNS"))
@@ -46,7 +47,9 @@ class RosevilleRunningTotalTests(unittest.TestCase):
     def test_51c_publishes_270_and_files_330(self):
         row = source(2025, "2700 N HAYDEN PW, BLDG, CA 2-12", completion="2025-03-18", **RECORD_697007)
         frame = pd.DataFrame([row], columns=SOURCE_COLUMNS, dtype="string[pyarrow]")
-        engine._to_int64_columns(frame, SOURCE_COLUMNS)  # the loader's whole-number columns, as the engine receives them
+        # the loader's whole-number columns, as the engine receives them
+        frame = engine._arrow_frame(engine._whole_number_table(pa.Table.from_pandas(frame, preserve_index=False),
+                                                               SOURCE_COLUMNS))
         case, = [c for c in json.loads(CASE_FILE.read_text(encoding="utf-8"))["edge_cases"] if "Q-0751" in c["old_ids"]]
         # a record's position is its place in the full frame; here the one record is row 1
         case["records"] = [{**r, "record": 1} for r in case["records"] if r["record"] == 697007]

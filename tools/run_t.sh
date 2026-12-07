@@ -6,8 +6,8 @@
 #   discovery missed, or one with no TestCase, fails T). Otherwise T_FAIL, exit 1.
 #   Exit 2 if RUN_DIR already exists. The six summary counts are written to RUN_DIR/summary.txt.
 #   (Until 2026-12-05 T passed when the suite failed on the same tests as a baseline; its last baseline held 60
-#   failing tests.) The suite runs under python3 -E -P, not -I: on this machine pandera's typing_extensions is in the
-#   user site, which -I hides; -E -P still keeps environment variables and the working directory off the path.
+#   failing tests.) The suite runs under python3 -I, which keeps environment variables, the user site and the working
+#   directory off the path.
 # summarize T_ERR: print the six counts, fixed order, key=value; a count absent from the line is 0.
 #SUMMARY_FN_BEGIN
 summarize() {
@@ -33,7 +33,7 @@ if [ -z "$run" ]; then echo "usage: tools/run_t.sh RUN_DIR" >&2; exit 2; fi
 if [ -e "$run" ]; then echo "ERROR: $run already exists" >&2; exit 2; fi
 mkdir -p "$run" || exit 2
 shasum -a 256 data-cleanup/tablea2_parsefilter_repair.py > "$run/script_sha.txt"
-tools/guard.sh "$run/t.out" "$run/t.err" python3 -E -P -m unittest discover -v -s tests
+tools/guard.sh "$run/t.out" "$run/t.err" python3 -I -m unittest discover -v -s tests
 status=$?
 echo "exit=$status" > "$run/t_exit.txt"
 /usr/bin/grep -E '^(ERROR|FAIL):' "$run/t.err" | sort > "$run/failing_ids.txt"
