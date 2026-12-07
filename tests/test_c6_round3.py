@@ -3,7 +3,9 @@
 Shapes come from `archive/evidence-2026-11-29/{c6_11_12/v2,undecided,t10r2}/`.
 """
 import json
+import tempfile
 import unittest
+from unittest import mock
 from dataclasses import replace
 from pathlib import Path
 from runpy import run_path
@@ -282,6 +284,20 @@ class OneHouseEnteredTwiceTests(unittest.TestCase):
         self.assertEqual(pair("20-056", "1109 EVELYN AVE LOT 2: R-NEW").entry_rule, "")  # an address is not an id
         self.assertEqual(pair("20-056", "20210215 A", STREET_ADDRESS="1109 EVELYN AVE UNIT B").entry_rule, "")  # designator
         self.assertEqual(pair("20-056", "20210215 A").entry_rule, "planning_vs_building")  # the control holds
+
+    def test_a_prefix_edge_case_marks_a_planning_prefix(self):
+        """PX1: Rule 3 reads which prefixes are planning from the `prefix` edge cases; a prefix no case lists is building."""
+        case = {"id": "1", "old_ids": [], "category": "prefix", "jurisdiction": "ALBANY", "prefix": "QQ",
+                "example": "QQ20-056", "class": "PLANNING", "basis": "D", "evidence": "e", "url": [], "records": []}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "edge_cases.json"
+            path.write_text(json.dumps({"edge_cases": [case]}), encoding="utf-8")
+            with mock.patch.object(identity, "EDGE_CASES_PATH", path), mock.patch.object(identity, "_PLANNING_KEYS", None):
+                def pair(planning):
+                    return self.relate(self.rec(tracking=planning, year="2023"),
+                                       self.rec(tracking="20210215 A", year="2024")).entry_rule
+                self.assertEqual(pair("QQ20-056"), "planning_vs_building")  # listed
+                self.assertEqual(pair("ZZ20-056"), "")  # unlisted stays building
 
     def test_a_shared_completion_lifts_the_stage_conflict_limit(self):
         """rule 3 (Revision 123): one structure completes once. Bradbury 11 Deodar Ln: completion 2025-03-06 on both, permit

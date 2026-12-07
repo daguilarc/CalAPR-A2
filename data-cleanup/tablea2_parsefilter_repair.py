@@ -142,8 +142,9 @@ def _stage_active_cells(df, date_col, count_col, year_ok):
 
 # ---- Edge cases: reading edge_cases.json and writing edge_decision_matrix.csv ---------------------------
 # The cases the rows do not decide, settled by hand (high likelihood, research or as reported), and the reviewed date
-# readings (category `date-reading`: one record, the date as entered and the date rule 2 reads, no count). One entry per
-# edge case, its counted records under `records`; each record names its row, its stage, the count it publishes and the year
+# readings (category `date-reading`: one record, the date as entered and the date rule 2 reads, no count), and the decided
+# planning-id prefixes (category `prefix`: no record, a jurisdiction, a prefix key, an example id, the class and basis).
+# One entry per edge case, its counted records under `records`; each record names its row, its stage, the count it publishes and the year
 # it counts in (count 0: the record's cell at that stage is not counted). A row is named by its content, never its
 # position (RK1): `row_key`, the SHA-256 of its cells outside the geocoder columns (`row_keys`), and `copy`, which of the
 # rows with that key it is (1 is the first in export order; copies are interchangeable, so the number only tells them
@@ -158,6 +159,7 @@ EDGE_RECORD_FIELDS = ("jurisdiction", "street_address", "apn", "tracking_id", "p
 EDGE_MATRIX_COLUMNS = ("edge_case", "old_ids", "category", *EDGE_RECORD_FIELDS, "record", "stage", "count",
                        "year", "filed_count", "note", "decision", "evidence", "url")
 DATE_READING = "date-reading"  # the category of an edge case that only supplies the date rule 2 reads
+PREFIX = "prefix"  # the category of an edge case that classifies a tracking-id prefix (rule 3); it names no record
 _ROW_KEY_PATTERN = re.compile(r"[0-9a-f]{64}")
 _ROW_KEY_CHUNK = 50_000  # rows joined at a time, which bounds the text held while keys are made
 
@@ -167,11 +169,18 @@ def load_edge_cases(path=EDGE_CASES_PATH):
     and, when counted, its year; a `filed_count` (a running total, published count below the filed one) comes with
     `tiers`; and no row's stage appears twice in the file, so no two edge cases can decide one cell differently. A
     `date-reading` case has one record, with the date as entered and the date rule 2 reads, and no count or year: it
-    decides no count, so it is outside the one-decision-per-cell check."""
+    decides no count, so it is outside the one-decision-per-cell check. A `prefix` case has no records and a jurisdiction,
+    a prefix key, an example id, a class (`PLANNING` or `BUILDING`), a basis and its evidence."""
     with open(path, encoding="utf-8") as f:
         cases = json.load(f)["edge_cases"]
     seen = {}
     for case in cases:
+        if case.get("category") == PREFIX:
+            if (not case.get("id") or case.get("records") != [] or case.get("class") not in ("PLANNING", "BUILDING")
+                    or not all(case.get(k) for k in ("jurisdiction", "prefix", "example", "basis", "evidence"))):
+                raise ValueError(f"edge case {case.get('id')!r}: a prefix case has no records and names its jurisdiction, "
+                                 f"prefix, example, class (PLANNING or BUILDING), basis and evidence")
+            continue
         if not case.get("id") or not case.get("records") or not case.get("decision"):
             raise ValueError(f"edge case {case.get('id')!r} lacks an id, a decision or records")
         for record in case["records"]:
@@ -320,6 +329,12 @@ def edge_matrix_rows(cases, header, lines):
     (`resolve_edge_cases`); `header` is the record column's (`record_header`); `lines` maps each record's `src` to the
     line of the export where it starts (`record_start_lines`)."""
     for case in cases:
+        if case.get("category") == PREFIX:
+            yield {"edge_case": case["id"], "old_ids": "", "category": PREFIX, "jurisdiction": case["jurisdiction"],
+                   "tracking_id": case["prefix"], "note": f"prefix {case['prefix']}, e.g. {case['example']}",
+                   "decision": f"{case['class']}, basis {case['basis']}", "evidence": case["evidence"],
+                   "url": " ".join(case.get("url", ()))}
+            continue
         for record in case["records"]:
             yield {"edge_case": case["id"], "old_ids": " ".join(case.get("old_ids", ())),
                    "category": case.get("category", ""), **{k: record.get(k, "") for k in EDGE_RECORD_FIELDS},
@@ -1453,18 +1468,18 @@ def _filing(record):
 # rule 3: one house entered twice
 # ---------------------------------------------------------------------------
 
-_PLANNING_PATH = _THIS_DIR / "reference" / "planning_prefixes.json"
 _PLANNING_KEYS = None
 _ATTACHED_CATEGORIES = frozenset({"SFA", "2 TO 4", "5+"})
 _PARCEL_SHAPED = re.compile(r"\d{3,4}(?:-\d{3,4}){2,3}")  # groups of 3 to 4 digits; a bare digit run is not
 
 
 def _planning_keys():
-    """{(jurisdiction, prefix key)} of the pinned planning and zoning case formats (reference data)."""
+    """{(jurisdiction, prefix key)} of the planning and zoning case formats: the `prefix` edge cases of class PLANNING. A key
+    no case lists is building."""
     global _PLANNING_KEYS
     if _PLANNING_KEYS is None:
-        rows = json.loads(_PLANNING_PATH.read_text(encoding="utf-8"))["rows"]
-        _PLANNING_KEYS = frozenset((r["juris"], r["key"]) for r in rows if r["class"] == "PLANNING")
+        _PLANNING_KEYS = frozenset((c["jurisdiction"], c["prefix"]) for c in load_edge_cases(EDGE_CASES_PATH)
+                                   if c.get("category") == PREFIX and c["class"] == "PLANNING")
     return _PLANNING_KEYS
 
 

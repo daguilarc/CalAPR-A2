@@ -1,4 +1,5 @@
-"""H: every edge case holds in a run. For each record of data-cleanup/reference/edge_cases.json, the run publishes the
+"""H: every edge case holds in a run. (`prefix` cases classify a tracking-id prefix for Rule 3 and name no record; H skips them
+and does not count them.) For each record of data-cleanup/reference/edge_cases.json, the run publishes the
 record's stage exactly as the edge case says (a record is a row named by its content, resolved against the input with the
 cleaning script's `resolve_edge_cases`, so the checker and the run find the same rows): count 0 means the cell is not counted; a counted record counts in its
 year; a running total (a record with `filed_count`) keeps its entered count in the year and logs the published count.
@@ -87,7 +88,8 @@ def published(log_path, rows, records):
 
 def main(log_path, input_path=REPO / "tablea2.csv"):
     frame = cleaner.load_records(input_path)
-    cases = cleaner.resolve_edge_cases(cleaner.load_edge_cases(), frame)
+    cases = [c for c in cleaner.resolve_edge_cases(cleaner.load_edge_cases(), frame)
+             if c["category"] != cleaner.PREFIX]  # a prefix case names no record, so there is nothing for a run to hold
     records = {r["src"] for c in cases for r in c["records"]}
     rows = input_rows(frame, records)
     del frame

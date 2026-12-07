@@ -106,7 +106,8 @@ F = dict(
     malformed_apn=n(len(removed["malformed_apn_copy"])), typos=n(typos), interpreted=n(flags["date_interpreted"]),
     orig_out=n(ORIGINAL_OUT), orig_out_pct=pct(ORIGINAL_OUT, TOTAL), orig_pass=n(ORIGINAL_PASS),
     dict_in=n(sum(dictionary.values())),
-    edge_cases=n(len(EDGE)), edge_records=n(sum(len(c['records']) for c in EDGE if c['category'] != _script.DATE_READING)),
+    edge_cases=n(sum(1 for c in EDGE if c['category'] not in (_script.DATE_READING, _script.PREFIX))),
+    edge_records=n(sum(len(c['records']) for c in EDGE if c['category'] != _script.DATE_READING)),
     once_kept=n(flags["s2_1_high_likelihood"]),
     once_kept_units=n(sum(int(r["stage_count"]) for r in verify if r["action"] == "record_flagged"
                           and r["rule"] == "s2_1_high_likelihood" and (r["stage_count"] or "").isdigit())),
