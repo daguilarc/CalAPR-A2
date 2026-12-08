@@ -256,7 +256,7 @@ head = page[:page.index('<nav aria-label="On this page"')]
 head = re.sub(r"<title>.*?</title>", "<title>How to (mostly) clean California's housing data</title>", head)
 nav = ('<nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#dates">Date checks</a>'
        '<a href="#deduplication">Duplicate removal</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a>'
-       '<a href="#history">Why CSVs break</a><a href="#recommendations">Recommendations</a></nav>')
+       '<a href="#history">Why CSVs break</a><a href="#recommendations">Recommendations</a><a href="#thanks">Acknowledgements</a></nav>')
 tail = page[page.index("</main>"):]
 (REPO / "docs/cleaning.html").write_text(head + nav + "<main>" + body + tail)
 print("written; figures:", json.dumps(F))

@@ -212,7 +212,7 @@ It is a good idea to omit inaccurate information; it is better to prevent inaccu
 
 The public CSV alone cannot establish whether an error originated in a local submission or arose while HCD imported, combined or exported the data. Cells containing formulas or fixed labels can be protected from edits, and usually are, but [client-side checks can be bypassed](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation). HCD should therefore repeat the validation checks [server-side](https://formspree.io/blog/server-side-validation/) when it receives submissions.
 
-### Recommendation 3: Use formal verification to support data validation
+### Recommendation 3: Check the form, intake and export against one machine-readable specification
 
 The dictionary check in section 5 works because HCD's data dictionary already states rules a computer can read. The next step is to use them everywhere. I recommend four strategies:
 
@@ -220,6 +220,8 @@ The dictionary check in section 5 works because HCD's data dictionary already st
 
 The form's own rule for demolitions only requires a whole number of zero or more, so a year like 2018 would still pass strict validation on that rule undetected. Catching errors like this would involve setting rules about how fields relate to each other (for example, demolished units compared with units in the project), which a formal specification can state for a computer to check.
 
-<p id="thanks">A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and Sobrato Philanthropies for their support of this research. I also wish to thank Darrell Owens and Quinn Underriner for their early coding advice.</p>
+## Acknowledgements {#thanks}
+
+A huge thank-you to Farzad Mashhood and the entire APR team at apr@hcd.ca.gov for their advice and for providing the original submissions used in this analysis. I am grateful to the California YIMBY Education Fund and Sobrato Philanthropies for their support of this research. I also wish to thank Darrell Owens and Quinn Underriner for their early coding advice.
 
 Naturally, the popular Large Language Models Opus 5 and GLM 5.3 were tremendously helpful in unpacking the structure of the Excel workbooks and writing code around that structure. Because GLM 5.3 did most of the heavy lifting and is the lower-effort model of the two, I am optimistic that this sort of data troubleshooting will not be especially compute-intensive in the future.
