@@ -103,7 +103,7 @@ F = dict(
     owned=n(cells[("stage_blanked", "owned_elsewhere")]), out_window=n(cells[("stage_blanked", "out_of_window")]),
     once=n(cells[("stage_blanked", "s2_1_once")]),
     blanked_other=n(blanked - sum(cells[("stage_blanked", rule)] for rule in NAMED_BLANKS)),
-    malformed_apn=n(len(removed["malformed_apn_copy"])), typos=n(typos), interpreted=n(flags["date_interpreted"]),
+    typos=n(typos), interpreted=n(flags["date_interpreted"]),
     orig_out=n(ORIGINAL_OUT), orig_out_pct=pct(ORIGINAL_OUT, TOTAL), orig_pass=n(ORIGINAL_PASS),
     dict_in=n(sum(dictionary.values())),
     edge_cases=n(sum(1 for c in EDGE if c['category'] not in (_script.DATE_READING, _script.PREFIX))),
