@@ -207,7 +207,7 @@ FLOW_DATE = ('<div class="diagram" role="group" aria-label="Date and reporting-y
     + row(node("Rows after duplicate removal")) + down()
     + row(node("Check the date of each stage reporting homes")) + down()
     + f'<div class="flow-row">{node("Dated in the report year,<br>or undated?", kind="decision")}<div class="flow-arrow">{yes_arrow()}</div>'
-      f'{node("Count in the report year, once per home; an undated stage with a dated same-count copy is not counted (Rule 8)", kind="flow-side good")}</div>'
+      f'{node("Count in the report year, once per home; an undated stage with a dated same-count copy is not counted (see Rule 8 below)", kind="flow-side good")}</div>'
     + down("No")
     + f'<div class="flow-row">{node("Same home’s stage counted<br>from another row?", kind="decision")}<div class="flow-arrow">{yes_arrow()}</div>'
       f'{node("Not counted on this row", kind="flow-side")}</div>'
@@ -216,14 +216,14 @@ FLOW_DATE = ('<div class="diagram" role="group" aria-label="Date and reporting-y
     + '<div class="flow-node flow-full">Remove rows with no counted stage<small>With <code>--verify-log</code>, each change is listed in the verification log.</small></div>'
     + '</div></div>')
 
-TRUTH = ('<div class="table-scroll"><table><caption style="text-align:left;color:#adb8b0;margin-bottom:12px">Stage date table, simplified (Rule 9)</caption>'
+TRUTH = ('<div class="table-scroll"><table><caption style="text-align:left;color:#adb8b0;margin-bottom:12px">Stage date table, simplified (see Rule 9 below)</caption>'
          '<thead><tr><th>Dated in the reporting year?</th><th>Same home’s stage on another row?</th><th>Result</th></tr></thead><tbody>'
          '<tr><td>Yes</td><td>No, or only off-year copies</td><td>Count in the reporting year (off-year copies are not counted)</td></tr>'
          '<tr><td>Yes</td><td>Yes, in its own year, same count, date in another year</td><td>Counted once: permit and entitlement in the earlier year, completion in the later</td></tr>'
          '<tr><td>Yes</td><td>Yes, in its own year, different count</td><td>Both count, flagged</td></tr>'
          '<tr><td>No</td><td>Yes, counted there</td><td>Not counted on this row</td></tr>'
          '<tr><td>No</td><td>No</td><td>Count in the date’s year if 2018–2025; otherwise not counted</td></tr>'
-         '<tr><td>No date</td><td>A dated copy with the same count</td><td>Not counted (Rule 8); otherwise counted in the reporting year</td></tr></tbody></table></div>')
+         '<tr><td>No date</td><td>A dated copy with the same count</td><td>Not counted (see Rule 8 below); otherwise counted in the reporting year</td></tr></tbody></table></div>')
 
 
 def bar(label, total_label, keep, drop, keep_label, drop_label):
@@ -256,7 +256,7 @@ head = page[:page.index('<nav aria-label="On this page"')]
 head = re.sub(r"<title>.*?</title>", "<title>How to (mostly) clean California's housing data</title>", head)
 nav = ('<nav aria-label="On this page" style="padding-top:24px"><a href="#pipeline">Pipeline</a><a href="#dates">Date checks</a>'
        '<a href="#deduplication">Duplicate removal</a><a href="#outputs">Output files</a><a href="#diagnostics">Diagnostics</a>'
-       '<a href="#history">Where the errors came from</a><a href="#recommendations">Recommendations</a></nav>')
+       '<a href="#history">Why CSVs break</a><a href="#recommendations">Recommendations</a></nav>')
 tail = page[page.index("</main>"):]
 (REPO / "docs/cleaning.html").write_text(head + nav + "<main>" + body + tail)
 print("written; figures:", json.dumps(F))

@@ -26,7 +26,7 @@ APR rows typically report homes at three stages: entitlement approval, building 
 
 </div>
 
-<div class="snapshot"><div class="stat"><strong>{{total}}</strong><span>rows in HCD's export</span></div><div class="stat"><strong>−{{gone}}</strong><span>rows removed: duplicates and rows with no stage left to count</span></div><div class="stat"><strong>+{{relocated}}</strong><span>rows added for stages counted in another year</span></div><div class="stat"><strong>{{written}}</strong><span>rows in the cleaned file</span></div></div>
+<div class="snapshot"><div class="stat"><strong>{{total}}</strong><span>rows in HCD's export</span></div><div class="stat"><strong>−{{gone}}</strong><span>rows removed: duplicates and rows with no stage left to count</span></div><div class="stat"><strong>+{{relocated}}</strong><span>rows split off to move a development stage to the calendar year of its recorded date</span></div><div class="stat"><strong>{{written}}</strong><span>rows in the cleaned file</span></div></div>
 <p class="snapshot-note">Data: HCD's Table A2 export of {{export_date}}. Last run: {{run_date}} · This is a work in progress; I cannot guarantee accuracy of any output.</p>
 
 ## 1. Using this script to clean the data {#pipeline}
@@ -56,7 +56,7 @@ To be clear, I think HCD's initial recommendation to filter by matching stage da
 
 Many jurisdictions' reports repeat permits and occupancy certificates from earlier years again. The pattern is general rather than a feature of any one city. Counting each residence for a particular stage only in the year that stage was initially recorded keeps the same permit from being double-counted in a later year's report. HCD's instructions allow activity from earlier years to be listed again, but tell jurisdictions to leave a stage's date blank when it falls outside the reporting year ([HCD, APR instructions](https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-instructions.pdf), pages 14, 16 and 17), and a unit reported in a later year's APR does not count toward that year ([HCD, APR FAQ](https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-element/2026-apr-faq.pdf), page 15).
 
-It isn't immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent ([section 6](#history)), the records behind the {{edge_cases}} edge cases, through permit records and listings online ([section 3](#deduplication)), and the {{interpreted}} stage dates later than the export itself (Rule 2). Some of that settled which of a mismatched date and reporting year is wrong: each of those {{interpreted}} dates is read as the date the reviewed file gives, and each edge case sets the year its records' stages count in. Rule 9 decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.
+It isn't immediately obvious why some years may not match in a given project submission, but it seems fair to not count a stage in a reporting year that its date does not support. I did review individual records: the nine original workbooks HCD sent ([section 6](#history)), the records behind the {{edge_cases}} edge cases, through permit records and listings online ([section 3](#deduplication)), and the {{interpreted}} stage dates later than the export itself (see Rule 2 below). Some of that settled which of a mismatched date and reporting year is wrong: each of those {{interpreted}} dates is read as the date the reviewed file gives, and each edge case sets the year its records' stages count in. Rule 9, below, decides the rest: it trusts the stage date over the reporting year, counting each stage in the year of its own date. Where a jurisdiction entered the wrong date, the rule counts that stage in the wrong year, or not at all, and the export alone cannot show where. Reviewing even more individual submissions would show how often that happens.
 
 {{FLOW_DATE}}
 
@@ -125,7 +125,7 @@ With `--verify-log`, the script also writes the per-change verification log.
 
 ### What this script can and cannot fix
 
-I was reluctant to produce a script that inserted any information that was not already in the original Table A2 CSV, so some data is necessarily lost.
+I was reluctant to produce a script that inserted any information that was not already in the original Table A2 CSV, so some data is necessarily lost:
 
 - **Entered values are not corrected.** The script does not correct a value a jurisdiction entered. Where it does not count a stage on a row, it blanks that stage's cells there; where a reviewed decision replaces a count, the decision matrix keeps the count as filed. It logs {{typos}} possible entry errors in `possible_typos.csv`. For {{interpreted}} stage dates later than the export itself, it reads the date under a reviewed reading (for example, the filing year) to decide the year the stage counts in, and keeps the date as entered; the stage is then decided like any other, so a reading can still leave it uncounted on its row (another filing's copy counts, or the read year is outside 2018–2025).
 - **Stages outside 2018–2025 are not counted.** {{out_window}} stage cells carry a date outside the reporting window and no copy inside it.
@@ -156,7 +156,7 @@ On this export, no value conflicts with the dictionary.
 
 {{X_dictlink}}
 
-## 6. Where the export's errors came from {#history}
+## 6. Why CSVs can have parsing errors in the first place {#history}
 
 The name of the CSV format stands for "comma-separated values" which is self-explanatory. The standard CSV convention for preserving commas within a field (in other words, avoiding the separation that would otherwise occur) is to enclose the entry in double quotes, like this: `"1234 Main St, City, CA"`. The commas remain within the address field.
 
