@@ -443,12 +443,6 @@ Not counted (see Rule 8 below); otherwise counted in the reporting year
 <p>A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p>
 <figure class="code">
 <figcaption>
-Columns ignored in whole-row comparison <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2332-L2332">Source L2332–2332 ↗</a>
-</figcaption>
-<pre><code data-source-start="2332" data-source-end="2332">IDENTITY_IGNORED_COLUMNS = frozenset({&quot;LATITUDE&quot;, &quot;LONGITUDE&quot;, &quot;STD_ADDRESS&quot;, &quot;SCORE&quot;})</code></pre>
-</figure>
-<figure class="code">
-<figcaption>
 Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2570-L2581">Source L2570–2581 ↗</a>
 </figcaption>
 <pre><code data-source-start="2570" data-source-end="2581">    for group in _exact_groups(frame, core_columns):

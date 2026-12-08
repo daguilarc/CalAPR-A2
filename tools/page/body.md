@@ -80,8 +80,6 @@ A project that is genuinely entitled, permitted, and completed in the same year 
 
 A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row's values survive. With `--verify-log`, each removal is listed in the verification log.
 
-{{X_ignored}}
-
 {{X_dedup}}
 
 The script then applies the following conditional rules:
