@@ -143,7 +143,9 @@ def _stage_active_cells(df, date_col, count_col, year_ok):
 # ---- Edge cases: reading edge_cases.json and writing edge_decision_matrix.csv ---------------------------
 # The cases the rows do not decide, settled by hand (high likelihood, research or as reported), and the reviewed date
 # readings (category `date-reading`: one record, the date as entered and the date rule 2 reads, no count), and the decided
-# planning-id prefixes (category `prefix`: no record, a jurisdiction, a prefix key, an example id, the class and basis).
+# planning-id prefixes (category `prefix`: no record, a jurisdiction, a prefix key, an example id, the class and basis), and
+# the rows removed as copies of another row (category `row-copy`: two records, the `removed` row and the `kept` row, which
+# differ only in the named `field`; no stage and no count).
 # One entry per edge case, its counted records under `records`; each record names its row, its stage, the count it publishes and the year
 # it counts in (count 0: the record's cell at that stage is not counted). A row is named by its content, never its
 # position (RK1): `row_key`, the SHA-256 of its cells outside the geocoder columns (`row_keys`), and `copy`, which of the
@@ -160,6 +162,7 @@ EDGE_MATRIX_COLUMNS = ("edge_case", "old_ids", "category", *EDGE_RECORD_FIELDS, 
                        "year", "filed_count", "note", "decision", "evidence", "url")
 DATE_READING = "date-reading"  # the category of an edge case that only supplies the date rule 2 reads
 PREFIX = "prefix"  # the category of an edge case that classifies a tracking-id prefix (rule 3); it names no record
+ROW_COPY = "row-copy"  # the category of an edge case that removes one row as a copy of another (`row_copy_pairs`); no count
 _ROW_KEY_PATTERN = re.compile(r"[0-9a-f]{64}")
 _ROW_KEY_CHUNK = 50_000  # rows joined at a time, which bounds the text held while keys are made
 
@@ -169,7 +172,8 @@ def load_edge_cases(path=EDGE_CASES_PATH):
     and, when counted, its year; a `filed_count` (a running total, published count below the filed one) comes with
     `tiers`; and no row's stage appears twice in the file, so no two edge cases can decide one cell differently. A
     `date-reading` case has one record, with the date as entered and the date rule 2 reads, and no count or year: it
-    decides no count, so it is outside the one-decision-per-cell check. A `prefix` case has no records and a jurisdiction,
+    decides no count, so it is outside the one-decision-per-cell check. A `row-copy` case has two records, one with `role`
+    `removed` and one `kept`, and the `field` that differs, and no stage, count or year; it too is outside that check. A `prefix` case has no records and a jurisdiction,
     a prefix key, an example id, a class (`PLANNING` or `BUILDING`), a basis and its evidence."""
     with open(path, encoding="utf-8") as f:
         cases = json.load(f)["edge_cases"]
@@ -183,6 +187,20 @@ def load_edge_cases(path=EDGE_CASES_PATH):
             continue
         if not case.get("id") or not case.get("records") or not case.get("decision"):
             raise ValueError(f"edge case {case.get('id')!r} lacks an id, a decision or records")
+        if case.get("category") == ROW_COPY:
+            records = case["records"]
+            if (sorted(str(r.get("role")) for r in records) != ["kept", "removed"]
+                    or not all(isinstance(r.get("field"), str) and r["field"] for r in records)
+                    or len({r["field"] for r in records}) != 1
+                    or any({"stage", "count", "year"} & r.keys() for r in records)):
+                raise ValueError(f"edge case {case['id']}: a row-copy case has one removed and one kept record, "
+                                 f"both naming the field that differs, and no stage, count or year")
+            for record in records:
+                if not (isinstance(record.get("row_key"), str) and _ROW_KEY_PATTERN.fullmatch(record["row_key"])):
+                    raise ValueError(f"edge case {case['id']}: row_key must be 64 lowercase hex digits")
+                if not isinstance(record.get("copy"), int) or isinstance(record["copy"], bool) or record["copy"] < 1:
+                    raise ValueError(f"edge case {case['id']}: copy must be 1 or more")
+            continue
         for record in case["records"]:
             where = f"edge case {case['id']} record {record.get('row_key')!r} copy {record.get('copy')!r}"
             if not (isinstance(record.get("row_key"), str) and _ROW_KEY_PATTERN.fullmatch(record["row_key"])):
@@ -259,6 +277,21 @@ def resolve_edge_cases(cases, frame):
     return resolved
 
 
+def row_copy_pairs(cases):
+    """[(removed src, kept src, field)] of the `row-copy` cases among the resolved edge cases `cases`, in file order.
+    A case whose two records resolve to one row stops the run."""
+    pairs = []
+    for case in cases:
+        if case.get("category") != ROW_COPY:
+            continue
+        by_role = {record["role"]: record for record in case["records"]}
+        removed, kept = by_role["removed"]["src"], by_role["kept"]["src"]
+        if removed == kept:
+            raise ValueError(f"edge case {case['id']}: the removed and the kept record are one row of the export")
+        pairs.append((removed, kept, by_role["removed"]["field"]))
+    return pairs
+
+
 def edge_case_counts(cases, positions):
     """The resolved edge cases' records (`resolve_edge_cases`) among `positions`, as the `stage_counts` entries
     `apply_cell_decisions` applies: one entry per edge case and stage, rows (src, entered count, year, the record
@@ -266,8 +299,8 @@ def edge_case_counts(cases, positions):
     wanted = set(int(p) for p in positions)
     entries = {}
     for case in cases:
-        if case.get("category") == DATE_READING:
-            continue  # it supplies a date (`date_readings`), no count
+        if case.get("category") in (DATE_READING, ROW_COPY):
+            continue  # it supplies a date (`date_readings`) or removes a copy (`row_copy_pairs`), no count
         # a record the case does not count names the record it counts at that stage, so a differing count is logged
         counted = {}
         for record in case["records"]:
@@ -338,11 +371,13 @@ def edge_matrix_rows(cases, header, lines):
         for record in case["records"]:
             yield {"edge_case": case["id"], "old_ids": " ".join(case.get("old_ids", ())),
                    "category": case.get("category", ""), **{k: record.get(k, "") for k in EDGE_RECORD_FIELDS},
-                   header: lines[record["src"]], "stage": record["stage"],
+                   header: lines[record["src"]], "stage": record.get("stage", ""),
                    "count": record.get("count", ""),
                    "year": record.get("year", ""), "filed_count": record.get("filed_count", ""),
                    "note": record.get("note") or (f"date as entered {record['date_as_entered']}, read as "
-                                                  f"{record['interpreted_date']}" if case.get("category") == DATE_READING else ""),
+                                                  f"{record['interpreted_date']}" if case.get("category") == DATE_READING
+                                                  else ("removed as a copy of the kept row" if record["role"] == "removed" else "kept; the removed row copies it")
+                                                  if case.get("category") == ROW_COPY else ""),
                    "decision": case["decision"], "evidence": case.get("evidence", ""),
                    "url": " ".join(case.get("url", ()))}
 
@@ -2097,7 +2132,7 @@ class InputStructureError(ValueError):
     """The export is not a CSV the cleaning can read as written."""
 
 
-# The 69-column export every ruling, edge case and the Hemet ruling were made on, in its order. `main` stops on any
+# The 69-column export every ruling and edge case were made on, in its order. `main` stops on any
 # other header: a column the rules read that is missing would otherwise read as blank, and a whole-row comparison
 # over other columns would quietly compare something else.
 EXPORT_HEADER = ("JURIS_NAME", "CNTY_NAME", "YEAR", "PRIOR_APN", "APN", "STREET_ADDRESS", "PROJECT_NAME",
@@ -2332,10 +2367,6 @@ def build_cells(df, overrides=None, *, valid_years=VALID_YEARS):
 IDENTITY_IGNORED_COLUMNS = frozenset({"LATITUDE", "LONGITUDE", "STD_ADDRESS", "SCORE"})
 SAME_FILING_ONE_DATE_DIFFERS = "one_unit_unless_evidence"
 
-# The named Hemet C0 ruling, separate from general parcel validity.
-_HEMET_COPY_SCOPE = {"JURIS_NAME": "HEMET", "CNTY_NAME": "Riverside", "PROJECT_NAME": "B2404-095",
-                     "STREET_ADDRESS": "5343 AMARYLLIS ST."}
-_HEMET_COPY_APNS = ("22197", "460-410-004")
 _DATE_FALLBACK_NOTE = "missing_fact=which date is true; source=jurisdiction permit record"
 
 
@@ -2415,25 +2446,6 @@ def _missing_cells(column, name):
     return _missing_by_code(name, uniques, codes)
 
 
-def _hemet_copy_pairs(frame):
-    """Find the uniquely matched malformed and intact rows in the ruled 69-column case. `main` stops on any other
-    export (`check_export_header`); a frame of other columns (a test's) holds no ruled case."""
-    if tuple(frame.columns) != EXPORT_HEADER:
-        return
-    scope = np.ones(len(frame), dtype=bool)
-    for name, value in _HEMET_COPY_SCOPE.items():
-        scope &= frame[name].eq(value).fillna(False).to_numpy(dtype=bool)
-    positions = np.flatnonzero(scope)
-    matched = frame.iloc[positions]
-    comparison = [name for name in frame if name not in {"APN", "PRIOR_APN"}]
-    parcels = _cell_values(matched[["APN", "PRIOR_APN"]])
-    for group in _exact_groups(matched, comparison):
-        by_value = [[positions[i] for i in group if tuple(parcels[i]) == (apn, apn)] for apn in _HEMET_COPY_APNS]
-        malformed, intact = by_value
-        if len(malformed) == len(intact) == 1:
-            yield malformed[0], intact[0]
-
-
 def _ordered_pair(a, b):
     return (a, b) if a < b else (b, a)
 
@@ -2500,7 +2512,7 @@ def _one_date_merges(date_pairs, cells, other_filing_neighbors, evidence, remove
         yield loser, RowDisposition("row_deduplicated", rule, survivor, note), (a, b)
 
 
-def resolve_rows(frame, cells, evidence, *, source_positions=None):
+def resolve_rows(frame, cells, evidence, *, source_positions=None, row_copies=()):
     """P5 row verdicts for the P2-eligible frame and P3/P4 evidence.
 
     With a filtered frame, pass the original 1-based source positions and use them
@@ -2535,8 +2547,8 @@ def resolve_rows(frame, cells, evidence, *, source_positions=None):
                                   "permit_id_one_char", f"permit id differs by one character from source {a}",
                                   _text_raw(frame.iloc[offsets[a]]["JURS_TRACKING_ID"])))
 
-    for bad, good in _hemet_copy_pairs(frame):
-        copy_row(positions[bad], positions[good], "APN", "malformed_apn_copy")
+    for bad, good, field in row_copies:  # the `row-copy` edge cases (`row_copy_pairs`)
+        copy_row(bad, good, field, "malformed_apn_copy")
 
     tracks = frame["JURS_TRACKING_ID"].to_numpy(copy=False)
     addresses = frame["STREET_ADDRESS"].to_numpy(copy=False)
@@ -3710,6 +3722,7 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, cases=
     cell_parts, row_dispositions, copy_typos, dispositions = [], {}, [], {}
     published_all = []
     ordinary_kept = np.zeros(len(work), dtype=bool)
+    row_copies, applied_copies = row_copy_pairs(cases), set()
     for indices in by_jurisdiction.values():
         local = work.iloc[sources[indices]]
         positions = sources[indices] + 1
@@ -3721,7 +3734,10 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, cases=
                                       interpreted={(i + 1, stage): date for (i, stage), date in overrides.items()})
         evidence = replace(evidence, stage_counts=edge_case_counts(cases, positions))
         published_all.extend(p for e in evidence.stage_counts for p in e.get("published", ()))
-        rows = resolve_rows(local, cells, evidence, source_positions=positions)
+        here = set(positions.tolist())
+        local_copies = [p for p in row_copies if p[0] in here and p[1] in here]
+        applied_copies.update(local_copies)
+        rows = resolve_rows(local, cells, evidence, source_positions=positions, row_copies=local_copies)
         p6 = apply_cell_decisions(cells, resolve_cells(cells, evidence, rows), evidence)
         p7 = resolve_granularity(local, cells, evidence, p6, source_positions=positions)
         apply_cell_decisions(cells, p7.cell_dispositions, evidence)  # an edge case also overrides rule 10, for its own cells
@@ -3749,6 +3765,9 @@ def apply_stage_rules(frame, valid_years=VALID_YEARS, edge_cases=None, *, cases=
         for cached in (_parse_address_text, _token_forms, _is_missing_token, _apn_digits, parcel_state, _missing_value):
             cached.cache_clear()
 
+    unapplied = [pair for pair in row_copies if pair not in applied_copies]
+    if unapplied:  # both rows of a `row-copy` case must reach one jurisdiction's duplicate removal
+        raise ValueError(f"row-copy edge case rows not compared in one jurisdiction: {unapplied}")
     del accepted, by_jurisdiction, memberships
     cells = pd.concat(cell_parts, ignore_index=True) if cell_parts else pd.DataFrame(columns=cell_columns)
     rows = RowRuleResult(row_dispositions, tuple(copy_typos))

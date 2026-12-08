@@ -7,6 +7,7 @@ import contextlib
 import csv
 import importlib.util
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -122,8 +123,8 @@ class DedupKeyTests(unittest.TestCase):
 
 
 class MalformedApnCopyDedupTests(unittest.TestCase):
-    """A synthetic Hemet frame holds none of the edge cases' records, so it is run with an empty edge-case file
-    (`NO_EDGE_CASES`: an edge case names its records by position in the full input)."""
+    """A `row-copy` edge case removes one row as a copy of another that differs only in the named field. The synthetic
+    case is written here from the synthetic frame's own row keys, never read from the shipped `edge_cases.json`."""
 
     BAD_APN = "22197"
     GOOD_APN = "460-410-004"
@@ -141,11 +142,23 @@ class MalformedApnCopyDedupTests(unittest.TestCase):
         canonical = {"APN": self.GOOD_APN, "PRIOR_APN": self.GOOD_APN, **(good or {})}
         return frame_of([self.wide_row(**malformed), self.wide_row(**canonical)])
 
-    def test_exact_69_column_pair_drops_only_malformed_copy(self):
-        """Failure caught: Diego can publish the same Hemet permit twice when its malformed APN copy is not collapsed; the reviewer loses the literal values if the removal is unreported."""
+    def case_file(self, frame, records=None, category="row-copy"):
+        keys = cleaner.row_keys(frame)
+        records = records or [{"row_key": keys[0], "copy": 1, "role": "removed", "field": "APN", "apn": self.BAD_APN},
+                              {"row_key": keys[1], "copy": 1, "role": "kept", "field": "APN", "apn": self.GOOD_APN}]
+        case = {"id": "T1", "old_ids": [], "category": category, "decision": "synthetic copy", "evidence": "synthetic",
+                "url": [], "records": records}
+        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        self.addCleanup(Path(handle.name).unlink)
+        json.dump({"edge_cases": [case]}, handle)
+        handle.close()
+        return handle.name
+
+    def test_row_copy_case_drops_only_the_removed_row(self):
+        """Failure caught: Diego can publish the same permit twice when the copy a row-copy case names is not collapsed; the reviewer loses the literal values if the removal is unreported."""
         frame = self.pair()
-        result, (changes, typos) = cleaner.apply_stage_rules(frame.copy(), edge_cases=NO_EDGE_CASES)
-        self.assertEqual(len(frame.columns), 69)
+        path = self.case_file(frame)
+        result, (changes, typos) = cleaner.apply_stage_rules(frame.copy(), edge_cases=path)
         self.assertEqual(len(result), 1)
         self.assertEqual(result.iloc[0][["APN", "PRIOR_APN"]].tolist(), [self.GOOD_APN, self.GOOD_APN])
         self.assertEqual([(r["rule"], r["APN"], r["related_src"]) for r in changes],
@@ -153,38 +166,41 @@ class MalformedApnCopyDedupTests(unittest.TestCase):
         self.assertEqual([(r["kind"], r["value_as_entered"]) for r in typos],
                          [("malformed_apn_copy", self.BAD_APN)])
 
-    def test_nonunique_or_unqualified_pairs_are_not_malformed_apn_collapses(self):
-        """Failure caught: an unsupported APN inference removes a different permit; Diego receives an incorrect cleaned row and the reviewer sees a false justification."""
-        cases = [
-            ("year differs", self.pair(good={"YEAR": "2024"})),
-            ("project differs", self.pair(good={"PROJECT_NAME": "B2404-096"})),
-            ("blank address", self.pair(bad={"STREET_ADDRESS": ""})),
-            ("unrecognized malformed literal", self.pair(bad={"APN": "1960-10-06", "PRIOR_APN": "1960-10-06"})),
-            ("noncanonical good APN", self.pair(good={"APN": "460-410-004-X", "PRIOR_APN": "460-410-004-X"})),
-            ("missing malformed prior APN", self.pair(bad={"PRIOR_APN": pd.NA})),
-            ("missing canonical prior APN", self.pair(good={"PRIOR_APN": pd.NA})),
-        ]
-        duplicate_good = self.pair()
-        duplicate_good = pd.concat([duplicate_good, duplicate_good.iloc[[1]]], ignore_index=True)
-        duplicate_bad = self.pair()
-        duplicate_bad = pd.concat([duplicate_bad, duplicate_bad.iloc[[0]]], ignore_index=True)
-        cases.extend([("duplicate canonical", duplicate_good), ("duplicate malformed", duplicate_bad)])
-        for label, frame in cases:
-            with self.subTest(label=label):
-                _, (changes, typos) = cleaner.apply_stage_rules(frame, edge_cases=NO_EDGE_CASES)
-                self.assertNotIn("malformed_apn_copy", [item["rule"] for item in changes])
-                self.assertNotIn("malformed_apn_copy", [item["kind"] for item in typos])
-
-    def test_frame_of_another_width_is_outside_the_gate(self):
-        """The Hemet ruling covers the 69-column export only; a frame without the two new income tiers is outside it."""
-        narrow = [c for c in HEADER if "ACUTELY_LOW" not in c and "EXTREMELY_LOW" not in c]
-        base = dict(JURIS_NAME="HEMET", CNTY_NAME="Riverside", YEAR="2025", BP_ISSUE_DT1="2025-04-02",
-                    NO_BUILDING_PERMITS="1", BP_ABOVE_MOD_INCOME="1")
-        frame = frame_of([[{**base, "APN": apn}.get(c, "") for c in narrow] for apn in (self.BAD_APN, self.GOOD_APN)],
-                         narrow)
-        result, (changes, _) = cleaner.apply_stage_rules(frame, edge_cases=NO_EDGE_CASES)
+    def test_without_the_case_nothing_is_removed(self):
+        """Failure caught: the script removes a row on its own reading of the values; only a reviewed edge case may."""
+        result, (changes, typos) = cleaner.apply_stage_rules(self.pair(), edge_cases=NO_EDGE_CASES)
         self.assertEqual(list(result["APN"]), [self.BAD_APN, self.GOOD_APN])
-        self.assertEqual(changes, [])
+        self.assertNotIn("malformed_apn_copy", [r["rule"] for r in changes])
+        self.assertNotIn("malformed_apn_copy", [r["kind"] for r in typos])
+
+    def test_row_copy_case_counts_nothing(self):
+        """Failure caught: a row-copy case treated as a counting case blocks duplicate removal or sets stage counts."""
+        frame = self.pair()
+        cases = cleaner.resolve_edge_cases(cleaner.load_edge_cases(self.case_file(frame)), frame)
+        self.assertEqual(cleaner.edge_case_counts(cases, [1, 2]), ())
+        self.assertEqual(cleaner.row_copy_pairs(cases), [(1, 2, "APN")])
+        rows = list(cleaner.edge_matrix_rows(cases, "Row #", {1: 2, 2: 3}))
+        self.assertEqual([(r["category"], r["apn"], r["stage"], r["count"], r["note"]) for r in rows],
+                         [("row-copy", self.BAD_APN, "", "", "removed as a copy of the kept row"),
+                          ("row-copy", self.GOOD_APN, "", "", "kept; the removed row copies it")])
+
+    def test_unresolvable_or_malformed_case_stops_the_run(self):
+        """Failure caught: a case whose rows the export lacks, or that does not name one removed and one kept row, is skipped silently."""
+        frame = self.pair()
+        keys = cleaner.row_keys(frame)
+        absent = [{"row_key": "0" * 64, "copy": 1, "role": "removed", "field": "APN"},
+                  {"row_key": keys[1], "copy": 1, "role": "kept", "field": "APN"}]
+        with self.assertRaises(ValueError):
+            cleaner.apply_stage_rules(frame.copy(), edge_cases=self.case_file(frame, absent))
+        for label, records in (("one record", absent[1:]),
+                               ("two removed", [{**absent[1], "role": "removed"}, {**absent[1], "role": "removed"}]),
+                               ("a count", [{**r, "count": 1} for r in absent])):
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                cleaner.load_edge_cases(self.case_file(frame, records))
+        one_row = [{"row_key": keys[1], "copy": 1, "role": "removed", "field": "APN"},
+                   {"row_key": keys[1], "copy": 1, "role": "kept", "field": "APN"}]
+        with self.assertRaises(ValueError):
+            cleaner.apply_stage_rules(frame.copy(), edge_cases=self.case_file(frame, one_row))
 
 
 class LiteralTokenTests(unittest.TestCase):

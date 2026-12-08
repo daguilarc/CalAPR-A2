@@ -247,7 +247,7 @@ Write the cleaned CSV, possible typos and edge decision matrix (Rule 13)<small>9
 <span>Step</span><span>Decision</span><span>Outcome</span>
 </div>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4044-L4071">Pipeline steps in main() ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L4063-L4090">Pipeline steps in main() ↗</a>
 </p>
 <section class="level3">
 <h3>How the script reads the file</h3>
@@ -444,9 +444,9 @@ Not counted (see Rule 8 below); otherwise counted in the reporting year
 <p>A row the script removes as a copy can differ from the row it keeps in the ignored columns, a blank column or a stage date; the kept row’s values survive. With <code>--verify-log</code>, each removal is listed in the verification log.</p>
 <figure class="code">
 <figcaption>
-Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2570-L2581">Source L2570–2581 ↗</a>
+Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L2582-L2593">Source L2582–2593 ↗</a>
 </figcaption>
-<pre><code data-source-start="2570" data-source-end="2581">    for group in _exact_groups(frame, core_columns):
+<pre><code data-source-start="2582" data-source-end="2593">    for group in _exact_groups(frame, core_columns):
         sources = [positions[offset] for offset in group if positions[offset] not in removed and positions[offset] not in each_row]
         if len(sources) &lt; 2:
             continue
@@ -494,7 +494,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <ul>
 <li><code>tablea2_cleaned_parsefilter_repair.csv</code>: the cleaned data, 923,354 rows, with the same 69 columns as HCD’s export.</li>
 <li><code>possible_typos.csv</code>: 17,610 values the script flags as possible entry errors, including conflicts between copies of a row, each logged as entered.</li>
-<li><a href="data/edge_decision_matrix.csv"><code>edge_decision_matrix.csv</code></a>: every decision settled by hand, the case’s number repeating: a row for each record the script counts or leaves out under an edge case, a row for each stage date the script reads under a reviewed reading (Rule 2), and a row for each tracking-id prefix that marks a planning case in a jurisdiction (Rule 3), which names no record. Each row gives the case’s category, the line in the export CSV named in the column header (for example <code>Row # (Dec 5 Export)</code>) where the record starts, as a text editor numbers it (line 1 is the header), the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from <code>data-cleanup/reference/edge_cases.json</code>, which holds all of a case’s records in one entry and finds each record by its row’s contents, so a reordered export still matches; the CSV gives each record its own row so it reads in a spreadsheet. The copy in <code>docs/data/</code> is the published one.</li>
+<li><a href="data/edge_decision_matrix.csv"><code>edge_decision_matrix.csv</code></a>: every decision settled by hand, the case’s number repeating: a row for each record the script counts or leaves out under an edge case, a row for each stage date the script reads under a reviewed reading (Rule 2), a row for each tracking-id prefix that marks a planning case in a jurisdiction (Rule 3), which names no record, and a row for each of the two records of a copy removed after review, the one removed and the one kept. Each row gives the case’s category, the line in the export CSV named in the column header (for example <code>Row # (Dec 5 Export)</code>) where the record starts, as a text editor numbers it (line 1 is the header), the count and year it publishes, the decision and its evidence, and the source URL where the case cites one. The script reads the cases from <code>data-cleanup/reference/edge_cases.json</code>, which holds all of a case’s records in one entry and finds each record by its row’s contents, so a reordered export still matches; the CSV gives each record its own row so it reads in a spreadsheet. The copy in <code>docs/data/</code> is the published one.</li>
 </ul>
 <p>With <code>--verify-log</code>, the script also writes the per-change verification log.</p>
 <section class="level3">
@@ -558,7 +558,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <p>This is close to what is often called “fuzzy matching,” in which exact-text conditions are loosened to include values close enough to what was intended. Here it takes the form of normalization: the script lists the variants it accepts rather than scoring how similar two values are. Some of this will always be necessary when a submission form does not enforce the exact shape of what is entered.</p>
 <p>On this export, no value conflicts with the dictionary.</p>
 <p class="source">
-<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3947-L3990">Dictionary check ↗</a>
+<a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data-cleanup/tablea2_parsefilter_repair.py#L3966-L4009">Dictionary check ↗</a>
 </p>
 </section>
 </section>
@@ -567,7 +567,7 @@ Duplicate removal <a href="https://github.com/daguilarc/CalAPR-A2/blob/main/data
 <p>The name of the CSV format stands for “comma-separated values” which is self-explanatory. The standard CSV convention for preserving commas within a field (in other words, avoiding the separation that would otherwise occur) is to enclose the entry in double quotes, like this: <code>"1234 Main St, City, CA"</code>. The commas remain within the address field.</p>
 <p>Without those double quotes, each comma moves the following characters to a new column, resulting in <code>1234 Main St | City | CA</code>. A double quote inside a quoted CSV field is represented by two consecutive double quotes.</p>
 <p>Other formats use different escaping rules. JavaScript Object Notation (JSON) encloses strings in double quotes, so it uses <code>\"</code> to represent a quote inside the string. MySQL string literals can also use backslash escapes, unless <code>NO_BACKSLASH_ESCAPES</code> is enabled. A backslash does not replace the opening quote in either case.</p>
-<p>In the public APR export I started with (52 columns, 2018–2024), backslashes and double quotes occurred in inconsistent sequences, including <code>\"</code> and longer runs of both characters. These sequences suggest repeated and/or inconsistent escaping. Before that file would parse, my script had to rewrite 135 corrupted opening quotes, 89 closing quotes and 72 line endings; 89 records were cut short, and 80 reporting years sat in the demolition-count field (Hesperia 33, Campbell 32, Colfax 9 and Ceres 6), which is how I first noticed.</p>
+<p>In the public APR export I started with (52 columns, 2018–2024), backslashes and double quotes occurred in inconsistent sequences, including <code>\"</code> and longer runs of both characters. These sequences suggested repeated and/or inconsistent escaping. Before that file would parse, my script had to rewrite 135 corrupted opening quotes, 89 closing quotes and 72 line endings; 89 records were cut short, and 80 reporting years sat in the demolition-count field (Hesperia 33, Campbell 32, Colfax 9 and Ceres 6), which is how I first noticed.</p>
 <figure class="workbook-example">
 <img src="assets/hesperia2023-AN27.png" width="605" height="145" loading="lazy" alt="Nine cells from Hesperia’s original 2023 APR workbook. The middle cell, AN27, reads Used HCD Affordability Calculator to determine affordability level and ends with a stray double quote.">
 <figcaption>
@@ -578,7 +578,7 @@ Hesperia2023.xlsm, Table A2, AM26:AO28. Cell AN27 ends with a stray double quote
 Quoting references: <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">CSV conventions (RFC 4180)</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-7">JSON strings (RFC 8259)</a> · <a href="https://dev.mysql.com/doc/refman/8.0/en/string-literals.html">MySQL string literals</a>.
 </p>
 <p>To repair the cut-short records, I requested the original submissions for the affected jurisdictions from HCD’s APR team, who sent nine <code>.xlsm</code> workbooks. Comparing them with the export showed where the export lost data: 58 workbook rows had no record in the public CSV at all, 44 of them in Campbell’s 2024 report. The workbook repair led to recommendations I made to HCD, which it implemented in the 2025 data round.</p>
-<p>The current export, which adds 2025, the acutely-low and extremely-low income tier columns, <code>HISTORIC_SITES</code> and four geocoder columns, parses as written. None of the quote repairs, rebuilt records or workbook lookups are needed. No reporting year is moved to a demolition field, and all 58 workbook rows are present. The script no longer needed to be focused on fixing Excel-to-CSV parsing errors. Instead, it now focuses on clearing up duplicate counts from data entry errors. It also checks the file’s structure and stops if a future export breaks it again.</p>
+<p>The current export, which adds 2025, the acutely-low and extremely-low income tier columns, <code>HISTORIC_SITES</code> and four geocoder columns, parses as written. No reporting year is moved to a demolition field, and all 58 workbook rows are present. The script no longer needed to be focused on fixing Excel-to-CSV parsing errors. Instead, it now focuses on clearing up duplicate counts from data entry errors. It also checks the file’s structure and stops if a future export breaks it again.</p>
 <p>One conversion error remains in the current export. 5,347 parcel numbers (APNs) appear in scientific notation, such as <code>1.134E+11</code> in Redding. Excel shows and saves a long number this way when a cell holds it as a number rather than as text, and it keeps only the first few digits, so the original parcel number cannot be recovered from the export. Chino’s reports hold 4,246 of them and San Bernardino County’s 926, all in reports for 2018 through 2023. The export alone does not show whether the conversion happened in a jurisdiction’s own spreadsheet or in HCD’s processing of the submissions; the original workbooks would. The script leaves each value as entered and lists it in <code>possible_typos.csv</code>.</p>
 </section>
 <section id="recommendations" class="level2">

@@ -67,13 +67,13 @@ class P4IdentityTests(unittest.TestCase):
         self.assertFalse(any(rel.verdict != "UNRELATED" for rel in evidence.relations.values()))
 
 
-def resolve(rows, *, source_positions=None):
+def resolve(rows, *, source_positions=None, row_copies=()):
     frame = pd.DataFrame(rows)
     cells = engine.build_cells(frame)
     if source_positions is not None:
         cells["src"] = cells["src"].map(dict(enumerate(source_positions, 1)))
     evidence = engine.build_row_identity(frame, source_positions=source_positions)
-    return engine.resolve_rows(frame, cells, evidence, source_positions=source_positions), cells
+    return engine.resolve_rows(frame, cells, evidence, source_positions=source_positions, row_copies=row_copies), cells
 
 
 def changes(result, action):
@@ -237,16 +237,16 @@ class P5RowTests(unittest.TestCase):
                                  {3 - survivor: ("d1t", survivor)})
                 self.assertEqual(counted_units(cells, result, "permit"), 1)
 
-    def test_t3_8a_named_hemet_copy_compares_both_mirrored_fields(self):
+    def test_t3_8a_row_copy_case_removes_the_named_copy_only(self):
         a, b = self.cases["hemet"]
         self.assertEqual(len(a), 69)
         self.assertEqual({name for name in a if a[name] != b[name]}, {"APN", "PRIOR_APN"})
-        result, cells = resolve([a, b])
+        result, cells = resolve([a, b], row_copies=[(1, 2, "APN")])  # what a `row-copy` edge case resolves to
         self.assertEqual(counted_units(cells, result, "permit"), 1)
         self.assertEqual(changes(result, "row_deduplicated")[1].related_src, 2)
         self.assertEqual([(typo.src, typo.field, typo.value_as_entered) for typo in result.copy_typos],
                          [(1, "APN", "22197")])
-        changed, cells = resolve([{**a, "SCORE": "different"}, b])
+        changed, cells = resolve([a, b])  # no edge case names the pair: both rows stay
         self.assertEqual(changed.copy_typos, ())
         self.assertEqual(counted_units(cells, changed, "permit"), 2)
 

@@ -113145,6 +113145,38 @@
    "evidence": "records: E=1.00 P=0.02 C=0.00 over 333 records",
    "url": [],
    "records": []
+  },
+  {
+   "id": "738",
+   "old_ids": [],
+   "category": "row-copy",
+   "decision": "The two rows agree in every column but APN and PRIOR_APN. 22197 is a malformed APN; the other row's is 460-410-004. The row with 22197 is removed as a copy.",
+   "evidence": "Both rows: JURIS_NAME=HEMET, CNTY_NAME=Riverside, YEAR=2025, STREET_ADDRESS=5343 AMARYLLIS ST., PROJECT_NAME=B2404-095, JURS_TRACKING_ID=SFR. APN and PRIOR_APN: 22197 on one, 460-410-004 on the other.",
+   "url": [],
+   "records": [
+    {
+     "row_key": "8ea88302960e8851500ac1c048de6cac00a4e197b012c2360f9a2cb184ddd0fb",
+     "copy": 1,
+     "role": "removed",
+     "field": "APN",
+     "jurisdiction": "HEMET",
+     "street_address": "5343 AMARYLLIS ST.",
+     "tracking_id": "SFR",
+     "project_name": "B2404-095",
+     "apn": "22197"
+    },
+    {
+     "row_key": "a1f9be4ff1c6a01aedeec9449c31612a0e672ace8c59172f6a457996687a0833",
+     "copy": 1,
+     "role": "kept",
+     "field": "APN",
+     "jurisdiction": "HEMET",
+     "street_address": "5343 AMARYLLIS ST.",
+     "tracking_id": "SFR",
+     "project_name": "B2404-095",
+     "apn": "460-410-004"
+    }
+   ]
   }
  ]
 }

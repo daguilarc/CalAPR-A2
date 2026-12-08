@@ -4,7 +4,8 @@ record's stage exactly as the edge case says (a record is a row named by its con
 cleaning script's `resolve_edge_cases`, so the checker and the run find the same rows): count 0 means the cell is not counted; a counted record counts in its
 year; a running total (a record with `filed_count`) keeps its entered count in the year and logs the published count.
 A `date-reading` case decides no count: the run holds it when the log flags its stage with the reading (the date as entered
-and the date rule 2 reads).
+and the date rule 2 reads). A `row-copy` case decides no count: the run holds it when the log removes the `removed` row as a
+copy of the `kept` row (action `row_deduplicated`, `related_src` the kept row) and never removes the kept row.
 
 What a run publishes for a record's stage is read from its verification log (`--verify-log`) and the input file, whose rows
 are numbered as the script loads them (blank lines skipped; row 1 is the first data row under the header), after checking
@@ -86,6 +87,19 @@ def published(log_path, rows, records):
     return out, totals, readings
 
 
+def row_copies(log_path, records):
+    """{row: the row it is removed as a copy of} for the `records` the log removes with `row_deduplicated`; a row removed by
+    another rule is mapped to None, so it never reads as the removal a `row-copy` case names."""
+    csv.field_size_limit(10 ** 9)
+    out = {}
+    with open(log_path, newline="") as f:
+        for r in csv.DictReader(f):
+            src = int(r["src"])
+            if src in records and r["action"] in REMOVED:
+                out[src] = int(r["related_src"]) if r["rule"] == "malformed_apn_copy" and r["related_src"] else None
+    return out
+
+
 def main(log_path, input_path=REPO / "tablea2.csv"):
     frame = cleaner.load_records(input_path)
     cases = [c for c in cleaner.resolve_edge_cases(cleaner.load_edge_cases(), frame)
@@ -99,7 +113,16 @@ def main(log_path, input_path=REPO / "tablea2.csv"):
         print(f"H: stopped: {stop}", file=sys.stderr)
         return 2
     failed = []
+    copies = row_copies(log_path, records)
     for case in cases:
+        if case["category"] == cleaner.ROW_COPY:
+            by_role = {r["role"]: r["src"] for r in case["records"]}
+            gone, kept = by_role["removed"], by_role["kept"]
+            holds = (copies.get(gone) == kept) and kept not in copies
+            if not holds:
+                failed.append((case["id"], gone, "copy", f"row {gone} removed as a copy of row {kept}",
+                               f"copy of {copies.get(gone)}, kept row removed: {kept in copies}", None))
+            continue
         for r in case["records"]:
             key = r["src"], r["stage"]
             if case["category"] == cleaner.DATE_READING:
