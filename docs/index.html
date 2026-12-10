@@ -108,8 +108,11 @@
             }
           }
           const features = [], values = [], customdata = [];
+          const noRecords = new Set(data.no_records ?? []);
+          const noRecordFeatures = [];
           collection.features.forEach((feature, index) => {
             if (!selected.geography.geo_types.includes(feature.properties.geo_type)) return;
+            if (noRecords.has(index)) { noRecordFeatures.push(feature); return; }
             features.push(feature);
             values.push(per1000(numerators[index], feature.properties.population));
             customdata.push([numerators[index], feature.properties.population]);
@@ -132,8 +135,22 @@
             text: features.map(feature => feature.properties.city_name || feature.properties.county_name),
             hovertemplate: "%{text}<br>%{customdata[0]:,.0f} units<br>%{z:.2f} per 1,000 residents<br>Population: %{customdata[1]:,.0f}<extra></extra>"
           };
+          const traces = [trace];
+          if (noRecordFeatures.length && selected.geography.geo_types.includes("city")) {
+            traces.push({
+              type: "choroplethmapbox", geojson: { ...collection, features: noRecordFeatures },
+              locations: noRecordFeatures.map(feature => feature.properties.feature_id),
+              featureidkey: "properties.feature_id", z: noRecordFeatures.map(() => 0),
+              colorscale: [[0, "#cbd5e1"], [1, "#cbd5e1"]], showscale: false,
+              marker: { opacity: 1, line: { color: "rgba(255,255,255,.72)", width: .45 } },
+              name: "No records in Table A2, 2018–2025", showlegend: true,
+              text: noRecordFeatures.map(feature => feature.properties.city_name),
+              hovertemplate: "%{text}<br>No records in Table A2, 2018–2025<extra></extra>"
+            });
+          }
+          traces.push(boundaryTrace);
           status.textContent = '';
-          Plotly.react(chart, [trace, boundaryTrace], {
+          Plotly.react(chart, traces, {
             height: window.innerWidth < 650 ? 520 : 600,
             dragmode: "zoom", uirevision: "california-housing",
             mapbox: {
@@ -143,7 +160,8 @@
                 bearing: chart.layout.mapbox.bearing, pitch: chart.layout.mapbox.pitch
               } : { center: { lat: 37.2, lon: -119.5 }, zoom: 4.5 })
             },
-            margin: { l: 0, r: 0, t: 0, b: 0 }
+            margin: { l: 0, r: 0, t: 0, b: 0 },
+            legend: { x: .01, y: .01, xanchor: "left", yanchor: "bottom", bgcolor: "rgba(255,255,255,.85)" }
           }, { responsive: true, scrollZoom: true }).then(async gd => {
             const subplot = gd._fullLayout.mapbox._subplot;
             const map = subplot.map;

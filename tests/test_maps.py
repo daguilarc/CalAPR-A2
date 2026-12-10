@@ -150,6 +150,15 @@ class MapSelections(unittest.TestCase):
         _,active=m.build_cube(only,{'features':fixture()[2]['features']})
         self.assertEqual(m.compose_counts(active,{'affordability':'none'})[0],11)
 
+    def test_city_without_rows_is_no_records_but_all_zero_rows_are_not(self):
+        rows,_,_,data,_,_=fixture()
+        self.assertEqual(data['no_records'],[])
+        features=fixture()[2]['features']
+        only=rows[rows['jurisdiction'].ne('BETA')].copy(); only[m.PRIMITIVES]=0  # Alpha: rows exist, all zero; Beta: none
+        _,data=m.build_cube(only,{'features':features})
+        names=[features[i]['properties']['city_name'] for i in data['no_records']]
+        self.assertEqual(names,['Beta'])
+
     def test_annual_additivity_county_identity_and_named_schema(self):
         """§10.1 failure caught: the asserted behavior “annual additivity county identity and named schema” regresses; Diego, who publishes annual map counts, could receive an incorrect result for that case."""
         _,_,_,data,_,_=fixture()

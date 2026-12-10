@@ -331,6 +331,10 @@ def build_cube(rows, reference):
             'row_schema': ['feature_index','housing_bucket','tenure_bucket','program_bucket','year_bucket',*PRIMITIVES],
             'feature_ids': [f['properties']['feature_id'] for f in features],
             'partitions': [[*key, *values.tolist()] for key, values in sorted(partitions.items()) if values.any()]}
+    # Any row (even all-zero) counts as having records; only cities with no row at all are flagged.
+    city_rows = rows.loc[~rows['is_county']]
+    reported = set(zip(city_rows['jurisdiction'], city_rows['county'].map(counties)))
+    data['no_records'] = sorted(i for key, i in cities.items() if key not in reported)
     return collection, data
 
 
@@ -366,6 +370,7 @@ def main():
         'reference_sha256': hashlib.sha256(reference_bytes).hexdigest(),
         'reference': reference['reference'], 'net_policy': NET_POLICY, 'affordability_policy': TIER_POLICY,
         'unrestricted_policy': UNRESTRICTED_POLICY, 'eli_policy': ELI_POLICY, 'ali_policy': ALI_POLICY,
+        'no_records_policy': 'A city with no row in the cleaned Table A2 for 2018–2025 is shown as no records, not as zero.',
         'year_policy': 'YEAR is the year of the stage date: each stage counts in the year it happened, not the filing year.',
         'tenure_policy': 'Both is owner plus renter; unclassified tenure excluded.',
         'housing_policy': 'All housing includes unknown/malformed types; named types use exact chart codes.',
