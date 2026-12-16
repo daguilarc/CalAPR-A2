@@ -32,7 +32,9 @@ directory, built from the current cleaned file (923,354 rows); `provenance.json`
 
 Geometry, feature IDs, and population remain the historical reference in
 `maps/reference/jurisdictions.geojson` (source revision `62fea25`, population:
-2020–2024 ACS 5-Year Estimates). Rebuilding counts does not refresh those
+2020–2024 ACS 5-Year Estimates, Table B01003, accessed via
+[IPUMS NHGIS, University of Minnesota](https://www.nhgis.org)). Every year on the map uses
+this one population base. Rebuilding counts does not refresh those
 boundaries or denominators. Provenance separates the input basename, SHA-256,
 actual build timestamp, row/year coverage, and policies from reference provenance.
 

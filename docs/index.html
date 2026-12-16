@@ -24,7 +24,8 @@
 <body>
   <h1>California Housing APR Maps</h1>
   <p class="intro">2018–2025 HCD Annual Progress Reports · Table A2 housing activity</p>
-  <p id="sources">Source: <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">California HCD Annual Progress Reports, Table A2</a> · <a href="https://github.com/daguilarc/CalAPR-A2">Map data from cleaned Table A2</a> · <a href="https://api.census.gov/data/2024/acs/acs5/groups/B01003.html">U.S. Census Bureau, 2020–2024 ACS 5-Year Estimates, Table B01003 (Total Population), variable B01003_001E</a>.</p>
+  <p id="sources">Source: <a href="https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year">California HCD Annual Progress Reports, Table A2</a> · <a href="https://github.com/daguilarc/CalAPR-A2">Map data from cleaned Table A2</a>.</p>
+  <p id="population-base">Population base: every rate, for every year on the map, divides by the same total population, the U.S. Census Bureau's <a href="https://api.census.gov/data/2024/acs/acs5/groups/B01003.html">2020–2024 ACS 5-Year Estimates, Table B01003</a>, accessed via <a href="https://www.nhgis.org">IPUMS NHGIS, University of Minnesota</a>.</p>
   <p><a href="cleaning.html">How I cleaned the data</a></p>
   <div class="controls" id="map-controls"></div>
   <p id="status" role="status">Loading housing maps…</p>
@@ -133,7 +134,7 @@
             colorbar: { title: { text: "Per 1,000<br>residents" }, thickness: 16, x: -0.02, xanchor: "right" },
             marker: { opacity: 1, line: { color: "rgba(255,255,255,.72)", width: .45 } },
             text: features.map(feature => feature.properties.city_name || feature.properties.county_name),
-            hovertemplate: "%{text}<br>%{customdata[0]:,.0f} units<br>%{z:.2f} per 1,000 residents<br>Population: %{customdata[1]:,.0f}<extra></extra>"
+            hovertemplate: "%{text}<br>%{customdata[0]:,.0f} units<br>%{z:.2f} per 1,000 residents<br>Population (2020–2024 ACS): %{customdata[1]:,.0f}<extra></extra>"
           };
           const traces = [trace];
           if (noRecordFeatures.length && selected.geography.geo_types.includes("city")) {
